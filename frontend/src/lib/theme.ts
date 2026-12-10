@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type Theme = 'light' | 'dark';
 
-const STORAGE_KEY = 'ctxh.theme';
+const STORAGE_KEY = 'tttn.theme';
 
 function readTheme(): Theme {
   const stored = localStorage.getItem(STORAGE_KEY);

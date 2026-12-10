@@ -14,7 +14,10 @@ public static class DatabaseExtensions
         try
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await db.Database.MigrateAsync();
+            if (db.Database.GetMigrations().Any())
+                await db.Database.MigrateAsync();
+            else
+                await db.Database.EnsureCreatedAsync();
 
             if (app.Configuration.GetValue("Seed:Enabled", true))
                 await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();

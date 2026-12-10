@@ -1,8 +1,4 @@
-using Ctxh.Application.Features.Activities;
-using Ctxh.Application.Features.Auth;
-using Ctxh.Application.Features.Me;
-using Ctxh.Application.Features.Participations;
-using FluentValidation;
+using Ctxh.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ctxh.Application;
@@ -12,32 +8,23 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
-
-        // Auth
-        services.AddScoped<LoginHandler>();
-        services.AddScoped<RegisterHandler>();
-        services.AddScoped<IValidator<LoginCommand>, LoginCommandValidator>();
-        services.AddScoped<IValidator<RegisterCommand>, RegisterCommandValidator>();
-
-        // Activities
-        services.AddScoped<CreateActivityHandler>();
-        services.AddScoped<GetActivitiesHandler>();
-        services.AddScoped<GetActivityHandler>();
-        services.AddScoped<GetActivityQrHandler>();
-        services.AddScoped<GetActivityParticipationsHandler>();
-        services.AddScoped<IValidator<CreateActivityCommand>, CreateActivityCommandValidator>();
-
-        // Participations
-        services.AddScoped<RegisterForActivityHandler>();
-        services.AddScoped<CheckInHandler>();
-        services.AddScoped<VerifyParticipationHandler>();
-        services.AddScoped<GetMyParticipationsHandler>();
-        services.AddScoped<IValidator<CheckInCommand>, CheckInCommandValidator>();
-
-        // Me
-        services.AddScoped<GetMeHandler>();
-        services.AddScoped<GetMySummaryHandler>();
-
+        services.AddScoped<Notifier>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<AccountService>();
+        services.AddScoped<PeriodService>();
+        services.AddScoped<CompanyService>();
+        services.AddScoped<JobPostService>();
+        services.AddScoped<ApplicationService>();
+        services.AddScoped<InternshipService>();
+        services.AddScoped<FileService>();
+        services.AddScoped<TrackingService>();
+        services.AddScoped<EvaluationService>();
+        services.AddScoped<BlockchainService>();
+        services.AddScoped<NotificationService>();
+        services.AddScoped<AdminService>();
+        services.AddScoped<DashboardService>();
+        services.AddScoped<PortalService>();
+        services.AddScoped<MaintenanceService>();
         return services;
     }
 }

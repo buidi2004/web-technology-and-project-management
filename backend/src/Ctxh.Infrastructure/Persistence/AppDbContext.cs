@@ -1,5 +1,6 @@
 using Ctxh.Application.Abstractions;
 using Ctxh.Domain.Entities;
+using JobApplication = Ctxh.Domain.Entities.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -8,29 +9,153 @@ namespace Ctxh.Infrastructure.Persistence;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
 {
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter =
-        new(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+        new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
     private static readonly ValueConverter<DateTime?, DateTime?> NullableUtcConverter =
-        new(value => value,
-            value => value.HasValue ? DateTime.SpecifyKind(value.Value, DateTimeKind.Utc) : value);
+        new(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
 
     public DbSet<User> Users => Set<User>();
-    public DbSet<Activity> Activities => Set<Activity>();
-    public DbSet<Participation> Participations => Set<Participation>();
+    public DbSet<StudentProfile> Students => Set<StudentProfile>();
+    public DbSet<LecturerProfile> Lecturers => Set<LecturerProfile>();
+    public DbSet<Company> Companies => Set<Company>();
+    public DbSet<CompanyMember> CompanyMembers => Set<CompanyMember>();
+    public DbSet<InternshipPeriod> Periods => Set<InternshipPeriod>();
+    public DbSet<JobPost> JobPosts => Set<JobPost>();
+    public DbSet<JobApplication> Applications => Set<JobApplication>();
+    public DbSet<Internship> Internships => Set<Internship>();
+    public DbSet<WeeklyLog> WeeklyLogs => Set<WeeklyLog>();
+    public DbSet<ReportSubmission> Reports => Set<ReportSubmission>();
+    public DbSet<Evaluation> Evaluations => Set<Evaluation>();
+    public DbSet<Meeting> Meetings => Set<Meeting>();
+    public DbSet<CompanyFeedback> CompanyFeedbacks => Set<CompanyFeedback>();
+    public DbSet<ChangeRequest> ChangeRequests => Set<ChangeRequest>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<FormTemplate> FormTemplates => Set<FormTemplate>();
+    public DbSet<BlockchainRecord> BlockchainRecords => Set<BlockchainRecord>();
+    public DbSet<BlockchainIssuer> BlockchainIssuers => Set<BlockchainIssuer>();
+    public DbSet<PortalNews> PortalNews => Set<PortalNews>();
+    public DbSet<GalleryPhoto> GalleryPhotos => Set<GalleryPhoto>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder b)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-
-        // SQL Server datetime2 không lưu Kind — luôn đọc ra Utc để JSON có hậu tố Z.
-        foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
+        b.Entity<User>(e =>
         {
-            if (property.ClrType == typeof(DateTime))
-                property.SetValueConverter(UtcConverter);
-            else if (property.ClrType == typeof(DateTime?))
-                property.SetValueConverter(NullableUtcConverter);
-        }
+            e.HasIndex(x => x.Email).IsUnique();
+            e.HasIndex(x => x.Username).IsUnique();
+            e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Username).HasMaxLength(100);
+            e.Property(x => x.FullName).HasMaxLength(200);
+            e.Property(x => x.Role).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.HasOne(x => x.StudentProfile).WithOne(x => x.User).HasForeignKey<StudentProfile>(x => x.UserId);
+            e.HasOne(x => x.LecturerProfile).WithOne(x => x.User).HasForeignKey<LecturerProfile>(x => x.UserId);
+            e.HasOne(x => x.CompanyMember).WithOne(x => x.User).HasForeignKey<CompanyMember>(x => x.UserId);
+        });
 
-        base.OnModelCreating(modelBuilder);
+        b.Entity<StudentProfile>(e =>
+        {
+            e.HasKey(x => x.UserId);
+            e.HasIndex(x => x.StudentCode).IsUnique();
+            e.Property(x => x.StudentCode).HasMaxLength(50);
+        });
+        b.Entity<LecturerProfile>(e =>
+        {
+            e.HasKey(x => x.UserId);
+            e.HasIndex(x => x.LecturerCode).IsUnique();
+            e.Property(x => x.LecturerCode).HasMaxLength(50);
+        });
+        b.Entity<CompanyMember>(e =>
+        {
+            e.HasKey(x => x.UserId);
+            e.HasOne(x => x.Company).WithMany(x => x.Members).HasForeignKey(x => x.CompanyId);
+            e.Property(x => x.MemberRole).HasConversion<string>().HasMaxLength(30);
+        });
+        b.Entity<Company>(e =>
+        {
+            e.HasIndex(x => x.TaxCode).IsUnique();
+            e.Property(x => x.TaxCode).HasMaxLength(20);
+            e.Property(x => x.VerifyStatus).HasConversion<string>().HasMaxLength(30);
+        });
+        b.Entity<InternshipPeriod>(e =>
+        {
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        });
+        b.Entity<JobPost>(e =>
+        {
+            e.Property(x => x.InternshipType).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.WorkMode).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.RowVersion).IsRowVersion();
+            e.Ignore(x => x.RemainingQuota);
+        });
+        b.Entity<JobApplication>(e =>
+        {
+            e.HasIndex(x => new { x.JobPostId, x.StudentId }).IsUnique();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.HasOne(x => x.Student).WithMany(x => x.Applications).HasForeignKey(x => x.StudentId);
+        });
+        b.Entity<Internship>(e =>
+        {
+            e.Property(x => x.Source).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.HasOne(x => x.Student).WithMany(x => x.Internships).HasForeignKey(x => x.StudentId);
+            e.HasOne(x => x.Lecturer).WithMany(x => x.SupervisedInternships).HasForeignKey(x => x.LecturerId);
+            e.HasOne(x => x.Reviewer).WithMany(x => x.ReviewedInternships).HasForeignKey(x => x.ReviewerId);
+            e.Ignore(x => x.TotalWeeks);
+            e.Property(x => x.CompanyScore).HasPrecision(4, 1);
+            e.Property(x => x.ProcessScore).HasPrecision(4, 1);
+            e.Property(x => x.ReportScore).HasPrecision(4, 1);
+            e.Property(x => x.ReviewerScore).HasPrecision(4, 1);
+            e.Property(x => x.FinalScore).HasPrecision(4, 1);
+        });
+        b.Entity<WeeklyLog>(e =>
+        {
+            e.HasIndex(x => new { x.InternshipId, x.WeekNo }).IsUnique();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+        });
+        b.Entity<ReportSubmission>(e =>
+        {
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+        });
+        b.Entity<Evaluation>(e =>
+        {
+            e.Property(x => x.EvaluatorRole).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Score).HasPrecision(4, 1);
+        });
+        b.Entity<ChangeRequest>(e =>
+        {
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+        });
+        b.Entity<Notification>(e =>
+        {
+            e.HasIndex(x => new { x.UserId, x.IsRead });
+            e.Property(x => x.Channel).HasConversion<string>().HasMaxLength(20);
+        });
+        b.Entity<AuditLog>(e => e.HasIndex(x => new { x.EntityType, x.EntityId }));
+        b.Entity<BlockchainRecord>(e =>
+        {
+            e.HasIndex(x => x.RecordIdHex).IsUnique();
+            e.Property(x => x.RecordType).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.RecordIdHex).HasMaxLength(80);
+            e.HasOne(x => x.ReplacedBy).WithMany().HasForeignKey(x => x.ReplacedById);
+        });
+
+        foreach (var fk in b.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
+            fk.DeleteBehavior = DeleteBehavior.Restrict;
+
+        // SQL Server datetime2 không lưu Kind — luôn đọc ra Utc.
+        foreach (var p in b.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
+        {
+            if (p.ClrType == typeof(DateTime)) p.SetValueConverter(UtcConverter);
+            else if (p.ClrType == typeof(DateTime?)) p.SetValueConverter(NullableUtcConverter);
+                    }
+
+        base.OnModelCreating(b);
     }
 }

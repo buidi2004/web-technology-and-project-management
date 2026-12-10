@@ -59,10 +59,7 @@ public static class ApiServiceCollectionExtensions
                 };
             });
 
-        services.AddAuthorizationBuilder()
-            .AddPolicy("Staff", policy => policy.RequireRole(
-                nameof(Role.Organizer),
-                nameof(Role.Admin)));
+        services.AddAuthorization();
 
         return services;
     }

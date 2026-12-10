@@ -25,10 +25,8 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapAuthEndpoints();
-app.MapActivityEndpoints();
-app.MapParticipationEndpoints();
-app.MapMeEndpoints();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+app.MapApi();
 
 await app.InitializeDatabaseAsync();
 

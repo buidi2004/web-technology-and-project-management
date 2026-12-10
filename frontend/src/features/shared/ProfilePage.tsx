@@ -1,0 +1,279 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  BadgeCheck,
+  Briefcase,
+  Building2,
+  GraduationCap,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  RotateCcw,
+  Upload,
+  User,
+} from 'lucide-react';
+import {
+  ProfilePage as KitProfilePage,
+  type ProfileField,
+  type ProfileNavGroup,
+  type ProfileSummary,
+} from '@/components/blocks/dashboard';
+import { SecuritySettings, type SecuritySession } from '@/components/blocks/auth';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { api } from '@/lib/api';
+import { useStore } from '@/data/store';
+import { formatDate, initials, roleLabels } from '@/lib/format';
+
+export function ProfilePage({ section = 'info' }: { section?: 'info' | 'security' }) {
+  const navigate = useNavigate();
+  const { session, state, currentStudent, updateStudent, uploadFile, refreshData, notify } = useStore();
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+  const [pwSubmitting, setPwSubmitting] = useState(false);
+  const [pwError, setPwError] = useState('');
+
+  const lecturer = useMemo(
+    () => state.lecturers.find((l) => l.id === session?.userId),
+    [state.lecturers, session?.userId],
+  );
+  const company = useMemo(
+    () => state.companies.find((c) => c.id === session?.userId),
+    [state.companies, session?.userId],
+  );
+
+  if (!session) return null;
+
+  const displayName =
+    session.role === 'student'
+      ? (currentStudent?.name ?? session.name)
+      : session.role === 'lecturer'
+        ? (lecturer?.name ?? session.name)
+        : session.role === 'employer'
+          ? (company?.name ?? session.name)
+          : session.name;
+
+  const position = roleLabels[session.role];
+  const department =
+    session.role === 'student'
+      ? `${currentStudent?.className ?? ''} · ${currentStudent?.major ?? ''}`
+      : session.role === 'lecturer'
+        ? (lecturer?.department ?? 'Khoa Công nghệ thông tin')
+        : session.role === 'employer'
+          ? (company?.field ?? 'Doanh nghiệp đối tác')
+          : 'Phòng Đào tạo · Khoa Công nghệ thông tin';
+
+  const nav: ProfileNavGroup[] = [
+    {
+      label: 'Tài khoản',
+      items: [
+        { id: 'info', label: 'Thông tin cá nhân', icon: <User /> },
+        { id: 'pw', label: 'Bảo mật & mật khẩu', icon: <Lock /> },
+      ],
+    },
+  ];
+
+  const fields: ProfileField[] =
+    session.role === 'student' && currentStudent
+      ? [
+          { id: 'name', icon: <User />, label: 'Họ và tên', value: currentStudent.name, required: true },
+          { id: 'email', icon: <Mail />, label: 'Email', value: currentStudent.email, type: 'email', required: true },
+          { id: 'phone', icon: <Phone />, label: 'Số điện thoại', value: currentStudent.phone, type: 'tel' },
+          { id: 'address', icon: <MapPin />, label: 'Địa chỉ', value: currentStudent.address ?? '' },
+        ]
+      : session.role === 'lecturer' && lecturer
+        ? [
+            { id: 'name', icon: <User />, label: 'Họ và tên', value: lecturer.name, required: true },
+            { id: 'email', icon: <Mail />, label: 'Email', value: lecturer.email, type: 'email', required: true },
+          ]
+        : session.role === 'employer' && company
+          ? [
+              { id: 'name', icon: <Building2 />, label: 'Người liên hệ', value: company.contactName, required: true },
+              { id: 'email', icon: <Mail />, label: 'Email', value: company.contactEmail, type: 'email', required: true },
+              { id: 'phone', icon: <Phone />, label: 'Số điện thoại', value: company.contactPhone, type: 'tel' },
+            ]
+          : [
+              { id: 'name', icon: <User />, label: 'Họ và tên', value: session.name, required: true },
+              { id: 'email', icon: <Mail />, label: 'Email', value: 'thuctap@dthu.edu.vn', type: 'email' },
+            ];
+
+  const workFields: ProfileField[] =
+    session.role === 'student' && currentStudent
+      ? [
+          { id: 'code', icon: <User />, label: 'Mã số sinh viên', value: currentStudent.code },
+          { id: 'class', icon: <GraduationCap />, label: 'Lớp / Ngành', value: `${currentStudent.className} · ${currentStudent.major}` },
+          { id: 'credits', icon: <Briefcase />, label: 'Tín chỉ tích lũy', value: `${currentStudent.credits} tín chỉ` },
+        ]
+      : session.role === 'lecturer' && lecturer
+        ? [
+            { id: 'code', icon: <User />, label: 'Mã giảng viên', value: lecturer.code },
+            { id: 'dept', icon: <GraduationCap />, label: 'Khoa / Bộ môn', value: lecturer.department },
+            { id: 'quota', icon: <Briefcase />, label: 'Định mức hướng dẫn', value: `${lecturer.maxStudents} sinh viên` },
+          ]
+        : session.role === 'employer' && company
+          ? [
+              { id: 'tax', icon: <Building2 />, label: 'Mã số thuế', value: company.taxCode },
+              { id: 'status', icon: <BadgeCheck />, label: 'Trạng thái xác thực', value: company.status === 'verified' ? 'Đã xác thực' : 'Chờ xác thực' },
+            ]
+          : [
+              { id: 'unit', icon: <Building2 />, label: 'Đơn vị', value: 'Phòng Đào tạo · Khoa CNTT' },
+              { id: 'role', icon: <Briefcase />, label: 'Vai trò', value: roleLabels[session.role] },
+            ];
+
+  const summaries: ProfileSummary[] = [
+    {
+      id: 'role',
+      icon: <User />,
+      label: 'Vai trò hệ thống',
+      value: roleLabels[session.role],
+      hint: session.username,
+      tone: 'primary',
+    },
+    {
+      id: 'security',
+      icon: <Lock />,
+      label: 'Bảo mật',
+      value: twoFactorEnabled ? '2FA đang bật' : 'Mật khẩu chuẩn',
+      hint: 'Quản lý tại mục Bảo mật',
+      tone: twoFactorEnabled ? 'success' : 'muted',
+    },
+  ];
+
+  const demoSessions: SecuritySession[] = [
+    {
+      id: 'current',
+      device: 'Trình duyệt hiện tại',
+      kind: 'desktop',
+      location: 'Đồng Tháp, Việt Nam',
+      lastActive: 'Đang hoạt động',
+      current: true,
+    },
+  ];
+
+  return (
+    <div className="h-full overflow-y-auto p-3 sm:p-4">
+      <div className="mx-auto w-full max-w-6xl">
+        <KitProfilePage
+          initials={initials(displayName)}
+          name={displayName}
+          position={position}
+          department={department}
+          username={session.username}
+          roles={[roleLabels[session.role]]}
+          lastAccess={formatDate(new Date().toISOString())}
+          summaries={summaries}
+          nav={nav}
+          activeNav={section === 'security' ? 'pw' : 'info'}
+          onNavChange={(id) => {
+            navigate(id === 'pw' ? '/app/bao-mat-tai-khoan' : '/app/ho-so-ca-nhan');
+          }}
+          fields={fields}
+          workFields={workFields}
+          onSave={
+            session.role === 'student'
+              ? (vals) => {
+                  updateStudent({
+                    name: vals.name || currentStudent?.name,
+                    email: vals.email,
+                    phone: vals.phone,
+                    address: vals.address,
+                  });
+                }
+              : () => notify('Đã ghi nhận cập nhật thông tin (demo).', 'success')
+          }
+        >
+          {section === 'security' ? (
+            <SecuritySettings
+              passwordChangedAt="Quản lý trực tiếp qua tài khoản hệ thống"
+              passwordSubmitting={pwSubmitting}
+              passwordError={pwError}
+              onChangePassword={(v) => {
+                setPwSubmitting(true);
+                setPwError('');
+                void api
+                  .changePassword({ currentPassword: v.current, newPassword: v.password })
+                  .then(() => notify('Đã đổi mật khẩu thành công.'))
+                  .catch((err) => setPwError(err instanceof Error ? err.message : 'Đổi mật khẩu thất bại.'))
+                  .finally(() => setPwSubmitting(false));
+              }}
+              twoFactor={{ enabled: twoFactorEnabled, method: 'Ứng dụng xác thực' }}
+              onTwoFactorChange={(enabled) => {
+                setTwoFactorEnabled(enabled);
+                notify(enabled ? 'Đã bật xác thực 2 bước (demo).' : 'Đã tắt xác thực 2 bước (demo).', 'info');
+              }}
+              sessions={demoSessions}
+            />
+          ) : (
+            <div className="grid gap-3">
+              {session.role === 'student' && currentStudent && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Hồ sơ & CV thực tập</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-secondary/40 px-3 py-2.5">
+                      <div>
+                        <div className="text-body font-semibold text-foreground">CV đính kèm</div>
+                        <div className="text-small text-muted-foreground">
+                          {currentStudent.cvName ?? 'Chưa tải lên CV'}
+                        </div>
+                      </div>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-small font-medium hover:bg-accent">
+                        <Upload className="size-4" />
+                        Cập nhật CV
+                        <input
+                          type="file"
+                          accept=".pdf,.doc,.docx"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              void uploadFile(file, 'cv').then((res) => updateStudent({ cvName: res.url }));
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {currentStudent.skills.map((skill) => (
+                        <Badge key={skill} variant="outline">{skill}</Badge>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {session.role === 'employer' && (
+                <Card>
+                  <CardContent className="flex items-center justify-between gap-3 py-4">
+                    <div className="text-body text-muted-foreground">
+                      Quản lý thông tin giới thiệu và giấy phép doanh nghiệp
+                    </div>
+                    <Button size="sm" variant="outline" asChild>
+                      <Link to="/app/doanh-nghiep">Hồ sơ doanh nghiệp</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Đồng bộ dữ liệu</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="m-0 text-body text-muted-foreground">
+                    Dữ liệu được đồng bộ trực tiếp từ máy chủ Backend API.
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => void refreshData()}>
+                    <RotateCcw /> Đồng bộ lại
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </KitProfilePage>
+      </div>
+    </div>
+  );
+}

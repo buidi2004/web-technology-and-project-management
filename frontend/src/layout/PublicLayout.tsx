@@ -1,0 +1,171 @@
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { ArrowRight, LogIn, Menu, X } from 'lucide-react';
+import { useState } from 'react';
+import { FacultyFooter } from '@/components/blocks/faculty';
+import { DthuLogo } from '@/components/DthuLogo';
+import { cn } from '@/lib/utils';
+import { useStore } from '@/data/store';
+import { Button } from '@/components/ui/button';
+import { initials } from '@/lib/format';
+
+function Brand({ light = false }: { light?: boolean }) {
+  return (
+    <Link to="/" className="flex shrink-0 items-center gap-2.5 no-underline">
+      <DthuLogo className="size-9" />
+      <span className="leading-tight whitespace-nowrap">
+        <strong className={cn('block text-emph font-bold', light ? 'text-white' : 'text-foreground')}>
+          Thực tập số
+        </strong>
+        <small className={cn('block text-micro', light ? 'text-white/70' : 'text-muted-foreground')}>
+          Trường ĐH Đồng Tháp
+        </small>
+      </span>
+    </Link>
+  );
+}
+
+const links = [
+  { to: '/', label: 'Trang chủ', end: true },
+  { to: '/tin-thuc-tap', label: 'Tin thực tập' },
+  { to: '/tin-tuc', label: 'Tin tức' },
+  { to: '/thu-vien-anh', label: 'Thư viện ảnh' },
+  { to: '/xac-minh', label: 'Xác minh' },
+  { to: '/dang-ky-doanh-nghiep', label: 'Doanh nghiệp' },
+];
+
+export function PublicLayout() {
+  const { session } = useStore();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="flex min-h-full flex-col bg-background">
+      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4">
+          <Brand />
+          <nav aria-label="Điều hướng chính" className="ml-3 hidden items-center gap-1 lg:flex">
+            {links.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.end}
+                className={({ isActive }) =>
+                  cn(
+                    'shrink-0 rounded-md px-2.5 py-1.5 text-body font-medium whitespace-nowrap no-underline transition-colors',
+                    isActive
+                      ? 'bg-accent text-primary'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                  )
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
+            {session ? (
+              <Button size="sm" asChild>
+                <Link to="/app">
+                  {initials(session.name)} · Vào hệ thống
+                  <ArrowRight />
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/dang-nhap">
+                    <LogIn />
+                    Đăng nhập
+                  </Link>
+                </Button>
+                <Button size="sm" asChild>
+                  <Link to="/dang-ky-doanh-nghiep">Đăng ký doanh nghiệp</Link>
+                </Button>
+              </>
+            )}
+          </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="ml-auto lg:hidden"
+            aria-label={open ? 'Đóng menu' : 'Mở menu'}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X /> : <Menu />}
+          </Button>
+        </div>
+        {open && (
+          <div className="border-t bg-card px-4 py-3 lg:hidden">
+            <nav aria-label="Điều hướng di động" className="grid gap-1">
+              {links.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={link.end}
+                  onClick={() => setOpen(false)}
+                  className={({ isActive }) =>
+                    cn(
+                      'rounded-md px-3 py-2 text-body font-medium no-underline',
+                      isActive ? 'bg-accent text-primary' : 'text-foreground hover:bg-secondary',
+                    )
+                  }
+                >
+                  {link.label}
+                </NavLink>
+              ))}
+              {session ? (
+                <Button className="mt-2" asChild>
+                  <Link to="/app" onClick={() => setOpen(false)}>
+                    Vào hệ thống
+                  </Link>
+                </Button>
+              ) : (
+                <Button className="mt-2" asChild>
+                  <Link to="/dang-nhap" onClick={() => setOpen(false)}>
+                    Đăng nhập
+                  </Link>
+                </Button>
+              )}
+            </nav>
+          </div>
+        )}
+      </header>
+
+      <main className="flex-1">
+        <Outlet />
+      </main>
+
+      <FacultyFooter
+        brandTitle="Thực tập số · ĐH Đồng Tháp"
+        brandDescription="Hệ thống quản lý thực tập sinh viên Trường Đại học Đồng Tháp — kết nối sinh viên, giảng viên, doanh nghiệp và chứng nhận số xác thực blockchain."
+        aboutTitle="Dành cho sinh viên"
+        aboutLinks={[
+          { label: 'Tìm nơi thực tập', href: '/tin-thuc-tap' },
+          { label: 'Đăng ký thực tập', href: '/dang-nhap' },
+          { label: 'Xác minh chứng nhận', href: '/xac-minh', isBold: true },
+        ]}
+        coursesTitle="Dành cho doanh nghiệp"
+        courses={[
+          { label: 'Đăng ký tài khoản doanh nghiệp', href: '/dang-ky-doanh-nghiep' },
+          { label: 'Quản lý tin tuyển dụng', href: '/dang-nhap' },
+          { label: 'Xác minh chứng nhận ứng viên', href: '/xac-minh' },
+        ]}
+        contactTitle="Liên hệ hỗ trợ"
+        addressLine1="Phòng Đào tạo · Khoa Công nghệ thông tin"
+        addressLine2="783 Phạm Hữu Lầu, P.6, TP. Cao Lãnh"
+        addressLine3="Tỉnh Đồng Tháp"
+        phone="(0277) 3 882 225"
+        phoneTel="+842773882225"
+        email="thuctap@dthu.edu.vn"
+        consultationText="Đăng ký đối tác doanh nghiệp"
+        consultationHref="/dang-ky-doanh-nghiep"
+        sitemapHref="/tin-thuc-tap"
+        contactHref="/xac-minh"
+        onNavigate={(href) => {
+          if (href.startsWith('/')) navigate(href);
+        }}
+      />
+    </div>
+  );
+}

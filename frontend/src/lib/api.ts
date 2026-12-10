@@ -1,100 +1,506 @@
-import { readAuth } from './authStorage';
-import type { ActivityType, ParticipationStatus, Role } from './types';
+const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api').replace(/\/$/, '');
+const TOKEN_KEY = 'ctxh.access-token';
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').replace(/\/+$/, '');
-
-interface ProblemDetails {
-  title?: string;
-  detail?: string;
-  errors?: Record<string, string[]>;
+export interface ApiUser {
+  id: string;
+  email: string;
+  username: string;
+  fullName: string;
+  phone?: string | null;
+  role: string;
+  status: string;
+  student?: {
+    studentCode: string;
+    className: string;
+    major: string;
+    credits: number;
+    hasPassedTtcs: boolean;
+    skills?: string | null;
+    bio?: string | null;
+    cvUrl?: string | null;
+    cvShareConsent: boolean;
+  } | null;
+  lecturer?: {
+    lecturerCode: string;
+    department: string;
+    specialization?: string | null;
+    maxStudents: number;
+  } | null;
+  company?: {
+    id: string;
+    name: string;
+    memberRole: string;
+    verifyStatus: string;
+  } | null;
 }
 
-export class ApiError extends Error {
-  readonly status: number;
-  readonly fieldErrors?: Record<string, string[]>;
-
-  constructor(message: string, status: number, fieldErrors?: Record<string, string[]>) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.fieldErrors = fieldErrors;
-  }
+export interface LoginResponse {
+  accessToken: string;
+  expiresAt: string;
+  user: ApiUser;
 }
 
-async function readBody(response: Response): Promise<unknown> {
-  const text = await response.text();
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
+export interface PagedApiResult {
+  items: unknown[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface AttachmentUploadResult {
+  id: string;
+  fileName: string;
+  url: string;
+  sizeBytes: number;
+  sha256: string;
+  category: string;
+}
+
+export function getAccessToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function clearAccessToken(): void {
+  localStorage.removeItem(TOKEN_KEY);
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const auth = readAuth();
   const headers = new Headers(init.headers);
-
-  if (init.body !== undefined) headers.set('Content-Type', 'application/json');
-  if (auth?.token) headers.set('Authorization', `Bearer ${auth.token}`);
-
-  let response: Response;
-  try {
-    response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
-  } catch {
-    throw new ApiError(
-      `Không kết nối được API tại ${BASE_URL}. Kiểm tra backend đã chạy chưa.`,
-      0,
-    );
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
   }
 
-  if (response.status === 204) return undefined as T;
+  const token = getAccessToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const data = await readBody(response);
+  const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const text = await response.text();
+  let payload: unknown = null;
+
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = text;
+    }
+  }
 
   if (!response.ok) {
-    const problem = (data && typeof data === 'object' ? data : {}) as ProblemDetails;
-    const firstFieldError = problem.errors
-      ? Object.values(problem.errors).flat()[0]
-      : undefined;
-
-    throw new ApiError(
-      problem.detail ?? firstFieldError ?? problem.title ?? `Yêu cầu thất bại (${response.status})`,
-      response.status,
-      problem.errors,
-    );
+    const problem = payload as { detail?: string; title?: string; message?: string } | null;
+    throw new Error(problem?.detail ?? problem?.message ?? problem?.title ?? `API error ${response.status}`);
   }
 
-  return data as T;
+  return payload as T;
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body?: unknown) =>
-    request<T>(path, {
+  // Auth & Account
+  login(identifier: string, password: string): Promise<LoginResponse> {
+    return request<LoginResponse>('/auth/login', {
       method: 'POST',
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
-};
+      body: JSON.stringify({ identifier, password }),
+    }).then((result) => {
+      localStorage.setItem(TOKEN_KEY, result.accessToken);
+      return result;
+    });
+  },
 
-export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Đã xảy ra lỗi không mong muốn';
-}
+  me(): Promise<ApiUser> {
+    return request<ApiUser>('/me');
+  },
 
-export const roleLabels: Record<Role, string> = {
-  Student: 'Sinh viên',
-  Organizer: 'Cán bộ Đoàn - Hội',
-  Admin: 'Quản trị viên',
-};
+  changePassword(body: { currentPassword: string; newPassword: string }): Promise<void> {
+    return request('/me/change-password', { method: 'POST', body: JSON.stringify(body) });
+  },
 
-export const activityTypeLabels: Record<ActivityType, string> = {
-  CongTacXaHoi: 'Công tác xã hội',
-  LaoDong: 'Ngày lao động',
-};
+  updateStudentProfile(body: {
+    phone?: string | null;
+    skills?: string | null;
+    bio?: string | null;
+    cvUrl?: string | null;
+    cvShareConsent?: boolean | null;
+  }): Promise<void> {
+    return request('/me/student-profile', { method: 'PUT', body: JSON.stringify(body) });
+  },
 
-export const participationStatusLabels: Record<ParticipationStatus, string> = {
-  Registered: 'Đã đăng ký',
-  CheckedIn: 'Đã điểm danh',
-  Verified: 'Đã xác nhận',
-  Rejected: 'Bị từ chối',
+  companyRegister(body: unknown): Promise<unknown> {
+    return request('/auth/register-company', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  // Public portal & periods
+  publicPeriods(): Promise<unknown[]> {
+    return request<unknown[]>('/public/periods');
+  },
+
+  publicPortal(): Promise<{ news: unknown[]; gallery: unknown[]; lecturers: unknown[]; companies: unknown[] }> {
+    return request('/public/portal');
+  },
+
+  // Periods
+  periods(status?: string): Promise<unknown[]> {
+    return request<unknown[]>(`/periods${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+  },
+
+  createPeriod(body: unknown): Promise<unknown> {
+    return request('/periods', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  updatePeriod(id: string, body: unknown): Promise<unknown> {
+    return request(`/periods/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+  },
+
+  openPeriod(id: string): Promise<void> {
+    return request(`/periods/${id}/open`, { method: 'POST' });
+  },
+
+  closePeriod(id: string): Promise<void> {
+    return request(`/periods/${id}/close`, { method: 'POST' });
+  },
+
+  autoAssignPeriod(id: string): Promise<unknown> {
+    return request(`/periods/${id}/auto-assign`, { method: 'POST' });
+  },
+
+  publishPeriodScores(id: string): Promise<{ published: number }> {
+    return request(`/periods/${id}/publish-scores`, { method: 'POST' });
+  },
+
+  // Companies
+  companies(params = ''): Promise<PagedApiResult> {
+    return request<PagedApiResult>(`/companies${params}`);
+  },
+
+  myCompany(): Promise<unknown> {
+    return request('/companies/me');
+  },
+
+  updateMyCompany(body: unknown): Promise<unknown> {
+    return request('/companies/me', { method: 'PUT', body: JSON.stringify(body) });
+  },
+
+  companyMembers(): Promise<unknown[]> {
+    return request<unknown[]>('/companies/me/members');
+  },
+
+  inviteCompanyMember(body: unknown): Promise<unknown> {
+    return request('/companies/me/members', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  verifyCompany(id: string, body: { approve: boolean; note?: string | null }): Promise<unknown> {
+    return request(`/companies/${id}/verify`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  // Job Posts
+  jobs(params: URLSearchParams = new URLSearchParams()): Promise<PagedApiResult> {
+    const query = params.toString();
+    return request<PagedApiResult>(`/job-posts${query ? `?${query}` : ''}`);
+  },
+
+  myJobPosts(status?: string): Promise<unknown[]> {
+    return request<unknown[]>(`/job-posts/mine${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+  },
+
+  pendingJobPosts(): Promise<unknown[]> {
+    return request<unknown[]>('/job-posts/pending');
+  },
+
+  createJobPost(body: unknown): Promise<unknown> {
+    return request('/job-posts', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  updateJobPost(id: string, body: unknown): Promise<unknown> {
+    return request(`/job-posts/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+  },
+
+  submitJobPost(id: string): Promise<void> {
+    return request(`/job-posts/${id}/submit`, { method: 'POST' });
+  },
+
+  closeJobPost(id: string): Promise<void> {
+    return request(`/job-posts/${id}/close`, { method: 'POST' });
+  },
+
+  approveJobPost(id: string): Promise<void> {
+    return request(`/job-posts/${id}/approve`, { method: 'POST' });
+  },
+
+  rejectJobPost(id: string, body: { reason: string }): Promise<void> {
+    return request(`/job-posts/${id}/reject`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  // Applications
+  applications(params = ''): Promise<unknown> {
+    return request(`/applications/mine${params}`);
+  },
+
+  apply(body: unknown): Promise<unknown> {
+    return request('/applications', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  withdrawApplication(id: string): Promise<void> {
+    return request(`/applications/${id}/withdraw`, { method: 'POST' });
+  },
+
+  acceptOffer(id: string): Promise<{ internshipId: string }> {
+    return request(`/applications/${id}/accept`, { method: 'POST' });
+  },
+
+  declineOffer(id: string): Promise<void> {
+    return request(`/applications/${id}/decline`, { method: 'POST' });
+  },
+
+  companyApplications(params = ''): Promise<unknown[]> {
+    return request<unknown[]>(`/applications/company${params}`);
+  },
+
+  decideApplication(id: string, body: unknown): Promise<unknown> {
+    return request(`/applications/${id}/decision`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  // Internships & Change requests
+  internships(params = ''): Promise<PagedApiResult> {
+    return request<PagedApiResult>(`/internships${params}`);
+  },
+
+  internship(id: string): Promise<unknown> {
+    return request(`/internships/${id}`);
+  },
+
+  saveInternship(body: unknown, id?: string): Promise<unknown> {
+    return request(id ? `/internships/${id}` : '/internships', {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  approveInternshipsBatch(ids: string[]): Promise<{ approved: number }> {
+    return request('/internships/approve-batch', { method: 'POST', body: JSON.stringify(ids) });
+  },
+
+  assignMentor(internshipId: string, mentorId: string): Promise<void> {
+    return request(`/internships/${internshipId}/mentor/${mentorId}`, { method: 'POST' });
+  },
+
+  approveInternship(id: string, body: { note?: string | null; exceptionReason?: string | null }): Promise<unknown> {
+    return request(`/internships/${id}/approve`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  rejectInternship(id: string, body: { note?: string | null; exceptionReason?: string | null }): Promise<unknown> {
+    return request(`/internships/${id}/reject`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  requestRevisionInternship(id: string, body: { note?: string | null; exceptionReason?: string | null }): Promise<unknown> {
+    return request(`/internships/${id}/request-revision`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  assignInternship(id: string, body: { lecturerId?: string | null; reviewerId?: string | null }): Promise<unknown> {
+    return request(`/internships/${id}/assign`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  changeRequests(): Promise<unknown[]> {
+    return request<unknown[]>('/change-requests');
+  },
+
+  createChangeRequest(internshipId: string, body: { type: string; reason: string; payloadJson?: string | null }): Promise<unknown> {
+    return request(`/internships/${internshipId}/change-requests`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  decideChangeRequest(id: string, body: { approve: boolean; note?: string | null }): Promise<void> {
+    return request(`/change-requests/${id}/decision`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  // Tracking: Logs & Reports & Feedback
+  logs(internshipId: string): Promise<unknown[]> {
+    return request<unknown[]>(`/internships/${internshipId}/logs`);
+  },
+
+  pendingLogs(): Promise<unknown[]> {
+    return request<unknown[]>('/logs/pending');
+  },
+
+  submitLog(internshipId: string, body: unknown): Promise<unknown> {
+    return request(`/internships/${internshipId}/logs`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  reviewLog(id: string, body: unknown): Promise<unknown> {
+    return request(`/logs/${id}/review`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  mentorConfirmLog(id: string, body: unknown): Promise<void> {
+    return request(`/logs/${id}/mentor-confirm`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  reports(internshipId: string): Promise<unknown[]> {
+    return request<unknown[]>(`/internships/${internshipId}/reports`);
+  },
+
+  submitReport(body: { internshipId: string; type: string; attachmentId: string }): Promise<unknown> {
+    return request('/reports', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  reviewReport(id: string, body: { approve: boolean; feedback?: string | null }): Promise<unknown> {
+    return request(`/reports/${id}/review`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  submitFeedback(internshipId: string, body: { rating: number; comment?: string | null }): Promise<void> {
+    return request(`/internships/${internshipId}/feedback`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  // Evaluations
+  evaluationTemplate(role: 'Company' | 'Lecturer' | 'Reviewer'): Promise<Array<{ name: string; weight: number }>> {
+    return request(`/evaluations/template/${role}`);
+  },
+
+  evaluations(internshipId: string): Promise<unknown[]> {
+    return request<unknown[]>(`/evaluations/internship/${internshipId}`);
+  },
+
+  saveEvaluation(body: unknown): Promise<unknown> {
+    return request('/evaluations', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  finalizeEvaluation(id: string): Promise<unknown> {
+    return request(`/evaluations/internship/${id}/finalize`, { method: 'POST' });
+  },
+
+  publishEvaluation(id: string): Promise<void> {
+    return request(`/evaluations/internship/${id}/publish`, { method: 'POST' });
+  },
+
+  unlockEvaluation(id: string, body: { reason: string }): Promise<void> {
+    return request(`/evaluations/internship/${id}/unlock`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  // Files (FormData)
+  upload(file: File, category: string): Promise<AttachmentUploadResult> {
+    const form = new FormData();
+    form.append('file', file);
+    return request<AttachmentUploadResult>(`/files?category=${encodeURIComponent(category)}`, {
+      method: 'POST',
+      body: form,
+    });
+  },
+
+  // Notifications & Dashboard
+  notifications(unreadOnly = false, take = 50): Promise<{ items: unknown[]; unread: number }> {
+    return request(`/notifications?unreadOnly=${unreadOnly}&take=${take}`);
+  },
+
+  markNotificationsRead(id?: string): Promise<void> {
+    return request(id ? `/notifications/${id}/read` : '/notifications/read', { method: 'POST' });
+  },
+
+  broadcastNotifications(body: { title: string; message: string }): Promise<{ sent: number }> {
+    return request('/notifications/broadcast', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  dashboard(role: 'student' | 'lecturer' | 'company'): Promise<unknown> {
+    return request(`/dashboard/${role}`);
+  },
+
+  // Admin: Users, Lecturers, Stats, Audit, Forms, Portal CMS
+  adminUsers(params = ''): Promise<PagedApiResult> {
+    return request<PagedApiResult>(`/admin/users${params}`);
+  },
+
+  importStudents(rows: Array<{ studentCode: string; fullName: string; email: string; className: string; major: string; credits: number; hasPassedTtcs: boolean }>): Promise<unknown> {
+    return request('/admin/users/import-students', { method: 'POST', body: JSON.stringify(rows) });
+  },
+
+  importLecturers(rows: Array<{ lecturerCode: string; fullName: string; email: string; department: string; specialization?: string; maxStudents?: number }>): Promise<unknown> {
+    return request('/admin/users/import-lecturers', { method: 'POST', body: JSON.stringify(rows) });
+  },
+
+  setUserStatus(id: string, status: 'Active' | 'Locked'): Promise<void> {
+    return request(`/admin/users/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) });
+  },
+
+  adminLecturers(): Promise<unknown[]> {
+    return request<unknown[]>('/admin/lecturers');
+  },
+
+  adminStats(periodId?: string): Promise<unknown> {
+    return request(`/admin/stats${periodId ? `?periodId=${encodeURIComponent(periodId)}` : ''}`);
+  },
+
+  adminAuditLogs(params = ''): Promise<PagedApiResult> {
+    return request<PagedApiResult>(`/admin/audit-logs${params}`);
+  },
+
+  forms(): Promise<unknown[]> {
+    return request<unknown[]>('/forms');
+  },
+
+  addForm(body: unknown): Promise<unknown> {
+    return request('/forms', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  // Blockchain & Verify
+  certificates(): Promise<unknown[]> {
+    return request<unknown[]>('/certificates');
+  },
+
+  issueCertificate(internshipId: string): Promise<unknown> {
+    return request(`/certificates/issue/${internshipId}`, { method: 'POST' });
+  },
+
+  revokeCertificate(id: string, body: { reason: string; reissue: boolean }): Promise<unknown> {
+    return request(`/certificates/${id}/revoke`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  retryCertificate(id: string): Promise<void> {
+    return request(`/certificates/${id}/retry`, { method: 'POST' });
+  },
+
+  verify(body: { recordId: string; dataHash: string }): Promise<unknown> {
+    return request('/public/verify', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  verifyRecord(recordId: string): Promise<unknown> {
+    return request(`/public/verify/${encodeURIComponent(recordId)}`);
+  },
+
+  verifyFile(recordId: string, file: File): Promise<unknown> {
+    const form = new FormData();
+    form.append('recordId', recordId);
+    form.append('file', file);
+    return request('/public/verify-file', { method: 'POST', body: form });
+  },
+
+  // Portal News & Gallery (Admin)
+  adminNews(): Promise<unknown[]> {
+    return request('/admin/news');
+  },
+
+  createNews(body: unknown): Promise<unknown> {
+    return request('/admin/news', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  updateNews(id: string, body: unknown): Promise<unknown> {
+    return request(`/admin/news/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+  },
+
+  deleteNews(id: string): Promise<void> {
+    return request(`/admin/news/${id}`, { method: 'DELETE' });
+  },
+
+  adminGallery(): Promise<unknown[]> {
+    return request('/admin/gallery');
+  },
+
+  createGalleryPhoto(body: unknown): Promise<unknown> {
+    return request('/admin/gallery', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  updateGalleryPhoto(id: string, body: unknown): Promise<unknown> {
+    return request(`/admin/gallery/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+  },
+
+  deleteGalleryPhoto(id: string): Promise<void> {
+    return request(`/admin/gallery/${id}`, { method: 'DELETE' });
+  },
+
+  logout(): void {
+    clearAccessToken();
+  },
 };

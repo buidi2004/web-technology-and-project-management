@@ -1,8 +1,9 @@
 namespace Ctxh.Domain.Common;
 
-/// <summary>Base cho mọi entity: khóa chính tăng dần + thời điểm tạo (UTC).</summary>
+/// <summary>Base entity cho toàn bộ hệ thống quản lý thực tập (UUID + UTC timestamps).</summary>
 public abstract class Entity
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
 }

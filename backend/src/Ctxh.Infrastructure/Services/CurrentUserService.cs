@@ -5,20 +5,20 @@ using Microsoft.AspNetCore.Http;
 
 namespace Ctxh.Infrastructure.Services;
 
-public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICurrentUserService
+public sealed class CurrentUserService(IHttpContextAccessor accessor) : ICurrentUserService
 {
-    private ClaimsPrincipal? Principal => httpContextAccessor.HttpContext?.User;
+    private ClaimsPrincipal? Principal => accessor.HttpContext?.User;
 
     public bool IsAuthenticated => Principal?.Identity?.IsAuthenticated == true;
 
-    public int? UserId =>
-        int.TryParse(Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+    public Guid? UserId =>
+        Guid.TryParse(Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
 
-    public string? StudentCode => Principal?.FindFirst(ClaimTypes.Name)?.Value;
+    public string? Email => Principal?.FindFirst(ClaimTypes.Email)?.Value;
 
     public Role? Role =>
-        Enum.TryParse<Role>(Principal?.FindFirst(ClaimTypes.Role)?.Value, out var role) ? role : null;
+        Enum.TryParse<Role>(Principal?.FindFirst(ClaimTypes.Role)?.Value, out var r) ? r : null;
 
-    public int GetRequiredUserId() =>
+    public Guid GetRequiredUserId() =>
         UserId ?? throw new UnauthorizedAccessException("Bạn cần đăng nhập để thực hiện thao tác này");
 }
