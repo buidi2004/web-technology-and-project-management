@@ -110,6 +110,7 @@ export const applicationStatusLabels: Record<ApplicationStatus, string> = {
 
 export const internshipStatusLabels: Record<InternshipStatus, string> = {
   draft: 'Nháp',
+  waiting_assignment: 'Chờ phân công nơi TT',
   pending: 'Chờ duyệt',
   revision: 'Cần bổ sung',
   approved: 'Đã duyệt',

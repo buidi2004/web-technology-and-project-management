@@ -11,7 +11,9 @@ import {
   GraduationCap,
   Mail,
   Phone,
+  Printer,
   Send,
+  ShieldCheck,
   UserRound,
 } from 'lucide-react';
 import { AppPage, CsvButton, EmptyBlock, Field, InfoRow, ProgressLine, ScoreCell, SectionTitle, Stat } from '@/components/shared';
@@ -615,7 +617,7 @@ export function LogReviewsPage() {
 /* ------------------------------------------------------------------ */
 
 export function LecturerGradingPage() {
-  const { state, session, gradeInternship } = useStore();
+  const { state, session, gradeInternship, recordEvaluationHash } = useStore();
   const { internships } = useLecturerInternships();
   const [selectedId, setSelectedId] = useState('');
   const [mode, setMode] = useState<'lecturer' | 'reviewer'>('lecturer');
@@ -684,6 +686,26 @@ export function LecturerGradingPage() {
             <Button size="xs" variant={mode === 'lecturer' ? 'default' : 'ghost'} onClick={() => { setMode('lecturer'); setSelectedId(''); }}>Hướng dẫn</Button>
             <Button size="xs" variant={mode === 'reviewer' ? 'default' : 'ghost'} onClick={() => { setMode('reviewer'); setSelectedId(''); }}>Phản biện {reviewing.length > 0 && `(${reviewing.length})`}</Button>
           </div>
+          <CsvButton
+            filename={`bang-diem-${mode}.csv`}
+            rows={[
+              ['MSSV', 'Họ tên', 'Vị trí', 'Điểm', 'Trạng thái'],
+              ...pool.map((i) => {
+                const st = studentOf(state, i);
+                const ev = state.evaluations.find((e) => e.internshipId === i.id && e.evaluatorRole === evaluatorRole);
+                return [
+                  st?.code ?? '',
+                  st?.name ?? '',
+                  i.position,
+                  ev ? ev.score.toFixed(2) : '',
+                  ev?.locked ? 'Đã khóa' : 'Nháp',
+                ];
+              }),
+            ]}
+          />
+          <Button size="xs" variant="outline" onClick={() => window.print()}>
+            <Printer /> In PDF
+          </Button>
           <NativeSelect className="w-72" aria-label="Chọn sinh viên" value={internship.id} onChange={(e) => setSelectedId(e.target.value)}>
             {pool.map((i) => (
               <option key={i.id} value={i.id}>{studentOf(state, i)?.name} · {i.position}</option>
@@ -741,7 +763,30 @@ export function LecturerGradingPage() {
                 <Button onClick={() => submit(true)}><CheckCircle2 /> Nộp điểm</Button>
               </div>
             )}
-            {lockedEvaluation && <p className="m-0 text-small text-muted-foreground">Điểm đã khóa. Liên hệ Giáo vụ nếu cần mở khóa để chỉnh sửa.</p>}
+            {lockedEvaluation && (
+              <div className="grid gap-2 rounded-lg border border-success/30 bg-success/5 p-3">
+                <p className="m-0 text-small text-muted-foreground">Điểm đã khóa. Liên hệ Giáo vụ nếu cần mở khóa để chỉnh sửa.</p>
+                {(() => {
+                  const hashKind = mode === 'reviewer' ? 'reviewer_eval' : 'lecturer_eval';
+                  const rec = state.evaluationHashes.find((h) => h.internshipId === internship.id && h.kind === hashKind);
+                  return rec ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-micro">
+                      <span className="flex items-center gap-1 font-semibold text-success"><ShieldCheck className="size-3.5" /> Đã xác thực phiếu chấm trên chuỗi</span>
+                      <span className="font-mono text-muted-foreground">{rec.txHash.slice(0, 18)}…</span>
+                    </div>
+                  ) : (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      className="w-fit"
+                      onClick={() => void recordEvaluationHash(internship.id, hashKind, mode === 'reviewer' ? 'Phiếu phản biện' : 'Phiếu GVHD')}
+                    >
+                      <ShieldCheck /> Ghi mã băm xác thực phiếu chấm
+                    </Button>
+                  );
+                })()}
+              </div>
+            )}
           </CardContent>
         </Card>
 

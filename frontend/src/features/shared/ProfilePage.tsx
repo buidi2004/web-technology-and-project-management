@@ -23,6 +23,7 @@ import { SecuritySettings, type SecuritySession } from '@/components/blocks/auth
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
 import { api } from '@/lib/api';
 import { useStore } from '@/data/store';
 import { formatDate, initials, roleLabels } from '@/lib/format';
@@ -234,6 +235,19 @@ export function ProfilePage({ section = 'info' }: { section?: 'info' | 'security
                           }}
                         />
                       </label>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-body font-semibold text-foreground">Đồng ý chia sẻ CV cho doanh nghiệp (Consent)</div>
+                        <div className="text-small text-muted-foreground">
+                          Theo quy định bảo vệ dữ liệu cá nhân, bạn cần bật đồng ý chia sẻ CV trước khi ứng tuyển tin thực tập.
+                        </div>
+                      </div>
+                      <Switch
+                        checked={currentStudent.cvShareConsent ?? true}
+                        onCheckedChange={(checked) => void updateStudent({ cvShareConsent: checked })}
+                        aria-label="Đồng ý chia sẻ CV"
+                      />
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {currentStudent.skills.map((skill) => (

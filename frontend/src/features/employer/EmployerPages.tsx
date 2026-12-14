@@ -7,6 +7,7 @@ import {
   Building2,
   CheckCircle2,
   ClipboardCheck,
+  Copy,
   FileText,
   Mail,
   MapPin,
@@ -49,7 +50,7 @@ function useCompany() {
 /* ------------------------------------------------------------------ */
 
 export function EmployerPostsPage() {
-  const { state, submitPost, updatePost } = useStore();
+  const { state, submitPost, updatePost, cloneJobPost } = useStore();
   const { jobs, applications } = useCompany();
   const navigate = useNavigate();
 
@@ -81,10 +82,11 @@ export function EmployerPostsPage() {
     {
       key: '__actions',
       header: '',
-      width: 210,
+      width: 260,
       cell: (job) => (
         <div className="flex justify-end gap-1.5">
           <Button size="xs" variant="outline" onClick={() => navigate(`/app/tin-tuyen-dung/${job.id}`)}>Sửa</Button>
+          <Button size="xs" variant="ghost" onClick={() => void cloneJobPost(job.id)} title="Nhân bản tin cũ"><Copy /> Nhân bản</Button>
           {['draft', 'rejected'].includes(job.status) && <Button size="xs" onClick={() => submitPost(job.id)}>Gửi duyệt</Button>}
           {job.status === 'open' && <Button size="xs" variant="ghost" onClick={() => updatePost(job.id, { status: 'closed' })}>Đóng</Button>}
         </div>
@@ -327,7 +329,7 @@ export function EmployerPostFormPage() {
 /* ------------------------------------------------------------------ */
 
 export function EmployerCandidatesPage() {
-  const { state, updateApplicationStatus } = useStore();
+  const { state, updateApplicationStatus, withdrawOffer } = useStore();
   const { applications, jobs } = useCompany();
   const [selected, setSelected] = useState<Application | null>(null);
   const [status, setStatus] = useState<Application['status']>('review');
@@ -438,6 +440,18 @@ export function EmployerCandidatesPage() {
             </div>
           )}
           <DialogFooter>
+            {selected?.status === 'offer' && (
+              <Button
+                variant="destructive"
+                className="mr-auto"
+                onClick={() => {
+                  void withdrawOffer(selected.id, note.trim() || undefined);
+                  setSelected(null);
+                }}
+              >
+                Thu hồi đề nghị
+              </Button>
+            )}
             <Button variant="outline" onClick={() => setSelected(null)}>Đóng</Button>
             <Button
               onClick={() => {
@@ -660,6 +674,17 @@ export function EmployerEvaluationsPage() {
               <InfoRow label="Thời gian" value={`${formatDate(internship.startDate)} – ${formatDate(internship.endDate)}`} />
               <InfoRow label="Đợt" value={state.periods.find((p) => p.id === internship.periodId)?.name ?? '—'} />
               <InfoRow label="Điểm tổng kết" value={formatScore(internship.finalScore)} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Phiếu đánh giá đóng dấu (nếu Mentor không dùng tài khoản)</CardTitle></CardHeader>
+            <CardContent className="grid gap-2">
+              <label htmlFor="stamped-eval" className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-dashed bg-secondary/50 px-3 py-2 text-small text-muted-foreground hover:border-primary">
+                <span className="flex items-center gap-1.5"><Upload className="size-3.5" /> Tải phiếu có chữ ký &amp; đóng dấu (PDF/JPG)</span>
+                <span>Chọn file</span>
+                <input id="stamped-eval" type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png" />
+              </label>
             </CardContent>
           </Card>
 

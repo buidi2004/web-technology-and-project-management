@@ -1,0 +1,135 @@
+using System.Text.RegularExpressions;
+using Internship.Application.Abstractions;
+using Internship.Domain.Entities;
+using Internship.Domain.Enums;
+using Internship.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
+
+namespace Internship.Application.Services;
+
+public sealed record LoginRequest(string Identifier, string Password);
+public sealed record RegisterCompanyRequest(
+    string TaxCode, string Name, string Address, string RepresentativeName, string ContactEmail,
+    string? ContactPhone, string? Industry, string? ProofDocumentUrl,
+    string FullName, string Email, string Password, string? Position);
+public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+public sealed record UserInfo(Guid Id, string Email, string Username, string FullName, string? Phone, Role Role,
+    UserStatus Status, StudentInfo? Student, LecturerInfo? Lecturer, CompanyInfo? Company);
+public sealed record StudentInfo(string StudentCode, string ClassName, string Major, int Credits, bool HasPassedTtcs,
+    string? Skills, string? Bio, string? CvUrl, bool CvShareConsent);
+public sealed record LecturerInfo(string LecturerCode, string Department, string? Specialization, int MaxStudents);
+public sealed record CompanyInfo(Guid Id, string Name, CompanyMemberRole MemberRole, CompanyVerifyStatus VerifyStatus);
+public sealed record AuthResult(string AccessToken, DateTime ExpiresAt, UserInfo User);
+
+public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtService jwt,
+    ICurrentUserService me, Notifier notifier, TimeProvider clock)
+{
+    private const int MaxFailed = 5;
+    private static readonly TimeSpan LockDuration = TimeSpan.FromMinutes(15);
+    private static readonly Regex Email = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
+
+    public async Task<AuthResult> LoginAsync(LoginRequest req, CancellationToken ct)
+    {
+        var id = req.Identifier.Trim().ToLowerInvariant();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == id || u.Username == id, ct)
+            ?? throw new UnauthorizedException("Tài khoản hoặc mật khẩu không đúng");
+        var now = clock.GetUtcNow().UtcDateTime;
+
+        if (user.LockoutEndUtc > now)
+            throw new UnauthorizedException("Tài khoản bị khóa tạm thời do đăng nhập sai nhiều lần");
+
+        if (!hasher.Verify(user.PasswordHash, req.Password))
+        {
+            user.FailedLoginCount++;
+            if (user.FailedLoginCount >= MaxFailed)
+            {
+                user.LockoutEndUtc = now.Add(LockDuration);
+                user.FailedLoginCount = 0;
+            }
+            await db.SaveChangesAsync(ct);
+            throw new UnauthorizedException("Tài khoản hoặc mật khẩu không đúng");
+        }
+
+        if (user.Status == UserStatus.Locked || user.Status == UserStatus.Inactive)
+            throw new ForbiddenException("Tài khoản đã bị khóa hoặc ngừng hoạt động");
+        if (user.Status == UserStatus.PendingVerification)
+            throw new ForbiddenException("Tài khoản đang chờ Giáo vụ xác thực doanh nghiệp");
+
+        if (user.FailedLoginCount != 0 || user.LockoutEndUtc is not null)
+        {
+            user.FailedLoginCount = 0;
+            user.LockoutEndUtc = null;
+            await db.SaveChangesAsync(ct);
+        }
+
+        var token = jwt.Create(user);
+        return new AuthResult(token.AccessToken, token.ExpiresAt, await BuildInfoAsync(user.Id, ct));
+    }
+
+    /// <summary>UC-NTD-01: đăng ký doanh nghiệp, chờ Giáo vụ duyệt.</summary>
+    public async Task<Guid> RegisterCompanyAsync(RegisterCompanyRequest r, CancellationToken ct)
+    {
+        var taxCode = (r.TaxCode ?? "").Trim();
+        var email = (r.Email ?? "").Trim().ToLowerInvariant();
+        var password = r.Password ?? "";
+        Guard.Require(Regex.IsMatch(taxCode, @"^\d{10}(\d{3})?$"), "Mã số thuế phải gồm 10 hoặc 13 chữ số");
+        Guard.Require(Email.IsMatch(email), "Email không hợp lệ");
+        Guard.Require(!string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Address), "Thiếu tên hoặc địa chỉ doanh nghiệp");
+        Guard.Require(password.Length >= 8, "Mật khẩu tối thiểu 8 ký tự");
+
+        if (await db.Companies.AnyAsync(c => c.TaxCode == taxCode, ct))
+            throw new ConflictException("Mã số thuế đã tồn tại, vui lòng liên hệ quản trị viên của doanh nghiệp đó");
+        if (await db.Users.AnyAsync(u => u.Email == email || u.Username == email, ct))
+            throw new ConflictException("Email đã được sử dụng");
+
+        var company = new Company
+        {
+            TaxCode = taxCode, Name = r.Name.Trim(), Address = r.Address.Trim(), Industry = r.Industry,
+            RepresentativeName = r.RepresentativeName?.Trim() ?? "", ContactEmail = r.ContactEmail?.Trim() ?? email, ContactPhone = r.ContactPhone,
+            ProofDocumentUrl = r.ProofDocumentUrl
+        };
+        var user = new User
+        {
+            Email = email, Username = email, FullName = r.FullName?.Trim() ?? "", Role = Role.CompanyMember,
+            Status = UserStatus.PendingVerification, PasswordHash = hasher.Hash(password)
+        };
+        db.Companies.Add(company);
+        db.Users.Add(user);
+        db.CompanyMembers.Add(new CompanyMember
+        {
+            User = user, Company = company, MemberRole = CompanyMemberRole.Admin, Position = r.Position ?? "Đại diện"
+        });
+        await notifier.NotifyRoleAsync(Role.Admin, "Doanh nghiệp mới chờ duyệt", $"{company.Name} vừa đăng ký tài khoản.",
+            "CompanyRegistered", company.Id.ToString(), ct);
+        await db.SaveChangesAsync(ct);
+        return company.Id;
+    }
+
+    public async Task<UserInfo> MeAsync(CancellationToken ct) => await BuildInfoAsync(me.GetRequiredUserId(), ct);
+
+    public async Task ChangePasswordAsync(ChangePasswordRequest r, CancellationToken ct)
+    {
+        var user = await db.Users.FirstAsync(u => u.Id == me.GetRequiredUserId(), ct);
+        if (!hasher.Verify(user.PasswordHash, r.CurrentPassword))
+            throw new BadRequestException("Mật khẩu hiện tại không đúng");
+        Guard.Require(r.NewPassword.Length >= 8, "Mật khẩu mới tối thiểu 8 ký tự");
+        user.PasswordHash = hasher.Hash(r.NewPassword);
+        user.UpdatedAt = clock.GetUtcNow().UtcDateTime;
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<UserInfo> BuildInfoAsync(Guid userId, CancellationToken ct)
+    {
+        var u = await db.Users.AsNoTracking()
+            .Include(x => x.StudentProfile).Include(x => x.LecturerProfile)
+            .Include(x => x.CompanyMember!).ThenInclude(m => m.Company)
+            .FirstOrDefaultAsync(x => x.Id == userId, ct) ?? throw new NotFoundException("Người dùng không tồn tại");
+        var s = u.StudentProfile;
+        var l = u.LecturerProfile;
+        var c = u.CompanyMember;
+        return new UserInfo(u.Id, u.Email, u.Username, u.FullName, u.Phone, u.Role, u.Status,
+            s is null ? null : new StudentInfo(s.StudentCode, s.ClassName, s.Major, s.Credits, s.HasPassedTtcs, s.Skills, s.Bio, s.CvUrl, s.CvShareConsent),
+            l is null ? null : new LecturerInfo(l.LecturerCode, l.Department, l.Specialization, l.MaxStudents),
+            c is null ? null : new CompanyInfo(c.CompanyId, c.Company.Name, c.MemberRole, c.Company.VerifyStatus));
+    }
+}

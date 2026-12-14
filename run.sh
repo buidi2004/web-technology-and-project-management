@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# Chạy môi trường dev của dự án CTXH:
+# Chạy môi trường dev của Hệ thống Quản lý Thực tập:
 #   - SQL Server 2022 (Docker)
-#   - Backend  .NET 9  -> http://localhost:5000
+#   - Backend  .NET 10 -> http://localhost:5000
 #   - Frontend Vite    -> http://localhost:5173
 #
 # Cách dùng:
@@ -20,8 +20,8 @@ FRONTEND_DIR="$ROOT_DIR/frontend"
 LOG_DIR="$ROOT_DIR/logs"
 
 BACKEND_PORT=5000
-FRONTEND_PORT=5173
-BACKEND_PROJECT="src/Ctxh.Api"
+FRONTEND_PORT=5174
+BACKEND_PROJECT="src/Internship.Api"
 BACKEND_LOG="$LOG_DIR/backend.log"
 FRONTEND_LOG="$LOG_DIR/frontend.log"
 BACKEND_PID_FILE="$LOG_DIR/backend.pid"
@@ -44,12 +44,21 @@ require_cmd() {
 }
 
 is_port_listening() {
-  lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+  if command -v ss >/dev/null 2>&1; then
+    ss -tlnH "sport = :$1" 2>/dev/null | grep -q .
+  else
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+  fi
 }
 
 wait_for_port() {
-  local port="$1" name="$2" timeout="${3:-180}" i=0
+  local port="$1" name="$2" timeout="${3:-180}" pid="${4:-}" i=0
   while ! is_port_listening "$port"; do
+    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+      fail "$name đã thoát sớm trước khi mở cổng $port. Xem log bên dưới:"
+      tail -n 40 "$LOG_DIR/${name}.log" 2>/dev/null || true
+      return 1
+    fi
     i=$((i + 1))
     if [ "$i" -ge "$timeout" ]; then
       fail "$name không mở cổng $port sau ${timeout}s. Xem log bên dưới:"
@@ -110,12 +119,12 @@ start_db() {
 
   local i=0 status=""
   while :; do
-    status="$(docker inspect --format '{{.State.Health.Status}}' ctxh-sqlserver 2>/dev/null || echo missing)"
+    status="$(docker inspect --format '{{.State.Health.Status}}' internship-sqlserver 2>/dev/null || echo missing)"
     case "$status" in
       healthy) ok "SQL Server sẵn sàng tại localhost:1433"; break ;;
       missing|unhealthy)
-        fail "Container ctxh-sqlserver ở trạng thái: $status"
-        docker logs --tail 30 ctxh-sqlserver 2>/dev/null || true
+        fail "Container internship-sqlserver ở trạng thái: $status"
+        docker logs --tail 30 internship-sqlserver 2>/dev/null || true
         exit 1
         ;;
     esac
@@ -135,18 +144,38 @@ start_backend() {
     return 0
   fi
 
-  require_cmd dotnet
+  local dotnet_bin=""
+  if command -v dotnet >/dev/null 2>&1 && dotnet --list-sdks 2>/dev/null | grep -q '^10\.'; then
+    dotnet_bin="$(command -v dotnet)"
+  else
+    local candidate
+    for candidate in /usr/lib/dotnet/dotnet /usr/share/dotnet/dotnet "$HOME/.dotnet/dotnet"; do
+      if [ -x "$candidate" ] && "$candidate" --list-sdks 2>/dev/null | grep -q '^10\.'; then
+        dotnet_bin="$candidate"
+        export DOTNET_ROOT="$(dirname "$candidate")"
+        export PATH="$DOTNET_ROOT:$PATH"
+        break
+      fi
+    done
+  fi
+  if [ -z "$dotnet_bin" ]; then
+    fail "Backend cần .NET 10 SDK (backend/global.json ghim 10.0). Tải tại https://dotnet.microsoft.com/download"
+    exit 1
+  fi
   mkdir -p "$LOG_DIR"
   info "Build & chạy backend (.NET) — log: $BACKEND_LOG"
   (
     cd "$BACKEND_DIR"
-    exec dotnet run --project "$BACKEND_PROJECT" --launch-profile http
+    unset CustomBeforeMicrosoftCommonTargets CustomAfterMicrosoftCommonTargets \
+      CustomBeforeMicrosoftCSharpTargets CustomAfterMicrosoftCSharpTargets \
+      MSBuildUserExtensionsPath
+    exec "$dotnet_bin" run --project "$BACKEND_PROJECT" --launch-profile http
   ) >"$BACKEND_LOG" 2>&1 &
   local pid=$!
   STARTED_PIDS+=("$pid")
   echo "$pid" >"$BACKEND_PID_FILE"
 
-  if ! wait_for_port "$BACKEND_PORT" backend 240; then
+  if ! wait_for_port "$BACKEND_PORT" backend 240 "$pid"; then
     exit 1
   fi
   ok "Backend: http://localhost:$BACKEND_PORT (Scalar API docs: /scalar/v1)"
@@ -154,9 +183,12 @@ start_backend() {
 
 # ---------- Frontend ----------
 start_frontend() {
-  if is_port_listening "$FRONTEND_PORT"; then
-    warn "Cổng $FRONTEND_PORT đã có tiến trình — bỏ qua frontend (dùng ./run.sh stop để dọn)."
-    return 0
+  local port="$FRONTEND_PORT"
+  while is_port_listening "$port"; do
+    port=$((port + 1))
+  done
+  if [ "$port" -ne "$FRONTEND_PORT" ]; then
+    warn "Cổng $FRONTEND_PORT đang bị tiến trình khác sử dụng — chuyển frontend sang cổng $port."
   fi
 
   require_cmd npm
@@ -165,20 +197,21 @@ start_frontend() {
     (cd "$FRONTEND_DIR" && npm install)
   fi
 
+  FRONTEND_PORT="$port"
   mkdir -p "$LOG_DIR"
   info "Chạy frontend (Vite) — log: $FRONTEND_LOG"
   (
     cd "$FRONTEND_DIR"
-    exec npm run dev
+    exec npm run dev -- --host --port "$port" --strictPort
   ) >"$FRONTEND_LOG" 2>&1 &
   local pid=$!
   STARTED_PIDS+=("$pid")
   echo "$pid" >"$FRONTEND_PID_FILE"
 
-  if ! wait_for_port "$FRONTEND_PORT" frontend 120; then
+  if ! wait_for_port "$port" frontend 120 "$pid"; then
     exit 1
   fi
-  ok "Frontend: http://localhost:$FRONTEND_PORT"
+  ok "Frontend: http://localhost:$port"
 }
 
 # ---------- stop ----------

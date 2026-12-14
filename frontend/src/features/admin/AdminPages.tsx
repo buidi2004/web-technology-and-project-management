@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  Download,
   Plus,
   RefreshCw,
   ShieldCheck,
   Trash2,
+  Upload,
   Wallet,
 } from 'lucide-react';
 import { AppPage, CsvButton, EmptyBlock, Field, InfoRow, ProgressLine, ScoreCell, Stat, TypeBadge } from '@/components/shared';
@@ -24,7 +26,8 @@ import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useStore } from '@/data/store';
-import type { Certificate, Company, Internship, JobPost, Period } from '@/data/types';
+import type { Certificate, Company, Internship, Issuer, JobPost, Period } from '@/data/types';
+import { api } from '@/lib/api';
 import { formatDate, formatScore, roleLabels } from '@/lib/format';
 import { gradeLabel } from '@/features/student/StudentPages';
 
@@ -43,12 +46,21 @@ const emptyPeriod = {
   minCredits: 70,
   requireTtcs: false,
   minWeeks: 6,
+  maxWeeks: 8,
+  minLogPercent: 80,
+  maxStudentsPerLecturer: 15,
+  maxReviewStudents: 15,
+  weightCompany: 40,
+  weightProcess: 20,
+  weightReport: 40,
+  weightReviewer: 0,
   note: '',
 };
 
 export function AdminPeriodsPage() {
-  const { state, createPeriod, togglePeriod } = useStore();
+  const { state, createPeriod, updatePeriod, togglePeriod } = useStore();
   const [open, setOpen] = useState(false);
+  const [editingPeriod, setEditingPeriod] = useState<Period | null>(null);
   const [values, setValues] = useState(emptyPeriod);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -69,7 +81,32 @@ export function AdminPeriodsPage() {
     if (values.startDate && values.endDate && values.startDate > values.endDate) next.endDate = 'Ngày kết thúc phải sau ngày bắt đầu';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    createPeriod(values);
+    if (editingPeriod) {
+      void updatePeriod(editingPeriod.id, {
+        name: values.name,
+        registerStart: values.registerStart,
+        registerEnd: values.registerEnd,
+        startDate: values.startDate,
+        endDate: values.endDate,
+        minCredits: values.minCredits,
+        requireTtcs: values.requireTtcs,
+        minWeeks: values.minWeeks,
+        maxWeeks: values.maxWeeks,
+        minLogPercent: values.minLogPercent,
+        maxStudentsPerLecturer: values.maxStudentsPerLecturer,
+        maxReviewStudents: values.maxReviewStudents,
+        weights: {
+          company: values.weightCompany,
+          process: values.weightProcess,
+          report: values.weightReport,
+          reviewer: values.weightReviewer,
+        },
+        note: values.note,
+      });
+      setEditingPeriod(null);
+    } else {
+      createPeriod(values);
+    }
     setOpen(false);
     setValues(emptyPeriod);
   }
@@ -104,11 +141,44 @@ export function AdminPeriodsPage() {
     {
       key: '__actions',
       header: '',
-      width: 120,
+      width: 190,
       cell: (p) => (
-        <Button size="xs" variant={p.status === 'open' ? 'outline' : 'default'} onClick={() => togglePeriod(p.id)}>
-          {p.status === 'open' ? 'Đóng đợt' : 'Mở đăng ký'}
-        </Button>
+        <div className="flex justify-end gap-1.5">
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              setEditingPeriod(p);
+              setValues({
+                code: p.code,
+                name: p.name,
+                type: p.type,
+                registerStart: p.registerStart.slice(0, 10),
+                registerEnd: p.registerEnd.slice(0, 10),
+                startDate: p.startDate.slice(0, 10),
+                endDate: p.endDate.slice(0, 10),
+                minCredits: p.minCredits,
+                requireTtcs: p.requireTtcs,
+                minWeeks: p.minWeeks,
+                maxWeeks: p.maxWeeks ?? (p.type === 'TTTN' ? 15 : 8),
+                minLogPercent: p.minLogPercent ?? 80,
+                maxStudentsPerLecturer: p.maxStudentsPerLecturer ?? 15,
+                maxReviewStudents: p.maxReviewStudents ?? 15,
+                weightCompany: p.weights?.company ?? (p.type === 'TTTN' ? 30 : 40),
+                weightProcess: p.weights?.process ?? (p.type === 'TTTN' ? 0 : 20),
+                weightReport: p.weights?.report ?? (p.type === 'TTTN' ? 30 : 40),
+                weightReviewer: p.weights?.reviewer ?? (p.type === 'TTTN' ? 40 : 0),
+                note: p.note ?? '',
+              });
+              setOpen(true);
+            }}
+          >
+            Cấu hình
+          </Button>
+          <Button size="xs" variant={p.status === 'open' ? 'outline' : 'default'} onClick={() => togglePeriod(p.id)}>
+            {p.status === 'open' ? 'Đóng đợt' : 'Mở đăng ký'}
+          </Button>
+        </div>
       ),
     },
   ];
@@ -168,6 +238,32 @@ export function AdminPeriodsPage() {
             <Field label="Số tuần tối thiểu" htmlFor="per-weeks" required>
               <Input id="per-weeks" type="number" min={1} value={values.minWeeks} onChange={(e) => set('minWeeks', Number(e.target.value))} />
             </Field>
+            <Field label="Số tuần tối đa" htmlFor="per-max-weeks">
+              <Input id="per-max-weeks" type="number" min={1} value={values.maxWeeks} onChange={(e) => set('maxWeeks', Number(e.target.value))} />
+            </Field>
+            <Field label="Tỷ lệ nhật ký tối thiểu (%)" htmlFor="per-log-pct">
+              <Input id="per-log-pct" type="number" min={0} max={100} value={values.minLogPercent} onChange={(e) => set('minLogPercent', Number(e.target.value))} />
+            </Field>
+            <Field label="Trần SV / GVHD" htmlFor="per-max-gv">
+              <Input id="per-max-gv" type="number" min={1} value={values.maxStudentsPerLecturer} onChange={(e) => set('maxStudentsPerLecturer', Number(e.target.value))} />
+            </Field>
+            <Field label="Trần SV / GVPB" htmlFor="per-max-pb">
+              <Input id="per-max-pb" type="number" min={0} value={values.maxReviewStudents} onChange={(e) => set('maxReviewStudents', Number(e.target.value))} />
+            </Field>
+            <div className="grid grid-cols-4 gap-2 sm:col-span-2">
+              <Field label="% DN" htmlFor="w-co">
+                <Input id="w-co" type="number" min={0} max={100} value={values.weightCompany} onChange={(e) => set('weightCompany', Number(e.target.value))} />
+              </Field>
+              <Field label="% Quá trình" htmlFor="w-pr">
+                <Input id="w-pr" type="number" min={0} max={100} value={values.weightProcess} onChange={(e) => set('weightProcess', Number(e.target.value))} />
+              </Field>
+              <Field label="% Báo cáo" htmlFor="w-rp">
+                <Input id="w-rp" type="number" min={0} max={100} value={values.weightReport} onChange={(e) => set('weightReport', Number(e.target.value))} />
+              </Field>
+              <Field label="% Phản biện" htmlFor="w-rv">
+                <Input id="w-rv" type="number" min={0} max={100} value={values.weightReviewer} onChange={(e) => set('weightReviewer', Number(e.target.value))} />
+              </Field>
+            </div>
             <label className="flex items-center gap-2 text-body sm:col-span-2">
               <Checkbox checked={values.requireTtcs} onCheckedChange={(v) => set('requireTtcs', Boolean(v))} />
               Yêu cầu đã hoàn thành Thực tập công sở
@@ -191,17 +287,21 @@ export function AdminPeriodsPage() {
 /* ------------------------------------------------------------------ */
 
 export function AdminRegistrationsPage() {
-  const { state, decideRegistration, approveInternshipsBatch } = useStore();
+  const { state, decideRegistration, assignWaitingCompany, approveInternshipsBatch } = useStore();
   const [selected, setSelected] = useState<Internship | null>(null);
   const [decision, setDecision] = useState<'approved' | 'rejected' | 'revision'>('approved');
   const [lecturerId, setLecturerId] = useState('');
   const [reason, setReason] = useState('');
+  const [exceptionReason, setExceptionReason] = useState('');
+  const [assignCompanyTarget, setAssignCompanyTarget] = useState<Internship | null>(null);
+  const [assignCompanyId, setAssignCompanyId] = useState('');
+  const [assignPosition, setAssignPosition] = useState('Thực tập sinh');
   const [search, setSearch] = useState('');
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
     return state.internships
-      .filter((i) => ['pending', 'revision', 'approved'].includes(i.status))
+      .filter((i) => ['waiting_assignment', 'pending', 'revision', 'approved'].includes(i.status))
       .filter((i) => {
         if (!query) return true;
         const student = state.students.find((s) => s.id === i.studentId);
@@ -209,14 +309,29 @@ export function AdminRegistrationsPage() {
         return [i.id, student?.name, student?.code, i.companyId, i.mentorName, period?.name]
           .some((value) => String(value ?? '').toLowerCase().includes(query));
       })
-      .sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1));
+      .sort((a, b) => {
+        const order = (s: string) => (s === 'waiting_assignment' ? 0 : s === 'pending' ? 1 : 2);
+        return order(a.status) - order(b.status);
+      });
   }, [search, state.internships, state.periods, state.students]);
+
+  const openPeriod = state.periods.find((p) => p.status === 'open');
+  const unregisteredStudents = useMemo(() => {
+    if (!openPeriod) return [];
+    const registeredIds = new Set(
+      state.internships
+        .filter((i) => i.periodId === openPeriod.id && !['rejected', 'cancelled'].includes(i.status))
+        .map((i) => i.studentId),
+    );
+    return state.students.filter((s) => !registeredIds.has(s.id));
+  }, [openPeriod, state.internships, state.students]);
 
   function open(internship: Internship, next: 'approved' | 'rejected' | 'revision') {
     setSelected(internship);
     setDecision(next);
     setLecturerId(internship.lecturerId ?? '');
     setReason(next === 'approved' ? '' : internship.note ?? '');
+    setExceptionReason(internship.exceptionReason ?? '');
   }
 
   const columns: Column<Internship>[] = [
@@ -257,8 +372,22 @@ export function AdminRegistrationsPage() {
     {
       key: '__actions',
       header: '',
-      width: 100,
-      cell: (i) => <Button size="xs" variant="outline" onClick={() => open(i, 'approved')}>Xử lý</Button>,
+      width: 140,
+      cell: (i) =>
+        i.status === 'waiting_assignment' ? (
+          <Button
+            size="xs"
+            onClick={() => {
+              setAssignCompanyTarget(i);
+              setAssignCompanyId(state.companies.find((c) => c.status === 'verified')?.id ?? '');
+              setAssignPosition(i.position || 'Thực tập sinh');
+            }}
+          >
+            Gán doanh nghiệp
+          </Button>
+        ) : (
+          <Button size="xs" variant="outline" onClick={() => open(i, 'approved')}>Xử lý</Button>
+        ),
     },
   ];
 
@@ -303,6 +432,25 @@ export function AdminRegistrationsPage() {
         />
       </Card>
 
+      {openPeriod && unregisteredStudents.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Sinh viên chưa đăng ký trong đợt {openPeriod.code} ({unregisteredStudents.length})</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {unregisteredStudents.slice(0, 12).map((st) => (
+              <div key={st.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-small">
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{st.name}</div>
+                  <div className="truncate text-micro text-muted-foreground">{st.code} · {st.credits} TC</div>
+                </div>
+                <Badge variant="warning">Chưa ĐK</Badge>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -339,6 +487,16 @@ export function AdminRegistrationsPage() {
                     ))}
                   </NativeSelect>
                 </Field>
+                {decision === 'approved' && !eligible && (
+                  <Field label="Lý do cấp ngoại lệ (BR-02)" htmlFor="reg-exception" required className="sm:col-span-2">
+                    <Input
+                      id="reg-exception"
+                      value={exceptionReason}
+                      onChange={(e) => setExceptionReason(e.target.value)}
+                      placeholder="VD: Khoa đồng ý cho đăng ký song song môn còn thiếu..."
+                    />
+                  </Field>
+                )}
                 {decision !== 'approved' && (
                   <Field label="Lý do / nội dung cần bổ sung" htmlFor="reg-reason" required className="sm:col-span-2">
                     <Textarea
@@ -358,11 +516,47 @@ export function AdminRegistrationsPage() {
               onClick={() => {
                 if (!selected) return;
                 if (decision === 'approved' && !lecturerId) return;
-                decideRegistration(selected.id, decision, lecturerId || undefined, reason.trim() || undefined);
+                decideRegistration(selected.id, decision, lecturerId || undefined, reason.trim() || undefined, exceptionReason.trim() || undefined);
                 setSelected(null);
               }}
             >
               {decision === 'approved' ? 'Duyệt hồ sơ' : decision === 'revision' ? 'Gửi yêu cầu bổ sung' : 'Từ chối'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!assignCompanyTarget} onOpenChange={(o) => !o && setAssignCompanyTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Phân công nơi thực tập cho sinh viên</DialogTitle>
+            <DialogDescription>
+              Chuyển hồ sơ từ “Chờ phân công nơi thực tập” sang “Chờ duyệt” sau khi gán doanh nghiệp.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Field label="Doanh nghiệp tiếp nhận" htmlFor="assign-co" required>
+              <NativeSelect id="assign-co" value={assignCompanyId} onChange={(e) => setAssignCompanyId(e.target.value)}>
+                <option value="">Chọn doanh nghiệp đã xác thực</option>
+                {state.companies.filter((c) => c.status === 'verified').map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field label="Vị trí thực tập" htmlFor="assign-pos">
+              <Input id="assign-pos" value={assignPosition} onChange={(e) => setAssignPosition(e.target.value)} />
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAssignCompanyTarget(null)}>Hủy</Button>
+            <Button
+              onClick={() => {
+                if (!assignCompanyTarget || !assignCompanyId) return;
+                void assignWaitingCompany(assignCompanyTarget.id, assignCompanyId, assignPosition.trim() || undefined);
+                setAssignCompanyTarget(null);
+              }}
+            >
+              Xác nhận phân công
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -520,7 +714,7 @@ export function AdminCompaniesPage() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Phân công GVHD                                                      */
+/* Phân công GVHD & GVPB                                               */
 /* ------------------------------------------------------------------ */
 
 export function AdminAssignmentPage() {
@@ -530,6 +724,7 @@ export function AdminAssignmentPage() {
   const workload = state.lecturers.map((l) => ({
     lecturer: l,
     count: state.internships.filter((i) => i.lecturerId === l.id && !['rejected', 'cancelled', 'draft'].includes(i.status)).length,
+    reviewCount: state.internships.filter((i) => i.reviewerId === l.id && !['rejected', 'cancelled', 'draft'].includes(i.status)).length,
   }));
 
   const columns: Column<Internship>[] = [
@@ -550,16 +745,31 @@ export function AdminAssignmentPage() {
     { key: 'status', header: 'Trạng thái', width: 130, cell: (i) => <InternshipStatusBadge status={i.status} /> },
     {
       key: 'assign',
-      header: 'Giảng viên hướng dẫn',
-      width: 260,
+      header: 'GV hướng dẫn',
+      width: 250,
       cell: (i) => (
         <NativeSelect
           aria-label={`Phân công GVHD cho ${state.students.find((s) => s.id === i.studentId)?.name}`}
           value={i.lecturerId ?? ''}
-          onChange={(e) => assignLecturer(i.id, e.target.value)}
+          onChange={(e) => assignLecturer(i.id, e.target.value, i.reviewerId)}
         >
-          <option value="">Chưa phân công</option>
-          {state.lecturers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          <option value="" disabled={!!i.lecturerId}>Chưa phân công</option>
+          {state.lecturers.filter((l) => l.id !== i.reviewerId).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </NativeSelect>
+      ),
+    },
+    {
+      key: 'reviewer',
+      header: 'GV phản biện',
+      width: 250,
+      cell: (i) => (
+        <NativeSelect
+          aria-label={`Phân công GVPB cho ${state.students.find((s) => s.id === i.studentId)?.name}`}
+          value={i.reviewerId ?? ''}
+          onChange={(e) => assignLecturer(i.id, undefined, e.target.value)}
+        >
+          <option value="" disabled={!!i.reviewerId}>Chưa phân công</option>
+          {state.lecturers.filter((l) => l.id !== i.lecturerId).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </NativeSelect>
       ),
     },
@@ -567,11 +777,12 @@ export function AdminAssignmentPage() {
 
   const openPeriod = state.periods.find((p) => p.status === 'open');
   const unassignedCount = rows.filter((i) => !i.lecturerId).length;
+  const unassignedReviewer = rows.filter((i) => !i.reviewerId).length;
 
   return (
     <AppPage
-      title="Phân công giảng viên hướng dẫn"
-      description={`${rows.length} sinh viên đã duyệt · ${unassignedCount} chưa phân công`}
+      title="Phân công giảng viên hướng dẫn & phản biện"
+      description={`${rows.length} sinh viên đã duyệt · ${unassignedCount} chưa có GVHD · ${unassignedReviewer} chưa có GVPB`}
       wide
       actions={
         openPeriod && unassignedCount > 0 ? (
@@ -581,8 +792,8 @@ export function AdminAssignmentPage() {
         ) : undefined
       }
     >
-      <div className="grid gap-3 sm:grid-cols-3">
-        {workload.map(({ lecturer, count }) => (
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {workload.map(({ lecturer, count, reviewCount }) => (
           <Card key={lecturer.id}>
             <CardContent className="grid gap-1.5 pt-4">
               <div className="flex items-center justify-between gap-2">
@@ -591,6 +802,7 @@ export function AdminAssignmentPage() {
               </div>
               <span className="text-small text-muted-foreground">{lecturer.department}</span>
               <Progress value={(count / lecturer.maxStudents) * 100} tone={count >= lecturer.maxStudents ? 'warning' : 'primary'} />
+              <span className="text-small text-muted-foreground">{reviewCount} hồ sơ phản biện</span>
             </CardContent>
           </Card>
         ))}
@@ -602,7 +814,7 @@ export function AdminAssignmentPage() {
           columns={columns}
           rows={rows}
           getRowId={(i) => i.id}
-          minWidthClass="min-w-[52rem]"
+          minWidthClass="min-w-[68rem]"
           emptyTitle="Chưa có sinh viên được duyệt"
           emptyDescription="Duyệt đăng ký trước khi phân công giảng viên."
         />
@@ -755,11 +967,84 @@ export function AdminGradesPage() {
 /* ------------------------------------------------------------------ */
 
 export function AdminCertificatesPage() {
-  const { state, issueCertificate, revokeCertificate, retryCertificate } = useStore();
+  const { state, issueCertificate, issueCertificates, revokeCertificate, retryCertificate, recordEvaluationHash, notify } = useStore();
   const [revoke, setRevoke] = useState<Certificate | null>(null);
   const [reason, setReason] = useState('');
+  const [reissueOnRevoke, setReissueOnRevoke] = useState(true);
+  const [selected, setSelected] = useState<string[]>([]);
+
+  const [issuers, setIssuers] = useState<Issuer[]>([]);
+  const [issuerError, setIssuerError] = useState('');
+  const [openGrant, setOpenGrant] = useState(false);
+  const [grantForm, setGrantForm] = useState({ walletAddress: '', label: '' });
+  const [revokeIssuerTarget, setRevokeIssuerTarget] = useState<Issuer | null>(null);
+  const [issuerReason, setIssuerReason] = useState('');
+  const [issuerBusy, setIssuerBusy] = useState(false);
+
+  const loadIssuers = useCallback(async () => {
+    try {
+      setIssuers((await api.issuers()) as Issuer[]);
+      setIssuerError('');
+    } catch {
+      setIssuerError('Không tải được danh sách ví phát hành. Kiểm tra cấu hình Blockchain của backend.');
+    }
+  }, []);
+
+  useEffect(() => { void loadIssuers(); }, [loadIssuers]);
+
+  async function submitGrant() {
+    const walletAddress = grantForm.walletAddress.trim();
+    const label = grantForm.label.trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(walletAddress)) {
+      notify('Địa chỉ ví phải có dạng 0x + 40 ký tự hex.', 'destructive');
+      return;
+    }
+    if (!label) {
+      notify('Nhập nhãn cho ví để dễ quản lý.', 'destructive');
+      return;
+    }
+    setIssuerBusy(true);
+    try {
+      await api.grantIssuer({ walletAddress, label });
+      notify('Đã cấp quyền phát hành cho ví.');
+      setOpenGrant(false);
+      setGrantForm({ walletAddress: '', label: '' });
+      await loadIssuers();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không cấp được quyền phát hành.', 'destructive');
+    } finally {
+      setIssuerBusy(false);
+    }
+  }
+
+  async function submitRevokeIssuer() {
+    if (!revokeIssuerTarget) return;
+    if (!issuerReason.trim()) {
+      notify('Nhập lý do thu hồi quyền.', 'destructive');
+      return;
+    }
+    setIssuerBusy(true);
+    try {
+      await api.revokeIssuer(revokeIssuerTarget.id, { reason: issuerReason.trim() });
+      notify('Đã thu hồi quyền phát hành.');
+      setRevokeIssuerTarget(null);
+      setIssuerReason('');
+      await loadIssuers();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không thu hồi được quyền.', 'destructive');
+    } finally {
+      setIssuerBusy(false);
+    }
+  }
 
   const passed = state.internships.filter((i) => i.published && !state.certificates.some((c) => c.internshipId === i.id && c.status !== 'revoked'));
+  const pendingIds = passed.map((i) => i.id);
+  const pendingSelected = pendingIds.filter((id) => selected.includes(id));
+  const activeIssuers = issuers.filter((i) => i.isActive);
+
+  function togglePending(id: string) {
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  }
 
   const columns: Column<Certificate>[] = [
     {
@@ -806,24 +1091,43 @@ export function AdminCertificatesPage() {
       <Card>
         <CardHeader className="items-center justify-between">
           <CardTitle>Quyền phát hành chứng nhận</CardTitle>
-          <Badge variant="outline">Polygon Amoy (testnet)</Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline">Polygon Amoy (testnet)</Badge>
+            <Button size="sm" variant="outline" onClick={() => setOpenGrant(true)}>
+              <Plus /> Cấp quyền ví
+            </Button>
+          </div>
         </CardHeader>
-        <CardContent className="grid gap-2 sm:grid-cols-3">
-          {[
-            { name: 'Phòng Đào tạo', address: '0x9A2F…B41C', scope: 'Toàn trường', count: state.certificates.filter((c) => c.status === 'confirmed').length },
-            { name: 'Khoa Công nghệ thông tin', address: '0x7F4C…8D20', scope: 'Chứng nhận TTTN', count: state.certificates.filter((c) => c.status === 'confirmed' && state.periods.find((p) => p.id === state.internships.find((i) => i.id === c.internshipId)?.periodId)?.type === 'TTTN').length },
-            { name: 'Phòng Công tác Sinh viên', address: '0x3C1D…72E9', scope: 'Chứng nhận TTCS', count: state.certificates.filter((c) => c.status === 'confirmed' && state.periods.find((p) => p.id === state.internships.find((i) => i.id === c.internshipId)?.periodId)?.type === 'TTCS').length },
-          ].map((wallet) => (
-            <div key={wallet.address} className="grid gap-1 rounded-lg border px-3 py-2.5">
-              <span className="flex items-center gap-1.5 text-body font-semibold"><Wallet className="size-4 text-primary" /> {wallet.name}</span>
-              <span className="font-mono text-small text-muted-foreground">{wallet.address}</span>
-              <span className="text-small text-muted-foreground">{wallet.scope}</span>
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <Badge variant={wallet.count > 0 ? 'success' : 'secondary'} dot>{wallet.count > 0 ? 'Đang hoạt động' : 'Chưa phát hành'}</Badge>
-                <span className="text-small tabular-nums text-muted-foreground">{wallet.count} bản ghi</span>
+        <CardContent className="grid gap-2">
+          {issuerError && <p className="m-0 text-small text-destructive">{issuerError}</p>}
+          {!issuerError && issuers.length === 0 && (
+            <EmptyBlock>Chưa có ví nào được cấp quyền phát hành trên hệ thống.</EmptyBlock>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {issuers.map((issuer) => (
+              <div key={issuer.id} className="grid gap-1 rounded-lg border px-3 py-2.5">
+                <span className="flex items-center gap-1.5 text-body font-semibold">
+                  <Wallet className="size-4 text-primary" /> {issuer.label}
+                </span>
+                <span className="block truncate font-mono text-small text-muted-foreground" title={issuer.walletAddress}>{issuer.walletAddress}</span>
+                <span className="text-small text-muted-foreground">Cấp ngày {formatDate(issuer.grantedAt)}</span>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <Badge variant={issuer.isActive ? 'success' : 'secondary'} dot>{issuer.isActive ? 'Đang hoạt động' : 'Đã thu hồi'}</Badge>
+                  {issuer.isActive && (
+                    <Button size="xs" variant="ghost" onClick={() => { setRevokeIssuerTarget(issuer); setIssuerReason(''); }}>
+                      <Trash2 /> Thu hồi
+                    </Button>
+                  )}
+                </div>
+                {!issuer.isActive && issuer.revokedAt && (
+                  <span className="text-small text-muted-foreground">Thu hồi {formatDate(issuer.revokedAt)}{issuer.revokeReason ? ` · ${issuer.revokeReason}` : ''}</span>
+                )}
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+          {activeIssuers.length === 0 && issuers.length > 0 && (
+            <p className="m-0 text-small text-muted-foreground">Hiện không có ví hoạt động: worker blockchain sẽ tạm dừng ghi chứng nhận mới cho đến khi cấp quyền.</p>
+          )}
         </CardContent>
         <CardContent className="pt-0">
           <p className="m-0 text-small text-muted-foreground">Chỉ ví được cấp quyền mới ghi được chứng nhận lên hợp đồng thông minh. Quyền có thể thu hồi bất cứ lúc nào; bản ghi đã ghi vẫn tồn tại trên chuỗi.</p>
@@ -847,19 +1151,77 @@ export function AdminCertificatesPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Cấp chứng nhận cho hồ sơ đã công bố</CardTitle></CardHeader>
+        <CardHeader className="items-center justify-between">
+          <CardTitle>Cấp chứng nhận cho hồ sơ đã công bố</CardTitle>
+          {passed.length > 0 && (
+            <Button
+              size="sm"
+              disabled={pendingSelected.length === 0}
+              onClick={() => { void issueCertificates(pendingSelected); setSelected([]); }}
+            >
+              <ShieldCheck /> Cấp đã chọn {pendingSelected.length > 0 ? `(${pendingSelected.length})` : ''}
+            </Button>
+          )}
+        </CardHeader>
         <CardContent className="grid gap-2">
           {passed.length === 0 && <EmptyBlock>Mọi hồ sơ đã công bố đều có chứng nhận.</EmptyBlock>}
+          {passed.length > 0 && (
+            <label className="flex w-fit items-center gap-2 text-small text-muted-foreground">
+              <Checkbox
+                aria-label="Chọn tất cả hồ sơ chờ cấp chứng nhận"
+                checked={pendingSelected.length === passed.length ? true : pendingSelected.length > 0 ? 'indeterminate' : false}
+                onCheckedChange={(value) => setSelected(value === true ? pendingIds : [])}
+              />
+              Chọn tất cả ({passed.length})
+            </label>
+          )}
           {passed.map((internship) => {
             const student = state.students.find((s) => s.id === internship.studentId);
             const period = state.periods.find((p) => p.id === internship.periodId);
             return (
               <div key={internship.id} className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
+                <Checkbox
+                  aria-label={`Chọn ${student?.name ?? 'hồ sơ'}`}
+                  checked={selected.includes(internship.id)}
+                  onCheckedChange={() => togglePending(internship.id)}
+                />
                 <div className="min-w-0 flex-1">
                   <div className="text-body font-semibold">{student?.name} · {formatScore(internship.finalScore)}</div>
                   <div className="text-small text-muted-foreground">{period?.name} · {state.companies.find((c) => c.id === internship.companyId)?.shortName}</div>
                 </div>
-                <Button size="sm" onClick={() => issueCertificate(internship.id)}><ShieldCheck /> Cấp chứng nhận</Button>
+                <Button size="sm" variant="outline" onClick={() => issueCertificate(internship.id)}><ShieldCheck /> Cấp chứng nhận</Button>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="items-center justify-between">
+          <CardTitle>Ghi mã băm báo cáo cuối &amp; phiếu đánh giá (BC-04)</CardTitle>
+          <Badge variant="outline">SHA-256</Badge>
+        </CardHeader>
+        <CardContent className="grid gap-2">
+          {state.evaluationHashes.length === 0 ? (
+            <EmptyBlock>Chưa có bản ghi mã băm báo cáo/phiếu chấm nào được ghi nhận.</EmptyBlock>
+          ) : (
+            state.evaluationHashes.slice(0, 6).map((h) => (
+              <div key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-small">
+                <span className="font-semibold">{h.kind}</span>
+                <span className="font-mono text-micro text-muted-foreground">{h.sha256.slice(0, 22)}…</span>
+                <span className="text-micro text-muted-foreground">{formatDate(h.recordedAt)}</span>
+              </div>
+            ))
+          )}
+          {state.internships.filter((i) => i.published).slice(0, 3).map((i) => {
+            const st = state.students.find((s) => s.id === i.studentId);
+            return (
+              <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-small">
+                <span>{st?.name} · {i.position}</span>
+                <div className="flex gap-1.5">
+                  <Button size="xs" variant="outline" onClick={() => void recordEvaluationHash(i.id, 'report', 'Báo cáo cuối')}>Ghi hash Báo cáo</Button>
+                  <Button size="xs" variant="outline" onClick={() => void recordEvaluationHash(i.id, 'company_eval', 'Phiếu DN')}>Ghi hash Phiếu DN</Button>
+                </div>
               </div>
             );
           })}
@@ -880,9 +1242,72 @@ export function AdminCertificatesPage() {
               onChange={(e) => setReason(e.target.value)}
             />
           </Field>
+          <label className="flex items-center gap-2 text-small">
+            <Checkbox checked={reissueOnRevoke} onCheckedChange={(v) => setReissueOnRevoke(Boolean(v))} />
+            Thu hồi và tự động xếp hàng cấp lại chứng nhận mới (gắn mã thay thế)
+          </label>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRevoke(null)}>Hủy</Button>
-            <Button variant="destructive" onClick={() => { if (revoke && reason.trim()) revokeCertificate(revoke.id, reason.trim()); setRevoke(null); }}>Thu hồi</Button>
+            <Button variant="destructive" onClick={() => { if (revoke && reason.trim()) revokeCertificate(revoke.id, reason.trim(), reissueOnRevoke); setRevoke(null); }}>Thu hồi</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={openGrant} onOpenChange={setOpenGrant}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Cấp quyền phát hành chứng nhận</DialogTitle>
+            <DialogDescription>Ví được cấp quyền có thể ghi chứng nhận lên hợp đồng thông minh. Với cấu hình blockchain thật, ví phải trùng ví ký của backend.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Field label="Địa chỉ ví" htmlFor="issuer-address" required hint="0x + 40 ký tự hex">
+              <Input
+                id="issuer-address"
+                value={grantForm.walletAddress}
+                onChange={(e) => setGrantForm((f) => ({ ...f, walletAddress: e.target.value }))}
+                placeholder="0x0000000000000000000000000000000000000000"
+                className="font-mono"
+                spellCheck={false}
+              />
+            </Field>
+            <Field label="Nhãn ví" htmlFor="issuer-label" required>
+              <Input
+                id="issuer-label"
+                value={grantForm.label}
+                onChange={(e) => setGrantForm((f) => ({ ...f, label: e.target.value }))}
+                placeholder="VD: Phòng Đào tạo"
+              />
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenGrant(false)}>Hủy</Button>
+            <Button disabled={issuerBusy} onClick={() => void submitGrant()}>
+              <ShieldCheck /> {issuerBusy ? 'Đang cấp…' : 'Cấp quyền'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!revokeIssuerTarget} onOpenChange={(open) => !open && setRevokeIssuerTarget(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Thu hồi quyền phát hành</DialogTitle>
+            <DialogDescription>{revokeIssuerTarget?.label} · {revokeIssuerTarget?.walletAddress}</DialogDescription>
+          </DialogHeader>
+          <Field label="Lý do thu hồi" htmlFor="issuer-reason" required>
+            <Textarea
+              id="issuer-reason"
+              className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
+              value={issuerReason}
+              onChange={(e) => setIssuerReason(e.target.value)}
+              placeholder="Ví bị mất khóa, chuyển nhiệm vụ cho đơn vị khác..."
+            />
+          </Field>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRevokeIssuerTarget(null)}>Hủy</Button>
+            <Button variant="destructive" disabled={issuerBusy} onClick={() => void submitRevokeIssuer()}>
+              {issuerBusy ? 'Đang thu hồi…' : 'Thu hồi quyền'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1018,12 +1443,147 @@ export function AdminStatsPage() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Import tài khoản từ Excel/CSV                                       */
+/* ------------------------------------------------------------------ */
+
+type StudentImportRow = {
+  studentCode: string;
+  fullName: string;
+  email: string;
+  className: string;
+  major: string;
+  credits: number;
+  hasPassedTtcs: boolean;
+};
+
+type LecturerImportRow = {
+  lecturerCode: string;
+  fullName: string;
+  email: string;
+  department: string;
+  specialization?: string;
+  maxStudents?: number;
+};
+
+const importColumns = {
+  student: {
+    header: ['MSSV', 'Họ và tên', 'Email', 'Lớp', 'Ngành', 'Tín chỉ', 'Đã học TTCS'],
+    hint: '7 cột: MSSV, Họ và tên, Email, Lớp, Ngành, Tín chỉ, Đã học TTCS (có/không).',
+    sample: ['DH52000001', 'Nguyễn Văn A', 'a@dthu.edu.vn', 'DH22CNTT01', 'Công nghệ thông tin', '90', 'có'],
+  },
+  lecturer: {
+    header: ['Mã GV', 'Họ và tên', 'Email', 'Bộ môn / Khoa', 'Chuyên môn', 'Số SV tối đa'],
+    hint: '6 cột: Mã GV, Họ và tên, Email, Bộ môn/Khoa, Chuyên môn, Số SV tối đa.',
+    sample: ['GV0001', 'Trần Thị B', 'b@dthu.edu.vn', 'Khoa CNTT', 'Hệ thống thông tin', '15'],
+  },
+} as const;
+
+/** Tách một dòng CSV/TSV, tôn trọng ô có ngoặc kép. */
+function splitDelimited(line: string, delimiter: string): string[] {
+  const cells: string[] = [];
+  let current = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        current += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === delimiter) {
+      cells.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function parseImportText(role: 'student' | 'lecturer', text: string) {
+  const empty = { students: [] as StudentImportRow[], lecturers: [] as LecturerImportRow[], errors: [] as string[] };
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines.length === 0) return empty;
+
+  const delimiter = lines[0].includes('\t') ? '\t' : ',';
+  const parsed = lines.map((line, index) => ({ cells: splitDelimited(line, delimiter), no: index + 1 }));
+  const hasHeader = parsed[0] ? /mssv|mã gv|ma gv|họ và tên|ho va ten|email|code/i.test(parsed[0].cells.join(' ')) : false;
+  const data = hasHeader ? parsed.slice(1) : parsed;
+
+  const result = { ...empty, students: [] as StudentImportRow[], lecturers: [] as LecturerImportRow[], errors: [] as string[] };
+  for (const { cells, no } of data) {
+    if (role === 'student') {
+      const [code = '', fullName = '', email = '', className = '', major = '', credits = '', passed = ''] = cells;
+      if (!code || !fullName || !email) {
+        result.errors.push(`Dòng ${no}: thiếu MSSV, họ tên hoặc email`);
+        continue;
+      }
+      result.students.push({
+        studentCode: code,
+        fullName,
+        email,
+        className,
+        major,
+        credits: Number.parseInt(credits, 10) || 90,
+        hasPassedTtcs: /^(có|co|true|1|x|yes|y|rồi|roi)$/i.test(passed),
+      });
+    } else {
+      const [code = '', fullName = '', email = '', department = '', specialization = '', maxStudents = ''] = cells;
+      if (!code || !fullName || !email) {
+        result.errors.push(`Dòng ${no}: thiếu mã GV, họ tên hoặc email`);
+        continue;
+      }
+      result.lecturers.push({
+        lecturerCode: code,
+        fullName,
+        email,
+        department,
+        specialization: specialization || undefined,
+        maxStudents: Number.parseInt(maxStudents, 10) || undefined,
+      });
+    }
+  }
+  return result;
+}
+
+function downloadImportTemplate(role: 'student' | 'lecturer') {
+  const cfg = importColumns[role];
+  const csv = '\uFEFF' + [cfg.header, cfg.sample]
+    .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))
+    .join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = role === 'student' ? 'mau-import-sinh-vien.csv' : 'mau-import-giang-vien.csv';
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ------------------------------------------------------------------ */
 /* Tài khoản                                                           */
 /* ------------------------------------------------------------------ */
 
 export function AdminAccountsPage() {
-  const { state, refreshData, createAccount } = useStore();
+  const { state, refreshData, createAccount, notify } = useStore();
   const [openCreate, setOpenCreate] = useState(false);
+  const [openImport, setOpenImport] = useState(false);
+  const [importRole, setImportRole] = useState<'student' | 'lecturer'>('student');
+  const [importText, setImportText] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{ created: number; skipped: number; errors: string[] } | null>(null);
+  const parsedImportCount = useMemo(() => {
+    const parsed = parseImportText(importRole, importText);
+    return importRole === 'student' ? parsed.students.length : parsed.lecturers.length;
+  }, [importRole, importText]);
   const [accForm, setAccForm] = useState({
     role: 'student' as 'student' | 'lecturer',
     code: '',
@@ -1046,6 +1606,44 @@ export function AdminAccountsPage() {
             : undefined,
   }));
 
+  async function submitImport() {
+    const parsed = parseImportText(importRole, importText);
+    const rowsToSend = importRole === 'student' ? parsed.students : parsed.lecturers;
+    if (rowsToSend.length === 0) {
+      notify('Chưa có dòng dữ liệu hợp lệ. Dán dữ liệu từ Excel hoặc chọn tệp CSV.', 'destructive');
+      setImportResult({ created: 0, skipped: 0, errors: parsed.errors });
+      return;
+    }
+    setImporting(true);
+    setImportResult(null);
+    try {
+      const response = importRole === 'student'
+        ? await api.importStudents(parsed.students)
+        : await api.importLecturers(parsed.lecturers);
+      const result = response as { created: number; skipped: number; errors: string[] };
+      setImportResult({
+        created: result.created,
+        skipped: result.skipped,
+        errors: [...parsed.errors, ...(result.errors ?? [])],
+      });
+      notify(
+        `Đã import ${result.created} tài khoản${result.skipped > 0 ? `, bỏ qua ${result.skipped}` : ''}.`,
+        result.skipped > 0 ? 'warning' : 'success',
+      );
+      await refreshData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Import thất bại.', 'destructive');
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  async function pickImportFile(file: File | undefined) {
+    if (!file) return;
+    setImportText(await file.text());
+    setImportResult(null);
+  }
+
   return (
     <AppPage title="Tài khoản & vai trò" description="Tài khoản demo của hệ thống, phân quyền theo vai trò">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1057,9 +1655,14 @@ export function AdminAccountsPage() {
       <Card>
         <CardHeader className="items-center justify-between">
           <CardTitle>Danh sách tài khoản</CardTitle>
-          <Button size="sm" variant="outline" onClick={() => setOpenCreate(true)}>
-            <Plus /> Tạo tài khoản
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => { setOpenImport(true); setImportResult(null); }}>
+              <Upload /> Import Excel/CSV
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setOpenCreate(true)}>
+              <Plus /> Tạo tài khoản
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <Table className="min-w-[46rem]">
@@ -1168,6 +1771,81 @@ export function AdminAccountsPage() {
               }}
             >
               <Plus /> Tạo tài khoản
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={openImport} onOpenChange={setOpenImport}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Import tài khoản từ Excel/CSV</DialogTitle>
+            <DialogDescription>
+              Dán trực tiếp vùng dữ liệu đã chọn trong Excel (hoặc chọn tệp CSV). Mật khẩu mặc định là mã sinh viên/giảng viên + <code>@123</code>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-3">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Field label="Loại tài khoản" htmlFor="import-role">
+                <NativeSelect
+                  id="import-role"
+                  value={importRole}
+                  onChange={(e) => { setImportRole(e.target.value as 'student' | 'lecturer'); setImportResult(null); }}
+                >
+                  <option value="student">Sinh viên</option>
+                  <option value="lecturer">Giảng viên</option>
+                </NativeSelect>
+              </Field>
+              <Field label="Tệp CSV" htmlFor="import-file" hint="Excel: Lưu thành → CSV UTF-8, hoặc copy vùng dữ liệu và dán bên dưới.">
+                <Input
+                  id="import-file"
+                  type="file"
+                  accept=".csv,.txt,text/csv,text/plain"
+                  onChange={(e) => void pickImportFile(e.target.files?.[0])}
+                  className="cursor-pointer file:mr-2 file:rounded file:border-0 file:bg-muted file:px-2 file:py-1 file:text-small"
+                />
+              </Field>
+            </div>
+
+            <p className="m-0 text-small text-muted-foreground">{importColumns[importRole].hint} Dòng đầu có thể là tiêu đề.</p>
+
+            <Field label="Dữ liệu" htmlFor="import-data" required>
+              <Textarea
+                id="import-data"
+                className="min-h-40 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-small outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
+                value={importText}
+                onChange={(e) => { setImportText(e.target.value); setImportResult(null); }}
+                placeholder={importColumns[importRole].header.join(' | ')}
+                spellCheck={false}
+              />
+            </Field>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => downloadImportTemplate(importRole)}>
+                <Download /> Tải tệp mẫu
+              </Button>
+              <span className="text-small text-muted-foreground">
+                {parsedImportCount > 0 ? `${parsedImportCount} dòng hợp lệ` : 'Chưa có dữ liệu'}
+              </span>
+            </div>
+
+            {importResult && (
+              <div className="grid gap-1 rounded-lg border px-3 py-2 text-small">
+                <span className="font-semibold">Kết quả: tạo mới {importResult.created}, bỏ qua {importResult.skipped}</span>
+                {importResult.errors.length > 0 && (
+                  <ul className="m-0 grid max-h-32 gap-1 overflow-y-auto pl-4 text-muted-foreground">
+                    {importResult.errors.map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenImport(false)}>Đóng</Button>
+            <Button disabled={importing || !importText.trim()} onClick={() => void submitImport()}>
+              <Upload /> {importing ? 'Đang import…' : 'Import'}
             </Button>
           </DialogFooter>
         </DialogContent>

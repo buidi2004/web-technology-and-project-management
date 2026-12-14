@@ -1,5 +1,5 @@
 const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api').replace(/\/$/, '');
-const TOKEN_KEY = 'ctxh.access-token';
+const TOKEN_KEY = 'internship.access-token';
 
 export interface ApiUser {
   id: string;
@@ -438,6 +438,18 @@ export const api = {
   // Blockchain & Verify
   certificates(): Promise<unknown[]> {
     return request<unknown[]>('/certificates');
+  },
+
+  issuers(): Promise<unknown[]> {
+    return request<unknown[]>('/admin/issuers');
+  },
+
+  grantIssuer(body: { walletAddress: string; label: string }): Promise<unknown> {
+    return request('/admin/issuers', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  revokeIssuer(id: string, body: { reason: string }): Promise<void> {
+    return request(`/admin/issuers/${id}/revoke`, { method: 'POST', body: JSON.stringify(body) });
   },
 
   issueCertificate(internshipId: string): Promise<unknown> {

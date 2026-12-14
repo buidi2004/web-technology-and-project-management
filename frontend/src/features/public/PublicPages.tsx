@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { HERO_IMAGES } from '@/assets/hero';
 import {
@@ -67,7 +67,7 @@ export function HomePage() {
 
   return (
     <>
-      <section className="relative flex min-h-[440px] items-center overflow-hidden border-b border-dthu-gold/40 bg-dthu-navy-dark text-white sm:min-h-[500px] lg:min-h-[560px]">
+      <section className="relative flex min-h-[500px] items-center overflow-hidden border-b border-dthu-gold/40 bg-dthu-navy-dark text-white sm:min-h-[560px] lg:min-h-[620px]">
         {HERO_IMAGES.map((src, idx) => (
           <img
             key={src}
@@ -84,10 +84,10 @@ export function HomePage() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, color-mix(in srgb, var(--dthu-navy-dark) 70%, transparent) 0%, color-mix(in srgb, var(--dthu-navy-dark) 40%, transparent) 52%, color-mix(in srgb, var(--dthu-navy) 15%, transparent) 100%), linear-gradient(180deg, color-mix(in srgb, var(--dthu-navy-dark) 25%, transparent) 0%, color-mix(in srgb, var(--dthu-navy-dark) 55%, transparent) 100%)',
+              'linear-gradient(90deg, color-mix(in srgb, var(--dthu-navy-dark) 70%, transparent) 0%, color-mix(in srgb, var(--dthu-navy-dark) 40%, transparent) 52%, color-mix(in srgb, var(--dthu-navy) 15%, transparent) 100%), linear-gradient(180deg, color-mix(in srgb, var(--dthu-navy-dark) 58%, transparent) 0%, color-mix(in srgb, var(--dthu-navy-dark) 25%, transparent) 30%, color-mix(in srgb, var(--dthu-navy-dark) 60%, transparent) 100%)',
           }}
         />
-        <div className="relative mx-auto w-full max-w-6xl px-4 py-16 lg:py-24">
+        <div className="relative mx-auto w-full max-w-6xl px-4 pt-24 pb-16 lg:pt-28 lg:pb-24">
           <div className="max-w-2xl">
             <Badge className="mb-3 border-dthu-gold/50 bg-dthu-navy-dark/60 text-dthu-gold backdrop-blur-sm">
               <Sparkles className="size-3" /> Học kỳ 1 · 2026–2027 đang mở đăng ký
@@ -417,6 +417,56 @@ export function VerifyPage() {
   const [simulateMismatch, setSimulateMismatch] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<ReturnType<typeof verify> | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scanError, setScanError] = useState('');
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (!scanOpen) return;
+    let stream: MediaStream | null = null;
+    let timer: number | undefined;
+    let active = true;
+
+    async function startCamera() {
+      try {
+        setScanError('');
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (!active || !videoRef.current) return;
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+
+        const Detector = (window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => { detect: (el: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>> } }).BarcodeDetector;
+        if (!Detector) {
+          setScanError('Trình duyệt chưa hỗ trợ quét QR trực tiếp (BarcodeDetector). Bạn có thể quét bằng camera điện thoại để mở link xác minh.');
+          return;
+        }
+        const detector = new Detector({ formats: ['qr_code'] });
+        timer = window.setInterval(async () => {
+          if (!videoRef.current || !active) return;
+          try {
+            const codes = await detector.detect(videoRef.current);
+            const raw = codes[0]?.rawValue;
+            if (raw) {
+              const match = raw.match(/code=([^&]+)/i);
+              setCode(match ? decodeURIComponent(match[1]) : raw);
+              setScanOpen(false);
+            }
+          } catch {
+            // ignore frame decode error
+          }
+        }, 450);
+      } catch {
+        setScanError('Không thể truy cập camera. Vui lòng cấp quyền camera hoặc nhập mã chứng nhận thủ công.');
+      }
+    }
+
+    void startCamera();
+    return () => {
+      active = false;
+      if (timer) window.clearInterval(timer);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [scanOpen]);
 
   const samples = useMemo(() => {
     const confirmed = state.certificates.find((c) => c.status === 'confirmed');
@@ -478,6 +528,9 @@ export function VerifyPage() {
                 placeholder="Nhập mã chứng nhận hoặc dán nội dung từ QR"
                 className="font-mono"
               />
+              <Button variant="outline" type="button" onClick={() => setScanOpen(true)} className="sm:w-auto">
+                <ScanLine /> Quét QR
+              </Button>
               <Button onClick={() => run()} className="sm:w-auto">
                 <Search /> Xác minh
               </Button>
@@ -556,6 +609,19 @@ export function VerifyPage() {
             )}
           </Result>
         </Card>
+      )}
+
+      {scanOpen && (
+        <div role="dialog" aria-label="Quét mã QR chứng nhận" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
+          <div className="w-full max-w-md rounded-2xl border bg-card p-4 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <strong className="text-body font-semibold">Quét mã QR bằng Camera</strong>
+              <Button size="xs" variant="outline" onClick={() => setScanOpen(false)}>Đóng</Button>
+            </div>
+            <video ref={videoRef} className="aspect-video w-full rounded-lg bg-black object-cover" muted playsInline />
+            {scanError && <p className="mt-2 mb-0 text-small text-warning">{scanError}</p>}
+          </div>
+        </div>
       )}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">

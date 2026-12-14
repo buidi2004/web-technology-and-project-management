@@ -24,6 +24,7 @@ import { DthuLogo } from '@/components/DthuLogo';
 import { useStore } from '@/data/store';
 import { roleLabels } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
+import { ChatbotWidget } from '@/features/chatbot/ChatbotWidget';
 
 function Brand({ wide = false }: { wide?: boolean }) {
   return (
@@ -102,6 +103,7 @@ function buildNav(role: string | undefined): AppLayoutGroup[] {
           { label: 'Sinh viên hướng dẫn', to: '/app/sinh-vien' },
           { label: 'Duyệt đề cương', to: '/app/de-cuong' },
           { label: 'Nhật ký chờ xem', to: '/app/duyet-nhat-ky' },
+          { label: 'Lịch hẹn & biên bản', to: '/app/lich-hen' },
           { label: 'Chấm điểm', to: '/app/cham-diem' },
         ],
       },
@@ -134,8 +136,10 @@ function buildNav(role: string | undefined): AppLayoutGroup[] {
         items: [
           { label: 'Tin tuyển dụng', to: '/app/tin-tuyen-dung' },
           { label: 'Ứng viên', to: '/app/ung-vien' },
+          { label: 'Lịch phỏng vấn', to: '/app/lich-phong-van' },
           { label: 'Thực tập sinh', to: '/app/thuc-tap-sinh' },
           { label: 'Đánh giá thực tập sinh', to: '/app/danh-gia' },
+          { label: 'Thống kê tuyển dụng', to: '/app/thong-ke-dn' },
         ],
       },
       {
@@ -188,6 +192,7 @@ function buildNav(role: string | undefined): AppLayoutGroup[] {
       section: 'Quản trị',
       items: [
         { label: 'Thống kê', to: '/app/thong-ke' },
+        { label: 'Tri thức Chatbot (RAG)', to: '/app/tri-thuc-chatbot' },
         { label: 'Tin tức & Hình ảnh', to: '/app/noi-dung' },
         { label: 'Biểu mẫu', to: '/app/bieu-mau' },
         { label: 'Nhật ký hệ thống', to: '/app/nhat-ky-he-thong' },
@@ -297,6 +302,10 @@ export function AppLayout() {
           if (to === '/app/nhat-ky-he-thong') return 'Nhật ký hệ thống';
           if (to === '/app/bieu-mau') return 'Biểu mẫu';
           if (to === '/app/yeu-cau') return 'Yêu cầu đổi / hủy';
+          if (to === '/app/tri-thuc-chatbot') return 'Tri thức Chatbot (RAG)';
+          if (to === '/app/lich-hen') return 'Lịch hẹn & biên bản';
+          if (to === '/app/lich-phong-van') return 'Lịch phỏng vấn';
+          if (to === '/app/thong-ke-dn') return 'Thống kê tuyển dụng';
           if (to === '/app/dot-cua-toi') return 'Đợt thực tập';
           return undefined;
         }}
@@ -305,6 +314,7 @@ export function AppLayout() {
       </KitAppLayout>
 
       <SignOutDialog open={confirmSignOut} onOpenChange={setConfirmSignOut} onConfirm={signOut} />
+      <ChatbotWidget />
     </>
   );
 }

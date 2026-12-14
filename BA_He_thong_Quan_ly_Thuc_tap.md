@@ -3,13 +3,13 @@
 
 | Thuộc tính | Nội dung |
 |---|---|
-| Phiên bản | 1.1 (bổ sung Blockchain, chờ Khoa xác nhận) |
-| Ngày lập | 10/12/2026 |
+| Phiên bản | 1.3 (chuẩn hóa nghiệp vụ, Blockchain, RAG Chatbot & phân công nhóm 5 thành viên) |
+| Ngày lập | 10/12/2026 (rà soát & chuẩn hóa v1.3 ngày 14/12/2026) |
 | Loại thực tập | Thực tập công sở (TTCS), Thực tập tốt nghiệp (TTTN) |
 | 3 module chính | Sinh viên, Giảng viên, Nhà tuyển dụng |
-| Công nghệ bổ sung | Blockchain để xác thực chứng nhận và hồ sơ thực tập |
+| Công nghệ bổ sung | Blockchain (xác thực chứng nhận) và RAG Chatbot (hỏi đáp quy chế, hồ sơ) |
 
-> Các con số như tín chỉ, thời lượng, tỷ lệ điểm, giới hạn số lượng là **giả định**. Hệ thống phải cho phép cấu hình theo quy chế của từng trường.
+> Các thông số nghiệp vụ (tín chỉ, thời lượng, tỷ lệ điểm, giới hạn số lượng) đã được **chốt chuẩn theo cấu hình mặc định của hệ thống** và vẫn cho phép Giáo vụ cấu hình linh hoạt theo từng đợt thực tập.
 
 ## Mục lục
 1. Tổng quan dự án
@@ -27,8 +27,10 @@
 13. Ngoại lệ và tình huống đặc biệt
 14. Danh sách màn hình
 15. Ứng dụng công nghệ Blockchain
-16. Lộ trình triển khai
-17. Rủi ro và câu hỏi cần xác nhận
+16. Trợ lý ảo RAG Chatbot
+17. Lộ trình triển khai (16 tuần song song)
+18. Quy chuẩn nghiệp vụ và cấu hình chốt cho đồ án
+19. Phân công nhóm 5 thành viên
 
 ---
 
@@ -53,7 +55,7 @@
 
 ### 1.3 Phạm vi
 
-**Trong phạm vi:** quản lý đợt thực tập, đăng ký, đăng tin và ứng tuyển, phân công giảng viên, nhật ký, báo cáo, đánh giá, điểm, thông báo, thống kê, chứng nhận thực tập xác thực bằng blockchain.
+**Trong phạm vi:** quản lý đợt thực tập, đăng ký, đăng tin và ứng tuyển, phân công giảng viên, đề cương, nhật ký, báo cáo, đánh giá, điểm, thông báo, thống kê, chứng nhận thực tập xác thực bằng blockchain và trợ lý ảo RAG Chatbot hỗ trợ hỏi đáp theo phân quyền.
 
 **Ngoài phạm vi (giai đoạn 1):** trả lương thực tập, ký số hợp đồng, ứng dụng mobile native, tự động đồng bộ điểm sang phần mềm đào tạo, quản lý khóa luận đầy đủ, tiền mã hóa hoặc token giao dịch.
 
@@ -77,8 +79,8 @@
 | Sinh viên | Đăng ký, ứng tuyển, ghi nhật ký, nộp báo cáo | Tìm được chỗ phù hợp, biết rõ hạn và trạng thái |
 | Giảng viên | Hướng dẫn, theo dõi, chấm điểm, phản biện | Quản lý nhiều SV, phát hiện SV chậm tiến độ |
 | Nhà tuyển dụng | Đăng tin, tuyển chọn, đánh giá | Tìm ứng viên nhanh, đánh giá gọn |
-| Giáo vụ / Khoa (Admin) | Mở đợt, duyệt, phân công, công bố điểm | Kiểm soát quy trình, báo cáo |
-| Bên xác minh (công khai) | Kiểm tra chứng nhận, không cần đăng nhập | Biết chứng nhận thật, giả hay đã thu hồi |
+| Giáo vụ / Khoa (Admin) | Mở đợt, duyệt, phân công, công bố điểm, quản trị tri thức | Kiểm soát quy trình, báo cáo |
+| Khách / Bên xác minh (công khai) | Xem tin tuyển dụng công khai, hỏi Chatbot công khai, xác minh chứng nhận | Tìm hiểu thông tin và kiểm tra chứng nhận thật/giả/đã thu hồi |
 
 > Ba module nghiệp vụ chính phục vụ SV, GV, NTD. **Giáo vụ là tác nhân bắt buộc** để vận hành, được mô tả ở mục 7.
 
@@ -86,19 +88,26 @@
 
 Ký hiệu: C = tạo, R = xem, U = sửa, A = duyệt, `-` = không có quyền.
 
-| Đối tượng | SV | GV | NTD | Giáo vụ |
-|---|---|---|---|---|
-| Đợt thực tập | R | R | R | C R U |
-| Hồ sơ SV / CV | C R U (của mình) | R (SV phụ trách) | R (SV đã ứng tuyển) | R U |
-| Hồ sơ doanh nghiệp | R | R | R U (của mình) | R U A |
-| Tin tuyển dụng | R | R | C R U | R A |
-| Đơn ứng tuyển | C R (rút đơn) | - | R U | R |
-| Đăng ký thực tập | C R U | R | R (SV của DN) | R U A |
-| Nhật ký tuần | C R U | R, nhận xét | R, xác nhận | R |
-| Báo cáo cuối | C R U | R, chấm | R | R |
-| Phiếu đánh giá DN | R (sau công bố) | R | C R U | R |
-| Điểm tổng kết | R (sau công bố) | C R U (phần mình) | - | R A |
-| Chứng nhận blockchain | R (của mình) | R | R (xác minh) | C R, thu hồi |
+| Đối tượng | Khách | SV | GV | NTD | Giáo vụ |
+|---|---|---|---|---|---|
+| Đợt thực tập | R (công khai) | R | R | R | C R U |
+| Hồ sơ SV / CV | - | C R U (của mình, quản lý consent) | R (SV phụ trách) | R (SV đã ứng tuyển/đồng ý) | R U |
+| Hồ sơ doanh nghiệp | R | R | R | R U (của mình) | R U A |
+| Tin tuyển dụng công khai | R | R | R | C R U | R A |
+| Đơn ứng tuyển | - | C R (rút đơn) | - | R U | R |
+| Đề nghị nhận, phỏng vấn | - | R, xác nhận | - | C R U | R |
+| Đăng ký thực tập | - | C R U | R | R (SV của DN) | R U A |
+| Yêu cầu đổi / hủy nơi thực tập | - | C R | R, duyệt (GVHD) | R | R A |
+| Đề cương (TTTN) | - | C R U (của mình) | R A (GVHD) | - | R |
+| Nhật ký tuần | - | C R U | R, nhận xét | R, xác nhận (Mentor) | R |
+| Báo cáo cuối (nộp) | - | C R U | R | R | R |
+| Báo cáo cuối (chấm) | - | R (sau công bố) | GVHD chấm; GVPB chấm (TTTN) | - | R |
+| Phiếu đánh giá DN | - | R (sau công bố) | R | C R U (Mentor) | R |
+| Điểm tổng kết (xem / chấm) | - | R (sau công bố) | C R U (phần mình) | - | R A |
+| Điểm tổng kết (mở khóa) | - | - | - | - | A, mở khóa kèm lý do |
+| Chứng nhận blockchain & xác minh | R (xác minh) | R (của mình), xác minh | R, xác minh | R (xác minh) | C R, thu hồi, cấp lại |
+| Tài khoản, vai trò | - | - | - | R U (thành viên DN mình) | C R U |
+| Chatbot (phạm vi tri thức) | Công khai | SV và dữ liệu của mình | GV | NTD và dữ liệu DN mình | Toàn bộ và quản trị tri thức |
 
 ---
 
@@ -114,7 +123,7 @@ Ký hiệu: C = tạo, R = xem, U = sửa, A = duyệt, `-` = không có quyền
 | Thời lượng | 6 đến 8 tuần | 10 đến 15 tuần |
 | Đề cương | Không bắt buộc | Bắt buộc, GVHD duyệt |
 | Sản phẩm | Nhật ký, báo cáo thực tập | Nhật ký, đề cương, báo cáo tốt nghiệp, sản phẩm |
-| Công thức điểm | DN 40% + quá trình 20% + báo cáo 40% | DN 30% + GVHD 30% + GVPB/Hội đồng 40% |
+| Công thức điểm | DN 40% + quá trình GVHD 20% + báo cáo GVHD 40% | DN 30% + báo cáo GVHD 30% + GVPB 40% |
 
 ### 3.2 Ba cách có nơi thực tập
 1. **Ứng tuyển qua hệ thống:** SV nộp đơn vào tin tuyển dụng, DN nhận, SV xác nhận.
@@ -125,13 +134,14 @@ Ký hiệu: C = tạo, R = xem, U = sửa, A = duyệt, `-` = không có quyền
 
 | GĐ | Tên | Người thực hiện | Đầu ra |
 |---|---|---|---|
-| 1 | Mở đợt, import SV đủ điều kiện | Giáo vụ | Đợt ở trạng thái mở |
+| 1 | Mở đợt, import toàn bộ SV của khóa kèm tín chỉ và cờ `ttcs_passed` | Giáo vụ | Đợt ở trạng thái mở |
 | 2 | Đăng tin | NTD, Giáo vụ duyệt | Danh sách tin |
-| 3 | Ứng tuyển / tự khai báo | SV, NTD | Nơi thực tập |
-| 4 | Duyệt đăng ký, phân công GVHD | Giáo vụ | Danh sách chính thức |
-| 5 | Thực tập và theo dõi | SV, GV, Mentor | Nhật ký, nhận xét |
+| 3 | Ứng tuyển / tự khai báo / đề nghị phân công | SV, NTD | Nơi thực tập |
+| 4 | Duyệt đăng ký, phân công GVHD (và GVPB với TTTN) | Giáo vụ | Danh sách chính thức |
+| 5 | Thực tập, duyệt đề cương (TTTN) và theo dõi | SV, GV, Mentor | Đề cương duyệt, nhật ký, nhận xét |
 | 6 | Nộp báo cáo, đánh giá | SV, NTD, GV | Điểm thành phần |
 | 7 | Công bố điểm, đóng đợt | Giáo vụ | Bảng điểm, báo cáo thống kê |
+| 8 | Cấp chứng nhận số Blockchain | Giáo vụ, Worker | Chứng nhận có QR và mã giao dịch |
 
 ### 3.4 Sơ đồ tuần tự toàn quy trình
 
@@ -142,26 +152,35 @@ sequenceDiagram
     actor DN as Nhà tuyển dụng
     actor GV as Giảng viên
     participant HT as Hệ thống
+    participant BC as Hàng đợi / Blockchain
 
-    KH->>HT: Tạo và mở đợt thực tập
+    KH->>HT: Tạo, mở đợt và import danh sách SV
     DN->>HT: Đăng tin tuyển thực tập
     KH->>HT: Duyệt tin
     SV->>HT: Nộp đơn ứng tuyển kèm CV
     HT-->>DN: Thông báo ứng viên mới
     DN->>HT: Mời phỏng vấn và gửi đề nghị nhận
     SV->>HT: Xác nhận đề nghị
-    HT->>HT: Tạo đăng ký thực tập
-    KH->>HT: Duyệt đăng ký và phân công GVHD
+    HT->>HT: Tạo thẳng đăng ký "Chờ duyệt" từ đề nghị
+    KH->>HT: Duyệt đăng ký, phân công GVHD (và GVPB với TTTN)
+    opt Thực tập tốt nghiệp (TTTN)
+        SV->>HT: Nộp đề cương
+        GV->>HT: Duyệt đề cương
+    end
     loop Mỗi tuần
         SV->>HT: Nộp nhật ký
         DN->>HT: Mentor xác nhận
         GV->>HT: Nhận xét
     end
     SV->>HT: Nộp báo cáo cuối
-    DN->>HT: Gửi phiếu đánh giá
-    GV->>HT: Chấm điểm
+    DN->>HT: Mentor gửi phiếu đánh giá
+    GV->>HT: GVHD / GVPB chấm điểm
     KH->>HT: Chốt và công bố điểm
     HT-->>SV: Thông báo kết quả
+    KH->>HT: Yêu cầu cấp chứng nhận (SV đạt)
+    HT->>BC: Đưa giao dịch vào hàng đợi
+    BC-->>HT: Xác nhận txHash
+    HT-->>SV: Thông báo chứng nhận sẵn sàng
 ```
 
 ---
@@ -174,60 +193,65 @@ sequenceDiagram
 
 | Mã | Chức năng | Mô tả | Ưu tiên |
 |---|---|---|---|
-| SV-01 | Đăng nhập | Bằng MSSV hoặc email trường | M |
-| SV-02 | Hồ sơ và CV | Thông tin cá nhân, kỹ năng, tải CV | M |
+| SV-01 | Đăng nhập | Bằng email (ô nhập chấp nhận cả MSSV rồi tra ra email) và mật khẩu | M |
+| SV-02 | Hồ sơ, CV và đồng ý chia sẻ | Thông tin cá nhân, kỹ năng, tải CV, quản lý đồng ý chia sẻ CV (`consents`) | M |
 | SV-03 | Xem đợt thực tập | Điều kiện, mốc thời gian | M |
 | SV-04 | Tìm tin thực tập | Lọc theo ngành, địa điểm, hình thức | M |
 | SV-05 | Ứng tuyển | Nộp, theo dõi, rút đơn | M |
-| SV-06 | Xác nhận đề nghị | Đồng ý hoặc từ chối nhận việc | M |
+| SV-06 | Xác nhận đề nghị | Đồng ý (tự tạo đăng ký) hoặc từ chối nhận việc | M |
 | SV-07 | Khai báo nơi tự liên hệ | Thông tin DN và giấy tiếp nhận | M |
 | SV-08 | Theo dõi đăng ký | Trạng thái, lý do từ chối, GVHD | M |
 | SV-09 | Đề cương (TTTN) | Nộp và chỉnh sửa theo góp ý | M |
 | SV-10 | Nhật ký tuần | Công việc, kết quả, khó khăn, minh chứng | M |
-| SV-11 | Nộp báo cáo | Tải file, quản lý phiên bản | M |
+| SV-11 | Nộp báo cáo | Tải file PDF, quản lý phiên bản | M |
 | SV-12 | Xem điểm và nhận xét | Sau khi công bố | M |
 | SV-13 | Xin đổi hoặc hủy nơi thực tập | Kèm lý do | S |
 | SV-14 | Đánh giá doanh nghiệp | Phản hồi sau thực tập | C |
 | SV-15 | Chứng nhận số | Tải PDF có QR, chia sẻ link xác minh | M |
+| SV-16 | Lưu nháp và gửi đăng ký | Lưu nháp form đăng ký tự liên hệ/phân công trước khi gửi duyệt | M |
+| SV-17 | Đề nghị Khoa phân công | Gửi yêu cầu Khoa sắp xếp nơi thực tập khi chưa tìm được chỗ | M |
+| SV-18 | Trung tâm thông báo | Xem, lọc, đánh dấu đã đọc thông báo | M |
+| SV-19 | Trợ lý ảo RAG Chatbot | Hỏi đáp quy chế, hạn nộp, hồ sơ của mình | S |
 
 ### 4.2 Use case chi tiết
 
-#### UC-SV-01: Đăng ký thực tập
+#### UC-SV-01: Đăng ký thực tập (Tự liên hệ / Đề nghị Khoa phân công)
 - **Tác nhân:** Sinh viên
-- **Tiền điều kiện:** đã đăng nhập, đợt đang mở đăng ký.
-- **Hậu điều kiện:** đăng ký ở trạng thái "Chờ duyệt".
+- **Tiền điều kiện:** đã đăng nhập, đợt đang mở đăng ký. Với nguồn **ứng tuyển qua hệ thống**, khi SV xác nhận đề nghị (`SV-06`), hệ thống tự động tạo thẳng đăng ký `Chờ duyệt` từ dữ liệu đề nghị (không qua form `UC-SV-01`).
+- **Hậu điều kiện:** đăng ký ở trạng thái "Chờ duyệt" (hoặc "Chờ phân công nơi thực tập" nếu chọn Khoa phân công).
 
 **Luồng chính**
-1. SV chọn đợt và loại thực tập.
-2. Hệ thống kiểm tra điều kiện (tín chỉ, môn tiên quyết).
-3. SV chọn nguồn nơi thực tập: đề nghị đã xác nhận hoặc tự liên hệ.
-4. SV điền vị trí, mentor, thời gian, đính kèm giấy tiếp nhận.
+1. SV chọn đợt thực tập (mỗi đợt gắn 1 loại TTCS hoặc TTTN cố định).
+2. Hệ thống kiểm tra điều kiện tiên quyết (số tín chỉ và cờ đã đạt TTCS).
+3. SV chọn nguồn: **Tự liên hệ**.
+4. SV điền tên DN, MST/mã đơn vị, địa chỉ, thông tin mentor, vị trí, ngày bắt đầu/kết thúc và đính kèm giấy tiếp nhận.
 5. SV gửi đăng ký.
 6. Hệ thống lưu và thông báo cho Giáo vụ.
 
 **Luồng thay thế**
-- 3a. SV chưa có nơi thực tập: chọn "Đề nghị Khoa phân công".
+- 3a. SV chưa có nơi thực tập: chọn "Đề nghị Khoa phân công" → đăng ký chuyển trạng thái "Chờ phân công nơi thực tập".
 - 5a. SV chọn "Lưu nháp" để hoàn thiện sau.
 
 **Ngoại lệ**
 - 2a. Không đủ điều kiện: hiển thị lý do cụ thể và chặn gửi.
-- 5b. Hết hạn hoặc đã có đăng ký hiệu lực: từ chối.
+- 5b. Hết hạn hoặc đã có đăng ký hiệu lực trong đợt: từ chối.
 
 ```mermaid
 flowchart TD
-    A["Chọn đợt và loại thực tập"] --> B{"Đủ điều kiện?"}
-    B -- Không --> C["Hiển thị lý do"]
-    B -- Có --> D{"Đã có nơi thực tập?"}
-    D -- "Đề nghị trên hệ thống" --> E["Tự điền thông tin DN"]
-    D -- "Tự liên hệ" --> F["Nhập DN và tải giấy tiếp nhận"]
-    D -- Chưa --> G["Đề nghị Khoa phân công"]
-    E --> H["Gửi đăng ký"]
-    F --> H
-    G --> H
-    H --> I{"Giáo vụ duyệt?"}
-    I -- "Bổ sung" --> F
+    A["Chọn đợt thực tập"] --> B{"Đủ điều kiện?"}
+    B -- Không --> C["Hiển thị lý do và chặn"]
+    B -- Có --> D{"Nguồn nơi thực tập?"}
+    D -- "Xác nhận đề nghị trên hệ thống" --> E["Tự tạo đăng ký Chờ duyệt từ Offer"]
+    D -- "Tự liên hệ" --> F["Nhập DN, mentor, ngày và tải giấy tiếp nhận"]
+    D -- "Chưa có nơi" --> G["Gửi đề nghị Khoa phân công"]
+    F --> H["Gửi đăng ký (Chờ duyệt)"]
+    G --> G1["Chờ phân công nơi thực tập"]
+    G1 --> H
+    E --> I{"Giáo vụ duyệt?"}
+    H --> I
+    I -- "Cần bổ sung" --> F
     I -- "Từ chối" --> J["Đăng ký lại nếu còn hạn"]
-    I -- "Đồng ý" --> K["Phân công GVHD"]
+    I -- "Đồng ý" --> K["Phân công GVHD (và GVPB với TTTN)"]
 ```
 
 #### UC-SV-02: Ứng tuyển tin thực tập
@@ -242,8 +266,8 @@ flowchart TD
 - **Ngoại lệ:** nộp sau hạn vẫn nhận nhưng gắn nhãn "Trễ".
 
 #### UC-SV-04: Nộp báo cáo cuối
-- **Tiền điều kiện:** đã nộp ≥ 80% nhật ký, đang trong hạn nộp. Với TTTN, đề cương đã được duyệt.
-- **Luồng chính:** tải file PDF → hệ thống kiểm tra định dạng, dung lượng → lưu phiên bản → thông báo GVHD.
+- **Tiền điều kiện:** đã nộp ≥ 80% số tuần nhật ký (làm tròn lên theo `BR-23`), đang trong hạn nộp. Với TTTN, đề cương đã được duyệt.
+- **Luồng chính:** tải file `PDF ≤ 20 MB` → hệ thống kiểm tra định dạng, dung lượng → lưu phiên bản → thông báo GVHD.
 - **Hậu điều kiện:** khi hết hạn, phiên bản cuối cùng bị khóa để chấm.
 
 ### 4.3 User story và tiêu chí chấp nhận
@@ -259,8 +283,8 @@ flowchart TD
 
 | Trường | Bắt buộc | Quy tắc |
 |---|---|---|
-| Loại thực tập | Có | TTCS hoặc TTTN |
-| Tên doanh nghiệp, mã số thuế | Có (tự liên hệ) | MST 10 hoặc 13 chữ số, cho phép mã đơn vị khác với cơ quan nhà nước |
+| Đợt thực tập | Có | Tự động gắn loại TTCS hoặc TTTN theo đợt |
+| Tên doanh nghiệp, mã số thuế | Có (tự liên hệ) | MST 10 số hoặc 13 số (chi nhánh); cơ quan không có MST dùng mã đơn vị do Giáo vụ nhập; duy nhất theo `(MST 10 số gốc, mã chi nhánh)` |
 | Địa chỉ thực tập | Có | Tối đa 255 ký tự |
 | Mentor: họ tên, email, SĐT | Có | Email đúng định dạng, khác email SV |
 | Ngày bắt đầu, kết thúc | Có | Nằm trong khung đợt, đủ thời lượng tối thiểu |
@@ -279,10 +303,10 @@ flowchart TD
 | GV-03 | Hồ sơ thực tập của SV | Nơi thực tập, mentor, lịch sử | M |
 | GV-04 | Duyệt đề cương | Duyệt hoặc yêu cầu sửa | M |
 | GV-05 | Nhận xét nhật ký | Đánh dấu đã xem, góp ý | M |
-| GV-06 | Cảnh báo chậm tiến độ | SV thiếu từ 2 nhật ký | S |
+| GV-06 | Cảnh báo chậm tiến độ | SV có ≥ 2 tuần quá hạn chưa nộp nhật ký (`BR-24`) | S |
 | GV-07 | Lịch hẹn, biên bản gặp | Tạo lịch, ghi nội dung | C |
 | GV-08 | Chấm quá trình và báo cáo | Theo rubric | M |
-| GV-09 | Phản biện (TTTN) | Chấm báo cáo được phân công | S |
+| GV-09 | Phản biện (TTTN) | Chấm báo cáo được phân công (`40%` điểm TTTN) | M |
 | GV-10 | Gửi thông báo nhóm | Gửi đến SV mình hướng dẫn | S |
 | GV-11 | Xuất bảng điểm | Excel, PDF | M |
 | GV-12 | Xác thực phiếu chấm | Xem mã giao dịch của phiếu đã nộp | S |
@@ -297,7 +321,7 @@ flowchart TD
 #### UC-GV-02: Theo dõi và nhận xét nhật ký
 - **Luồng chính:** mở danh sách nhật ký chờ xem → đọc, xem minh chứng và xác nhận của mentor → nhập nhận xét → đánh dấu "Đạt".
 - **Luồng thay thế:** đánh dấu "Cần bổ sung".
-- **Ngoại lệ:** SV không nộp liên tiếp 2 tuần thì hệ thống cảnh báo GV và Giáo vụ.
+- **Ngoại lệ:** SV có ≥ 2 tuần quá hạn chưa nộp nhật ký (không cần liên tiếp, `BR-24`) thì hệ thống cảnh báo GV và Giáo vụ.
 
 #### UC-GV-03: Chấm điểm
 - **Tiền điều kiện:** hết hạn nộp báo cáo, đang trong thời gian chấm.
@@ -307,19 +331,29 @@ flowchart TD
 
 ### 5.3 Rubric gợi ý (thang 10)
 
-| Tiêu chí báo cáo | Trọng số |
+| Tiêu chí báo cáo (GVHD & GVPB) | Trọng số |
 |---|---|
 | Hiểu biết về đơn vị và công việc | 20% |
 | Nội dung chuyên môn, giải quyết vấn đề | 40% |
 | Hình thức trình bày, đúng mẫu | 20% |
 | Bài học rút ra, đề xuất | 20% |
 
+**Rubric điểm quá trình (TTCS — 20% tổng điểm, thang 10):**
+
+| Tiêu chí quá trình (GVHD) | Trọng số | Cách tính |
+|---|---|---|
+| Tuân thủ tiến độ nhật ký (đúng hạn, đủ số tuần) | 40% | Hệ thống gợi ý điểm từ tỷ lệ nhật ký đúng hạn, GVHD xác nhận |
+| Chất lượng nội dung nhật ký | 40% | GVHD đánh giá mức độ chi tiết, minh chứng công việc |
+| Tương tác với GVHD và mentor | 20% | GVHD đánh giá phản hồi, trao đổi trong quá trình thực tập |
+
+> TTTN không có điểm quá trình riêng: GVHD (`30%`) và GVPB (`40%`) chấm độc lập báo cáo và sản phẩm theo rubric báo cáo ở trên.
+
 ### 5.4 User story
 
 | Mã | User story | Tiêu chí chấp nhận |
 |---|---|---|
-| US-GV-01 | Là GV, tôi muốn thấy ngay SV chậm tiến độ | Khi SV thiếu ≥ 2 nhật ký, dashboard hiện cảnh báo |
-| US-GV-02 | Là GV, tôi muốn chấm theo rubric | Khi nhập đủ tiêu chí, tổng điểm tự tính, làm tròn 1 chữ số |
+| US-GV-01 | Là GV, tôi muốn thấy ngay SV chậm tiến độ | Khi SV có ≥ 2 tuần quá hạn chưa nộp nhật ký (`BR-24`), dashboard hiện cảnh báo |
+| US-GV-02 | Là GV, tôi muốn chấm theo rubric | Khi nhập đủ tiêu chí, điểm thành phần giữ 2 chữ số thập phân; điểm tổng kết làm tròn 1 chữ số (`half-up`) rồi so với `PassScore` (`BR-27`) |
 | US-GV-03 | Là GV, tôi chỉ muốn thấy SV của mình | Khi truy cập hồ sơ SV khác, hệ thống trả lỗi không có quyền |
 
 ---
@@ -332,11 +366,11 @@ flowchart TD
 |---|---|---|---|
 | NTD-01 | Đăng ký tài khoản DN | Thông tin pháp lý, người đại diện | M |
 | NTD-02 | Hồ sơ doanh nghiệp | Logo, lĩnh vực, địa chỉ, giới thiệu | M |
-| NTD-03 | Quản lý người dùng DN | HR và Mentor | S |
+| NTD-03 | Quản lý người dùng DN | Phân quyền nội bộ `company_role`: `CompanyAdmin`, `HR` (tin/ứng viên), `Mentor` (nhật ký/đánh giá) | S |
 | NTD-04 | Đăng và quản lý tin | Vị trí, yêu cầu, chỉ tiêu, hạn | M |
 | NTD-05 | Quản lý ứng viên | Xem CV, lọc, đổi trạng thái | M |
 | NTD-06 | Hẹn phỏng vấn | Thời gian, địa điểm hoặc link | S |
-| NTD-07 | Gửi đề nghị nhận | Có hạn phản hồi | M |
+| NTD-07 | Gửi đề nghị nhận | Nhập đủ vị trí, mentor, ngày bắt đầu/kết thúc; hạn phản hồi cố định `72 giờ` (`OfferExpiryDays = 3`) | M |
 | NTD-08 | Quản lý thực tập sinh | Danh sách đang thực tập | M |
 | NTD-09 | Xác nhận nhật ký | Mentor xác nhận chuyên cần, công việc | S |
 | NTD-10 | Phiếu đánh giá cuối kỳ | Chấm điểm và nhận xét | M |
@@ -402,8 +436,9 @@ flowchart TD
 | AD-08 | Báo cáo thống kê | Tỷ lệ có chỗ, phân bố DN, phổ điểm |
 | AD-09 | Biểu mẫu | Giấy giới thiệu, mẫu báo cáo, phiếu đánh giá |
 | AD-10 | Nhật ký hệ thống | Ai làm gì, lúc nào |
-| AD-11 | Chứng nhận blockchain | Cấp, thu hồi, cấp lại, gửi lại giao dịch lỗi |
-| AD-12 | Quản lý quyền phát hành | Cấp, thu hồi quyền của ví đơn vị |
+| AD-11 | Chứng nhận blockchain | Giáo vụ bấm cấp, thu hồi, cấp lại, gửi lại giao dịch lỗi qua giao diện |
+| AD-12 | Quản lý quyền phát hành | Dùng ví admin tách riêng (`DEFAULT_ADMIN_ROLE`) cấp/thu hồi `ISSUER_ROLE` cho ví ký backend |
+| AD-13 | Quản lý tri thức RAG Chatbot | Tải lên, cập nhật, ẩn tài liệu quy chế và biểu mẫu hướng dẫn |
 
 ---
 
@@ -411,27 +446,34 @@ flowchart TD
 
 | Mã | Quy tắc |
 |---|---|
-| BR-01 | Mỗi SV chỉ có 1 đăng ký hiệu lực cho mỗi loại thực tập trong 1 đợt |
+| BR-01 | Mỗi SV chỉ có 1 đăng ký hiệu lực trong 1 đợt (mỗi đợt gắn 1 loại TTCS hoặc TTTN) |
 | BR-02 | Phải đạt điều kiện của đợt mới được đăng ký, ngoại lệ do Giáo vụ cấp và ghi lý do |
 | BR-03 | TTTN yêu cầu đã đạt TTCS (có thể tắt theo chương trình đào tạo) |
 | BR-04 | Chỉ DN đã xác thực được đăng tin, tin phải được duyệt |
-| BR-05 | SV có tối đa 5 đơn ứng tuyển đang xử lý |
+| BR-05 | SV có tối đa 5 đơn ứng tuyển đang xử lý (gồm `Đã nộp`, `Đang xem xét`, `Phỏng vấn`, `Đề nghị nhận` — `BR-25`) |
 | BR-06 | SV chỉ xác nhận 1 đề nghị, các đơn còn lại tự rút |
-| BR-07 | Đề nghị nhận hết hạn sau 3 ngày nếu không phản hồi |
+| BR-07 | Đề nghị nhận hết hạn sau `72 giờ` (`OfferExpiryDays = 3`) kể từ lúc gửi nếu SV không phản hồi |
 | BR-08 | Số SV xác nhận không vượt chỉ tiêu tin |
-| BR-09 | Mỗi GVHD tối đa 15 SV mỗi đợt |
+| BR-09 | Mỗi GVHD tối đa `15` SV mỗi đợt (`MaxStudentsPerLecturer`) |
 | BR-10 | GVPB phải khác GVHD |
 | BR-11 | Hạn nhật ký là 23:59 Chủ nhật hằng tuần |
 | BR-12 | Phải nộp ≥ 80% nhật ký mới được nộp báo cáo cuối |
-| BR-13 | Chỉ được đổi nơi thực tập trong 2 tuần đầu, cần GVHD và Giáo vụ duyệt |
-| BR-14 | Điểm đạt khi tổng ≥ 5.0 và không thành phần bắt buộc nào bằng 0 |
+| BR-13 | Chỉ được đổi nơi thực tập trong 2 tuần đầu, cần GVHD và Giáo vụ duyệt; ngoại lệ bất khả kháng khi DN ngừng tiếp nhận sau tuần 2 do Giáo vụ chuyển nơi, tổng thời lượng tính cộng dồn hai nơi và giữ nguyên nhật ký cũ |
+| BR-14 | Điểm đạt khi tổng ≥ 5.0 và không thành phần bắt buộc nào bằng 0 (mọi thành phần có trọng số > 0 trong công thức đợt đều bắt buộc) |
 | BR-15 | Điểm đã công bố chỉ sửa khi mở khóa, lưu giá trị cũ và mới |
 | BR-16 | Không xóa cứng dữ liệu đăng ký, điểm. Chỉ chuyển trạng thái |
 | BR-17 | Chỉ cấp chứng nhận khi SV đạt và điểm đã công bố, khóa |
 | BR-18 | Không đưa dữ liệu cá nhân hoặc file lên chuỗi, chỉ ghi mã định danh ngẫu nhiên và mã băm |
 | BR-19 | Sửa dữ liệu đã ghi chuỗi phải thu hồi bản cũ, cấp bản mới và liên kết hai bản |
 | BR-20 | Lỗi blockchain không chặn công bố điểm, giao dịch được xếp hàng và gửi lại |
-| BR-21 | Khóa riêng lưu trong KMS/HSM, không lưu trong mã nguồn hay CSDL |
+| BR-21 | Backend signer giữ khóa ký (đồ án: biến môi trường ngoài repo; triển khai thật: KMS/HSM), không lưu trong mã nguồn hay CSDL |
+| BR-22 | Hoàn lại chỉ tiêu tin tuyển dụng khi đăng ký từ nguồn đề nghị bị từ chối hoặc hủy; tin `Đủ chỉ tiêu` tự mở lại `Đang tuyển` nếu còn hạn |
+| BR-23 | Tuần nhật ký = tuần lịch Thứ Hai–Chủ nhật giao với khoảng thực tập; số nhật ký yêu cầu = làm tròn lên `80%` tổng số tuần; nhật ký `Trễ` vẫn được tính |
+| BR-24 | Cảnh báo chậm tiến độ khi SV có ≥ 2 tuần quá hạn chưa nộp nhật ký (không cần liên tiếp) |
+| BR-25 | Đơn đang xử lý gồm: `Đã nộp`, `Đang xem xét`, `Phỏng vấn`, `Đề nghị nhận` |
+| BR-26 | Trần GVPB tối đa `15` SV mỗi đợt (`MaxReviewStudents = 15`, cấu hình theo đợt) |
+| BR-27 | Điểm thành phần giữ 2 chữ số thập phân; chỉ làm tròn điểm tổng kết 1 chữ số (`half-up`) rồi mới so với `PassScore` |
+| BR-28 | DN không nộp phiếu đánh giá sau hạn thì Giáo vụ xử lý/nhập hoặc khóa hồ sơ theo quy chế, không tự gán 0 |
 
 ---
 
@@ -442,6 +484,7 @@ flowchart TD
 ```mermaid
 stateDiagram-v2
     state "Nháp" as Draft
+    state "Chờ phân công nơi thực tập" as WaitingAssignment
     state "Chờ duyệt" as Pending
     state "Cần bổ sung" as Revise
     state "Đã duyệt" as Approved
@@ -453,7 +496,10 @@ stateDiagram-v2
     state "Đã hủy" as Cancelled
 
     [*] --> Draft
-    Draft --> Pending: SV gửi
+    Draft --> Pending: SV gửi (Tự liên hệ)
+    Draft --> WaitingAssignment: SV đề nghị Khoa phân công
+    [*] --> Pending: SV xác nhận đề nghị (Offer)
+    WaitingAssignment --> Pending: Giáo vụ gán DN
     Pending --> Revise: Yêu cầu bổ sung
     Revise --> Pending: SV gửi lại
     Pending --> Approved: Giáo vụ duyệt
@@ -462,10 +508,12 @@ stateDiagram-v2
     Approved --> Cancelled: Hủy hợp lệ
     Active --> Cancelled: Dừng thực tập
     Active --> Grading: Hết hạn nộp báo cáo
-    Grading --> Passed: Đạt
-    Grading --> Failed: Không đạt
+    Grading --> Passed: Giáo vụ công bố điểm
+    Grading --> Failed: Giáo vụ công bố điểm
     Passed --> [*]
     Failed --> [*]
+    Rejected --> [*]
+    Cancelled --> [*]
 ```
 
 ### 9.2 Đơn ứng tuyển
@@ -489,16 +537,20 @@ stateDiagram-v2
     Review --> Rejected
     Interview --> Rejected
     Offer --> Accepted
-    Offer --> Withdrawn: SV từ chối
-    Offer --> Expired: Quá 3 ngày
+    Offer --> Withdrawn: SV từ chối (status_reason)
+    Offer --> Withdrawn: DN thu hồi (status_reason)
+    Offer --> Expired: Quá 72 giờ
     Sent --> Withdrawn
     Review --> Withdrawn
     Interview --> Withdrawn
     Accepted --> [*]
 ```
 
+> Cột `status_reason` phân biệt rõ 3 nguyên nhân `Đã rút` (`SV tự rút`, `SV từ chối đề nghị`, `Hệ thống tự rút theo BR-06`, `DN thu hồi đề nghị`).
+
 ### 9.3 Tin tuyển dụng
-`Nháp → Chờ duyệt → Đang tuyển → Đủ chỉ tiêu / Hết hạn → Đã đóng` (nhánh phụ: `Chờ duyệt → Bị từ chối → Nháp`).
+`Nháp → Chờ duyệt → Đang tuyển → Đủ chỉ tiêu / Hết hạn → Đã đóng`
+- Nhánh phụ: `Chờ duyệt → Bị từ chối → Nháp`; `Đang tuyển → Chờ duyệt` (khi sửa nội dung chính của tin đang hiển thị); `Đủ chỉ tiêu → Đang tuyển` (khi hoàn lại chỉ tiêu theo `BR-22` và còn hạn).
 
 ---
 
@@ -509,19 +561,25 @@ erDiagram
     USERS ||--o| STUDENTS : "là"
     USERS ||--o| LECTURERS : "là"
     USERS ||--o| COMPANY_MEMBERS : "là"
+    USERS ||--o{ EVALUATIONS : "chấm"
     COMPANIES ||--|{ COMPANY_MEMBERS : "có"
     COMPANIES ||--o{ JOB_POSTS : "đăng"
     PERIODS ||--o{ JOB_POSTS : "thuộc"
     PERIODS ||--o{ INTERNSHIPS : "gồm"
     STUDENTS ||--o{ APPLICATIONS : "nộp"
     JOB_POSTS ||--o{ APPLICATIONS : "nhận"
+    APPLICATIONS ||--o| OFFERS : "sinh"
+    APPLICATIONS |o--o| INTERNSHIPS : "tạo"
     STUDENTS ||--o{ INTERNSHIPS : "đăng ký"
     COMPANIES |o--o{ INTERNSHIPS : "tiếp nhận"
     LECTURERS |o--o{ INTERNSHIPS : "hướng dẫn"
+    LECTURERS |o--o{ INTERNSHIPS : "phản biện"
+    COMPANY_MEMBERS |o--o{ INTERNSHIPS : "mentor"
     INTERNSHIPS ||--o{ WEEKLY_LOGS : "có"
     INTERNSHIPS ||--o{ REPORTS : "nộp"
     INTERNSHIPS ||--o{ EVALUATIONS : "được chấm"
     INTERNSHIPS ||--o{ BLOCKCHAIN_RECORDS : "xác thực"
+    BLOCKCHAIN_RECORDS |o--o| BLOCKCHAIN_RECORDS : "thay thế"
 
     USERS {
         uuid id PK
@@ -536,6 +594,7 @@ erDiagram
         string class_name
         string major
         int credits
+        boolean ttcs_passed
     }
     LECTURERS {
         uuid user_id PK
@@ -545,7 +604,8 @@ erDiagram
     }
     COMPANIES {
         uuid id PK
-        string tax_code UK
+        string tax_code
+        string branch_code
         string name
         string address
         string verify_status
@@ -553,6 +613,7 @@ erDiagram
     COMPANY_MEMBERS {
         uuid user_id PK
         uuid company_id FK
+        string company_role
         string position
     }
     PERIODS {
@@ -563,14 +624,22 @@ erDiagram
         date register_end
         date start_date
         date end_date
-        string config_json
+        jsonb config_json
     }
     JOB_POSTS {
         uuid id PK
         uuid company_id FK
         uuid period_id FK
         string title
+        string description
+        string requirements
+        string major
+        string internship_type
+        string work_mode
+        string location
+        string allowance
         int quota
+        int filled_count
         date deadline
         string status
     }
@@ -579,6 +648,19 @@ erDiagram
         uuid job_post_id FK
         uuid student_id FK
         string cv_url
+        string cover_letter
+        string status
+        string status_reason
+    }
+    OFFERS {
+        uuid id PK
+        uuid application_id FK
+        uuid mentor_id FK
+        string position
+        date start_date
+        date end_date
+        datetime sent_at
+        datetime expires_at
         string status
     }
     INTERNSHIPS {
@@ -589,7 +671,19 @@ erDiagram
         uuid lecturer_id FK
         uuid reviewer_id FK
         uuid mentor_id FK
+        uuid application_id FK
         string source
+        string company_name
+        string tax_code
+        string address
+        string mentor_name
+        string mentor_email
+        string mentor_phone
+        string position
+        date start_date
+        date end_date
+        int total_weeks
+        string receipt_file_url
         string status
         decimal final_score
     }
@@ -598,7 +692,10 @@ erDiagram
         uuid internship_id FK
         int week_no
         string content
+        string status
+        boolean is_late
         datetime submitted_at
+        datetime reviewed_at
         boolean mentor_confirmed
         string lecturer_comment
     }
@@ -623,18 +720,35 @@ erDiagram
         uuid id PK
         uuid internship_id FK
         string record_type
+        string contract_address
+        string source_type
+        uuid source_id
         string record_id UK
         string file_url
         string data_hash
         string tx_hash
+        string revoke_tx_hash
+        string revoke_reason
+        int retry_count
+        string last_error
         int chain_id
         string status
         uuid replaced_by FK
+        uuid created_by FK
         datetime confirmed_at
     }
 ```
 
-Bảng hỗ trợ: `notifications`, `attachments`, `change_requests`, `audit_logs`.
+**Bảng hỗ trợ:**
+- Nghiệp vụ & hệ thống: `interviews`, `consents`, `appointments`, `notifications`, `attachments`, `change_requests`, `audit_logs`, `blockchain_issuers`.
+- Nhóm RAG Chatbot (§16): `kb_documents`, `kb_chunks`, `chat_sessions`, `chat_messages`.
+
+**Ràng buộc cơ sở dữ liệu trọng yếu:**
+- `INTERNSHIPS`: unique `(student_id, period_id)` cho các bản ghi hiệu lực (`status NOT IN ('Rejected', 'Cancelled')`).
+- `COMPANIES`: unique `(tax_code, branch_code)`.
+- `WEEKLY_LOGS`: unique `(internship_id, week_no)`.
+- Kiểm tra chỉ tiêu tin (`BR-08`) và giới hạn 5 đơn đang xử lý (`BR-05`) thực hiện trong cùng database transaction.
+- `PERIODS.config_json` lưu dạng `jsonb` và kiểm schema theo các khóa cấu hình tại §18.1.
 
 ---
 
@@ -643,16 +757,21 @@ Bảng hỗ trợ: `notifications`, `attachments`, `change_requests`, `audit_log
 | Sự kiện | Người nhận | Kênh |
 |---|---|---|
 | Mở đợt thực tập | SV, GV, DN | Web, email |
+| DN được xác thực hoặc bị từ chối | NTD | Web, email |
+| Tin tuyển dụng được duyệt hoặc bị từ chối | NTD | Web, email |
 | Có đơn ứng tuyển mới | NTD | Web, email |
-| Đổi trạng thái đơn, có đề nghị | SV | Web, email |
-| Đăng ký được duyệt / từ chối | SV | Web, email |
-| Phân công hướng dẫn | SV, GV | Web, email |
+| Đổi trạng thái đơn, có đề nghị hoặc đề nghị hết hạn | SV, NTD | Web, email |
+| Đăng ký được duyệt / từ chối / cần bổ sung | SV | Web, email |
+| Phân công hướng dẫn / phản biện | SV, GV | Web, email |
+| Đề cương được duyệt hoặc yêu cầu sửa | SV, GV | Web, email |
+| GV nhận xét nhật ký tuần | SV | Web |
 | Sắp đến hạn nhật ký, báo cáo | SV | Web, email |
 | SV chậm tiến độ | GV, Giáo vụ | Web |
+| Yêu cầu đổi / hủy nơi thực tập | GVHD, Giáo vụ, SV | Web, email |
 | Đến hạn đánh giá | Mentor, GV | Email |
-| Công bố điểm | SV | Web, email |
+| Công bố điểm hoặc mở khóa điểm | SV, GV, Giáo vụ | Web, email |
 | Cấp hoặc thu hồi chứng nhận | SV | Web, email |
-| Ghi blockchain thất bại | Giáo vụ | Web |
+| Ghi blockchain thất bại hoặc số dư ví phát hành thấp | Giáo vụ | Web, email |
 
 ---
 
@@ -661,9 +780,9 @@ Bảng hỗ trợ: `notifications`, `attachments`, `change_requests`, `audit_log
 | Nhóm | Yêu cầu |
 |---|---|
 | Hiệu năng | Trang phản hồi < 3 giây, chịu được 500 người dùng đồng thời trong ngày mở đăng ký |
-| Bảo mật | HTTPS, băm mật khẩu (bcrypt/argon2), phân quyền theo vai trò và theo bản ghi, khóa khi đăng nhập sai nhiều lần |
-| Dữ liệu cá nhân | Tuân thủ Luật Bảo vệ dữ liệu cá nhân (hiệu lực 01/01/2026), SV đồng ý trước khi chia sẻ CV cho DN |
-| File | Chỉ nhận PDF/DOCX/JPG/PNG, quét mã độc, giới hạn CV 5 MB, báo cáo 20 MB |
+| Bảo mật | HTTPS, băm mật khẩu (bcrypt/argon2), JWT gồm access token 30 phút + refresh token 7 ngày (khóa tài khoản có hiệu lực ngay), phân quyền theo vai trò và theo bản ghi, khóa khi đăng nhập sai nhiều lần |
+| Dữ liệu cá nhân | Tuân thủ Luật Bảo vệ dữ liệu cá nhân (hiệu lực 01/01/2026), SV đồng ý qua `consents` trước khi chia sẻ CV cho DN |
+| File | Quét mã độc; định dạng & giới hạn riêng: Báo cáo cuối `PDF ≤ 20 MB`; Đề cương `PDF/DOCX ≤ 10 MB`; CV `PDF/DOCX ≤ 5 MB`; Giấy tiếp nhận và minh chứng `PDF/JPG/PNG ≤ 5 MB` |
 | Khả dụng | Uptime ≥ 99%, sao lưu hằng ngày |
 | Giao diện | Responsive trên điện thoại, tiếng Việt |
 | Kiểm toán | Lưu lịch sử duyệt và sửa điểm |
@@ -675,7 +794,7 @@ Bảng hỗ trợ: `notifications`, `attachments`, `change_requests`, `audit_log
 
 | Tình huống | Cách xử lý |
 |---|---|
-| DN ngừng tiếp nhận giữa chừng | DN hoặc SV báo, Giáo vụ chuyển nơi thực tập, giữ nhật ký cũ |
+| DN ngừng tiếp nhận giữa chừng | DN hoặc SV báo, Giáo vụ chuyển nơi thực tập (kể cả sau tuần 2 theo ngoại lệ `BR-13`), tổng thời lượng tính cộng dồn hai nơi và giữ nhật ký cũ |
 | GVHD nghỉ hoặc đổi | Phân công lại, lịch sử nhận xét được giữ |
 | SV bảo lưu, dừng thực tập | Chuyển "Đã hủy" kèm lý do |
 | Mentor không có tài khoản | Gửi link mời, hoặc cho tải phiếu đóng dấu |
@@ -688,11 +807,11 @@ Bảng hỗ trợ: `notifications`, `attachments`, `change_requests`, `audit_log
 
 | Khu vực | Màn hình |
 |---|---|
-| Công khai | Trang chủ, danh sách tin, chi tiết tin, đăng nhập, đăng ký DN, quên mật khẩu, xác minh chứng nhận |
-| Sinh viên | Dashboard, hồ sơ/CV, đơn ứng tuyển, đăng ký thực tập, nhật ký, báo cáo, kết quả |
-| Giảng viên | Dashboard, SV hướng dẫn, chi tiết SV, đề cương, nhật ký chờ xem, chấm điểm |
-| Nhà tuyển dụng | Dashboard, hồ sơ DN, quản lý tin, ứng viên, thực tập sinh, đánh giá |
-| Giáo vụ | Đợt thực tập, tài khoản, duyệt DN/tin/đăng ký, phân công, điểm, thống kê |
+| Công khai | Trang chủ, danh sách tin, chi tiết tin, đăng nhập, đăng ký DN, quên mật khẩu, xác minh chứng nhận, Chatbot công khai |
+| Sinh viên | Dashboard, hồ sơ/CV & đồng ý chia sẻ, đơn ứng tuyển, đăng ký thực tập, đề cương (TTTN), nhật ký, báo cáo, đổi/hủy nơi thực tập, kết quả, chứng nhận số, trung tâm thông báo, Chatbot SV |
+| Giảng viên | Dashboard, SV hướng dẫn, chi tiết SV, duyệt đề cương, nhật ký chờ xem, chấm điểm, phản biện (TTTN), Chatbot GV |
+| Nhà tuyển dụng | Dashboard, hồ sơ DN, quản lý thành viên DN (HR/Mentor), quản lý tin, ứng viên, lịch phỏng vấn, thực tập sinh, đánh giá, Chatbot NTD |
+| Giáo vụ | Đợt thực tập, tài khoản, duyệt DN/tin/đăng ký, phân công GVHD/GVPB, xử lý yêu cầu đổi/hủy, điểm & mở khóa, cấp/thu hồi chứng nhận, quyền phát hành, biểu mẫu, nhật ký hệ thống, thống kê, quản lý tri thức Chatbot |
 
 ---
 
@@ -707,7 +826,7 @@ Blockchain được dùng để **chứng minh dữ liệu không bị sửa sau
 | Điểm, nhận xét, phiếu đánh giá | Mã băm SHA-256 của file |
 | File PDF chứng nhận | Thời điểm cấp, thời điểm thu hồi |
 
-Người dùng **không cần ví tiền mã hóa**. Hệ thống ký giao dịch bằng ví của đơn vị đào tạo.
+Người dùng **không cần ví tiền mã hóa**. Backend signer giữ khóa ví phát hành (đồ án: biến môi trường ngoài repo; triển khai thật: KMS/HSM) để ký giao dịch. Giáo vụ chỉ thao tác cấp/thu hồi chứng nhận trên giao diện web; ví admin tách riêng (`DEFAULT_ADMIN_ROLE`) quản lý `ISSUER_ROLE`.
 
 ### 15.2 Chọn nền tảng
 
@@ -744,6 +863,8 @@ flowchart LR
     V --> API
 ```
 
+> Trong phạm vi đồ án, khối `KMS hoặc HSM giữ khóa` được thay bằng biến môi trường bảo mật ngoài repo; khi triển khai thật chuyển sang KMS/HSM.
+
 ### 15.5 Use case
 
 #### UC-BC-01: Cấp chứng nhận
@@ -769,22 +890,28 @@ Trang xác minh phải dùng đúng địa chỉ contract chính thức do trư�
 - **Tác nhân:** Giáo vụ.
 - **Luồng chính:** chọn chứng nhận → nhập lý do (lưu ngoài chuỗi) → cấp bản mới nếu cần → gọi `revoke` bản cũ kèm mã bản thay thế.
 
-### 15.6 Sơ đồ tuần tự cấp và xác minh
+### 15.6 Sơ đồ tuần tự cấp và xác minh (bất đồng bộ qua hàng đợi)
 
 ```mermaid
 sequenceDiagram
     actor KH as Giáo vụ
-    participant HT as Backend
+    participant API as Backend API
+    participant Q as Hàng đợi giao dịch
+    participant W as Blockchain Worker
     participant BC as Smart Contract
     actor SV as Sinh viên
     actor XM as Bên xác minh
 
-    KH->>HT: Cấp chứng nhận
-    HT->>HT: Tạo PDF có QR và băm SHA-256
-    HT->>BC: issue(recordId, dataHash)
-    BC-->>HT: Giao dịch được xác nhận
-    HT-->>SV: Gửi chứng nhận
-    SV->>XM: Chia sẻ file PDF
+    KH->>API: Yêu cầu cấp chứng nhận
+    API->>API: Tạo PDF/JSON có QR, băm SHA-256, lưu trạng thái "Chờ ghi"
+    API->>Q: Đẩy job issue(recordId, dataHash)
+    API-->>KH: Trả về ngay (không chặn UI)
+    Q->>W: Lấy job
+    W->>BC: issue(recordId, dataHash)
+    BC-->>W: Xác nhận txHash
+    W->>API: Cập nhật trạng thái "Đã xác nhận"
+    API-->>SV: Thông báo chứng nhận sẵn sàng
+    SV->>XM: Chia sẻ file / link QR
     XM->>XM: Quét QR và băm file trên trình duyệt
     XM->>BC: verify(recordId, dataHash)
     BC-->>XM: Trạng thái xác thực
@@ -877,41 +1004,119 @@ Sau khi triển khai, ví quản trị phải gọi `grantRole(ISSUER_ROLE, đ�
 
 ---
 
-## 16. Lộ trình triển khai
+## 16. Trợ lý ảo RAG Chatbot
 
-| Giai đoạn | Nội dung | Thời gian ước tính |
+### 16.1 Mục tiêu và nguyên tắc
+Trợ lý ảo sử dụng kiến trúc **RAG (Retrieval-Augmented Generation)** để giải đáp nhanh quy chế thực tập, mốc thời gian, hướng dẫn nộp hồ sơ/nhật ký/báo cáo và tra cứu trạng thái hồ sơ cá nhân theo đúng phân quyền.
+- **Không bịa đặt thông tin:** mọi câu trả lời về quy chế bắt buộc dựa trên đoạn văn bản truy xuất từ kho tri thức (`kb_chunks`) và **kèm trích dẫn nguồn** (tên tài liệu, mục).
+- **Ngoài phạm vi:** nếu không tìm thấy đoạn tri thức đạt ngưỡng tương đồng, chatbot trả lời không đủ cơ sở và hướng dẫn liên hệ Giáo vụ.
+- **Phân quyền dữ liệu:** chatbot chỉ truy xuất tài liệu tri thức và dữ liệu nghiệp vụ thuộc phạm vi vai trò của người đang hỏi.
+
+### 16.2 Phân quyền tri thức theo vai trò
+
+| Vai trò | Tài liệu quy chế (`kb_documents`) | Dữ liệu nghiệp vụ được phép tra cứu |
 |---|---|---|
-| 0 | Chốt nghiệp vụ, wireframe, thiết kế CSDL | 2 tuần |
-| 1 (MVP) | Tài khoản, đợt thực tập, đăng ký, duyệt, phân công | 4 tuần |
-| 2 | Tin tuyển dụng, ứng tuyển, đề nghị | 3 tuần |
-| 3 | Đề cương, nhật ký, báo cáo, đánh giá, điểm | 4 tuần |
-| 4 | Thông báo, thống kê, kiểm thử, triển khai | 3 tuần |
-| 5 | Blockchain: smart contract, cấp và xác minh chứng nhận | 3 tuần |
+| Khách | Tài liệu công khai (giới thiệu đợt, hướng dẫn chung, cách xác minh QR) | Tin tuyển dụng công khai, trạng thái đợt mở |
+| Sinh viên | Tài liệu công khai + hướng dẫn SV | Điều kiện tín chỉ, trạng thái đăng ký, hạn nhật ký/báo cáo, điểm đã công bố của **chính SV đó** |
+| Giảng viên | Tài liệu công khai + hướng dẫn GV | Danh sách SV hướng dẫn/phản biện, SV chậm tiến độ, hạn chấm của **chính GV đó** |
+| Nhà tuyển dụng | Tài liệu công khai + hướng dẫn NTD | Tin tuyển dụng, ứng viên, thực tập sinh thuộc **DN của mình** |
+| Giáo vụ (Admin) | Toàn bộ kho tri thức + **quyền quản trị** (thêm/sửa/ẩn tài liệu) | Số liệu thống kê tổng hợp của đợt, danh sách hồ sơ chờ duyệt |
 
-**Công nghệ đề xuất:** React hoặc Next.js (frontend), NestJS / Spring Boot / .NET (backend), PostgreSQL hoặc MySQL, lưu file kiểu S3, đăng nhập JWT hoặc SSO của trường, Solidity + Polygon cho blockchain.
+### 16.3 Kiến trúc và mô hình dữ liệu RAG
+
+```mermaid
+flowchart LR
+    U["Người dùng (Web)"] --> API["Backend API / Chat Endpoint"]
+    API --> AUTH["Kiểm tra vai trò & phạm vi"]
+    AUTH --> RET["Truy xuất Vector (pgvector, top_k=5)"]
+    DB[("kb_documents / kb_chunks")] --> RET
+    AUTH --> BIZ["Truy vấn dữ liệu nghiệp vụ theo user_id"]
+    RET --> LLM["LLM Tổng hợp + Trích dẫn"]
+    BIZ --> LLM
+    LLM --> API
+    API --> LOG[("chat_sessions / chat_messages")]
+```
+
+| Bảng | Các cột chính | Mục đích |
+|---|---|---|
+| `kb_documents` | `id`, `title`, `category`, `visibility_roles`, `file_url`, `is_active`, `updated_by`, `updated_at` | Quản lý tài liệu quy chế, biểu mẫu, FAQ |
+| `kb_chunks` | `id`, `document_id (FK)`, `chunk_index`, `content`, `embedding (vector)`, `metadata_json` | Lưu đoạn văn bản và vector phục vụ tìm kiếm ngữ nghĩa |
+| `chat_sessions` | `id`, `user_id (nullable)`, `role`, `created_at` | Phiên hội thoại (hỗ trợ cả Khách và người dùng đăng nhập) |
+| `chat_messages` | `id`, `session_id (FK)`, `sender`, `content`, `citations_json`, `created_at` | Lưu lịch sử hỏi đáp và nguồn trích dẫn |
+
+### 16.4 Tiêu chí chấp nhận
+
+| Cho | Khi | Thì |
+|---|---|---|
+| SV hỏi điều kiện TTTN | Gửi câu hỏi trên Chatbot | Trả lời đúng `110` tín chỉ + đạt TTCS kèm trích dẫn tài liệu quy chế |
+| SV hỏi điểm của SV khác | Gửi câu hỏi trên Chatbot | Từ chối truy xuất vì vi phạm phạm vi dữ liệu cá nhân |
+| Câu hỏi ngoài quy chế thực tập | Không có chunk đạt ngưỡng | Trả lời không có thông tin trong tài liệu và gợi ý liên hệ Giáo vụ |
+| Giáo vụ ẩn tài liệu quy chế cũ | SV hỏi lại nội dung đó | Chatbot không còn trích dẫn tài liệu đã ẩn |
 
 ---
 
-## 17. Rủi ro và câu hỏi cần xác nhận
+## 17. Lộ trình triển khai (16 tuần song song)
 
-### 17.1 Rủi ro
+Dự án được triển khai theo mô hình song song trong **16 tuần** cho nhóm 5 thành viên:
 
-| Rủi ro | Giảm thiểu |
+| Giai đoạn | Thời gian | Nội dung thực hiện song song | Đầu ra chính |
+|---|---|---|---|
+| **GĐ1: Khởi động & Nền tảng** | Tuần 1 – 2 | Chốt BA v1.3, thiết kế ERD/API contract, dựng repo, Docker (SQL Server/Postgres + pgvector, Redis), CI/CD, Auth JWT | Tài liệu BA v1.3, DB schema, khung Backend & Frontend |
+| **GĐ2: MVP Nghiệp vụ lõi** | Tuần 3 – 7 | **Luồng A:** Đợt thực tập, Import SV/GV, Đăng ký thực tập, Duyệt & Phân công.<br>**Luồng B:** DN, Tin tuyển dụng, Ứng tuyển, Phỏng vấn, Đề nghị (`Offers`). | Chạy trọn luồng đăng ký từ 3 nguồn và phân công GVHD/GVPB |
+| **GĐ3: Theo dõi, Điểm, Blockchain & RAG** | Tuần 8 – 12 | **Luồng C:** Đề cương, Nhật ký tuần, Báo cáo, Rubric chấm điểm.<br>**Luồng D:** Smart contract `InternshipRegistry`, Worker hàng đợi, trang `/verify`.<br>**Luồng E:** RAG Chatbot (`kb_*`, `pgvector`, phân quyền). | Hoàn chỉnh toàn bộ nghiệp vụ, cấp/xác minh chứng nhận và Chatbot |
+| **GĐ4: Tích hợp, Kiểm thử & Nghiệm thu** | Tuần 13 – 16 | Tích hợp chéo E2E, kiểm thử tải ngày mở đăng ký (500 CCU), kiểm thử bảo mật & phân quyền, sửa lỗi, hoàn thiện báo cáo đồ án | Bản release ổn định, test report, slide & demo bảo vệ |
+
+---
+
+## 18. Quy chuẩn nghiệp vụ và cấu hình chốt cho đồ án
+
+Tất cả các điểm nghiệp vụ trước đây cần xác nhận đã được chuẩn hóa và cố định theo quy mô đồ án và cấu hình thực tế của hệ thống:
+
+### 18.1 Điều kiện, thời lượng và công thức điểm chuẩn
+
+| Hạng mục | Thực tập công sở (TTCS) | Thực tập tốt nghiệp (TTTN) | Ghi chú cấu hình |
+|---|---|---|---|
+| Số tín chỉ tối thiểu | `70` tín chỉ | `110` tín chỉ | Cấu hình qua `MinCredits` |
+| Điều kiện tiên quyết | Không yêu cầu | Bắt buộc đã đạt TTCS | Cấu hình qua `RequirePassedTtcs` |
+| Thời lượng thực tập | `6 – 8` tuần | `10 – 15` tuần | `MinDurationWeeks` – `MaxDurationWeeks` |
+| Đề cương thực tập | Không bắt buộc | Bắt buộc nộp và được GVHD duyệt | `RequireProposal` |
+| Tỷ lệ nhật ký tối thiểu | `80%` số tuần (làm tròn lên, gồm cả nhật ký `Trễ`) | `80%` số tuần (làm tròn lên, gồm cả nhật ký `Trễ`) | `MinLogPercent` (`BR-23`) |
+| Công thức điểm tổng kết | `40%` DN + `20%` Quá trình GVHD + `40%` Báo cáo GVHD | `30%` DN + `30%` Báo cáo GVHD + `40%` Phản biện GVPB | Tổng trọng số = `100%` |
+| Thang điểm & điều kiện đạt | Thang `0 – 10`; thành phần giữ 2 chữ số thập phân, tổng kết làm tròn 1 chữ số (`half-up`) rồi so `>= 5.0` và không thành phần nào `= 0` | Thang `0 – 10`; thành phần giữ 2 chữ số thập phân, tổng kết làm tròn 1 chữ số (`half-up`) rồi so `>= 5.0` và không thành phần nào `= 0` | `PassScore = 5.0` (`BR-27`, `BR-14`) |
+| Phản biện / bảo vệ | Không có GVPB (`ReviewerWeight = 0%`) | Có Giảng viên phản biện chấm độc lập (`ReviewerWeight = 40%`), không tổ chức hội đồng | Phân công GVPB bởi Giáo vụ (`MaxReviewStudents = 15`) |
+
+### 18.2 Phạm vi vận hành, xác thực, Blockchain và RAG Chatbot
+
+| Nội dung | Quy chuẩn chốt cho hệ thống |
 |---|---|
-| DN ngại tạo tài khoản | Đăng ký đơn giản, link đánh giá cho mentor |
-| Quy chế thay đổi theo khóa | Cấu hình điều kiện và công thức điểm theo đợt |
-| Tải cao ngày cuối đăng ký | Kiểm thử tải, nhắc hạn sớm |
-| Giấy tiếp nhận giả | Gửi email xác minh cho mentor |
-| Lộ khóa phát hành | Dùng KMS/HSM, thu hồi quyền ví, rà soát các bản ghi do ví đó cấp |
-| Ghi sai dữ liệu lên chuỗi | Duyệt trước khi cấp, dùng thu hồi và cấp lại |
-| Phí gas biến động, mạng gián đoạn | Hàng đợi gửi lại, ngân sách phí, gom Merkle |
+| Quy trình SV tự liên hệ DN | Không bắt buộc giấy giới thiệu trước; SV khai báo thông tin đơn vị (MST 10/13 số hoặc mã đơn vị do Giáo vụ cấp) và tải lên **giấy tiếp nhận** (`PDF/JPG/PNG ≤ 5 MB`) để Giáo vụ phê duyệt. |
+| Phạm vi triển khai | Vận hành chuẩn cho quy mô **một Khoa**, với vai trò Giáo vụ/Khoa quản lý tập trung các đợt thực tập. |
+| Cơ chế đăng nhập & phân quyền | Đăng nhập nội bộ bằng **Email (hoặc MSSV tra ra email) + Mật khẩu**, JWT gồm access token `30 phút` + refresh token `7 ngày` cho 4 vai trò (`Student`, `Lecturer`, `CompanyMember`, `Admin`), phân quyền phụ DN qua `company_role`; không dùng SSO trường. |
+| Quản trị Blockchain & khóa phát hành | Chỉ ghi `recordId` ngẫu nhiên (32 bytes) và mã băm `SHA-256` lên smart contract `InternshipRegistry`; xử lý bất đồng bộ qua hàng đợi. Backend signer giữ khóa (`ENV` ngoài repo khi dev/đồ án, `KMS/HSM` khi thật); ví admin tách riêng quản lý `ISSUER_ROLE`. |
+| Mạng Blockchain & chi phí vận hành | Triển khai trên **Polygon Amoy Testnet** (`ChainId = 80002`, `GasLimit = 250,000`), không phát sinh phí thật; hỗ trợ chế độ mô phỏng cục bộ (`chain-ledger.json`) để demo. |
+| Thông số RAG Chatbot | Truy xuất `top_k = 5` chunk, lọc theo phân quyền vai trò, bắt buộc trả về trích dẫn nguồn (`citations_json`), thời gian phản hồi mục tiêu `< 5 giây`. |
 
-### 17.2 Câu hỏi cần Khoa xác nhận
-1. Điều kiện chính xác của TTCS và TTTN?
-2. Công thức điểm và thang điểm đang áp dụng?
-3. TTTN có phản biện hoặc hội đồng bảo vệ không?
-4. SV tự liên hệ nơi thực tập có cần giấy giới thiệu của Khoa trước không?
-5. Hệ thống dùng cho một khoa hay toàn trường?
-6. Có cần đăng nhập bằng tài khoản trường (SSO) không?
-7. Trường có công nhận chứng nhận xác thực bằng blockchain không, ai quản lý khóa phát hành?
-8. Ngân sách cho phí giao dịch, và chỉ demo trên testnet hay triển khai thật?
+---
+
+## 19. Phân công nhóm 5 thành viên
+
+### 19.1 Phân công theo module, model và màn hình
+
+| Thành viên | Vai trò chính | Model / Bảng sở hữu | Phạm vi phụ trách (Backend, Frontend, Tài liệu) | Đầu ra bàn giao & kiểm thử |
+|---|---|---|---|---|
+| **Thành viên 1 (Nhóm trưởng)** | Blockchain & RAG Chatbot (điều phối chung) | `BLOCKCHAIN_RECORDS`, `blockchain_issuers`, `kb_documents`, `kb_chunks`, `chat_sessions`, `chat_messages` | **Blockchain:** Smart contract `InternshipRegistry.sol` (Hardhat/Foundry, deploy Polygon Amoy); `BlockchainService` & Worker hàng đợi bất đồng bộ (`Queued` → `Sent` → `Confirmed`/`Failed`, `retry_count`); sinh PDF/JSON gắn mã QR; màn hình cấp/thu hồi chứng nhận, quản lý `ISSUER_ROLE` & trang `/verify`.<br>**RAG Chatbot:** `pgvector` (`top_k = 5`), phân quyền tri thức 5 vai trò, trích dẫn nguồn (`citations_json`), giao diện Chatbot & quản trị tri thức. | Contract verified trên testnet, test `issue`/`revoke`/`verify`, luồng cấp & xác minh QR đầu-cuối; Chatbot RAG đúng phân quyền & có trích dẫn; review tiến độ nhóm |
+| **Thành viên 2** | Nền tảng, Auth, Đợt thực tập & Quản trị lõi | `USERS`, `STUDENTS`, `LECTURERS`, `PERIODS`, `attachments`, `consents`, `audit_logs` | Dựng khung repo, Docker, CI/CD, DB migrations; Auth (JWT access `30 phút` + refresh `7 ngày`, đăng nhập Email/MSSV); `FileService` (`attachments` dùng chung); `consents` chia sẻ CV; `PeriodService` (đợt, `PeriodConfig`, kiểm tra điều kiện); Import SV/GV; phân công GVHD/GVPB; `AuditLog` | DB schema chuẩn §10, module Auth, Upload dùng chung & Admin Đợt/Tài khoản/Phân công, kiểm thử phân quyền API |
+| **Thành viên 3** | Module Doanh nghiệp & Sàn Tuyển dụng | `COMPANIES`, `COMPANY_MEMBERS`, `JOB_POSTS`, `APPLICATIONS`, `OFFERS`, `interviews` | `CompanyService` (đăng ký, xác thực DN, `company_role` HR/Mentor); `JobPostService` (đăng/duyệt/đóng/hoàn chỉ tiêu `BR-22`); `ApplicationService`, `Offers` (`72h` tự tạo đăng ký `Chờ duyệt`) & `interviews`; màn hình công khai tin tuyển dụng & workspace NTD | Toàn bộ luồng NTD – Ứng tuyển – Đề nghị – Tự tạo đăng ký `Chờ duyệt`, unit & integration test |
+| **Thành viên 4** | Module Thực tập & Theo dõi quá trình | `INTERNSHIPS`, `WEEKLY_LOGS`, `REPORTS`, `change_requests`, `appointments` | `InternshipService` (đăng ký tự liên hệ, Khoa phân công, yêu cầu đổi/hủy nơi thực tập `BR-13`); `TrackingService` (đề cương TTTN, nhật ký tuần `BR-23`/`BR-24`, báo cáo cuối, lịch hẹn GVHD); màn hình SV (đăng ký, đề cương, nhật ký, báo cáo, đổi/hủy) & màn hình GV (duyệt đề cương, nhận xét nhật ký) | Toàn bộ luồng từ `Pending` → `Approved` → `Active` → `Grading`, kiểm thử ràng buộc nhật ký, báo cáo & đổi nơi |
+| **Thành viên 5** | Đánh giá điểm, Thông báo, Thống kê & QA | `EVALUATIONS`, `notifications` | `EvaluationService` & `ScoringCalculator` (rubric quá trình/báo cáo/DN, `BR-27`/`BR-28`, công bố & khóa/mở khóa điểm); `Notifier` dùng chung & Trung tâm thông báo (Web/Email theo ma trận §11); Dashboard thống kê & xuất báo cáo Excel/PDF; lập test plan E2E & kiểm thử tải (500 CCU) | Toàn bộ luồng chấm & công bố điểm, unit test `ScoringCalculator`, hệ thống thông báo, báo cáo kiểm thử E2E & tải |
+
+### 19.2 Ma trận khớp nối dữ liệu & API giữa 5 thành viên
+
+| Luồng giao tiếp (Bên tạo → Bên nhận) | Điểm khớp nối chuẩn (Model / API / Event) | Ràng buộc đồng bộ |
+|---|---|---|
+| **TV2 → TV3, TV4, TV5, TV1** | `USERS` (JWT + `role`), `PERIODS` (`PeriodConfig`), `STUDENTS`, `LECTURERS`, `FileService` (`attachments`) | Mọi module dùng chung `CurrentUser`, `PeriodConfig` và API upload/download file của TV2 |
+| **TV3 → TV4** | SV xác nhận `OFFERS` → tạo bản ghi `INTERNSHIPS` (`Pending`, gắn `application_id`, `company_id`, `mentor_id`, `position`, `start_date`, `end_date`) | Chạy trong cùng transaction; nếu `INTERNSHIPS` từ Offer bị `Rejected`/`Cancelled`, TV4 gọi hàm hoàn `filled_count` trên `JOB_POSTS` của TV3 (`BR-22`) |
+| **TV4 → TV5** | `INTERNSHIPS` chuyển `Grading` (đủ `>= 80%` nhật ký `BR-23`, có `REPORTS` cuối hoặc ghi nhận không nộp) | TV5 đọc `INTERNSHIPS` + `PERIODS.config_json` để chấm `EVALUATIONS`, tính `final_score` (`BR-27`) và cập nhật `Passed`/`Failed` |
+| **TV5 → TV1** | `INTERNSHIPS` đạt `status = Passed`, `is_score_published = true`, `is_score_locked = true` (`BR-17`) | TV1 chỉ cho phép cấp `BLOCKCHAIN_RECORDS` khi thỏa `BR-17`; nếu mở khóa điểm (`BR-15`) và sửa kết quả đã cấp, phải thu hồi bản ghi cũ (`BR-19`) |
+| **TV1 ↔ TV2, TV3, TV4, TV5** | RAG Chatbot đọc `kb_chunks` + truy vấn read-only dữ liệu của `PERIODS`, `JOB_POSTS`, `INTERNSHIPS`, `WEEKLY_LOGS`, `EVALUATIONS` | Lọc bắt buộc theo `role` và `user_id` của người hỏi (§16.2) |
+| **TV1, TV2, TV3, TV4 → TV5** | Gọi `Notifier` của TV5 để tạo `notifications` và gửi Email theo ma trận §11 | Dùng chung danh sách mã sự kiện chuẩn (`PeriodOpened`, `OfferSent`, `EvaluationPublished`, `CertificateIssued`...) |

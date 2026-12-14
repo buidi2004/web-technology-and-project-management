@@ -1,17 +1,18 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, LogIn, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FacultyFooter } from '@/components/blocks/faculty';
 import { DthuLogo } from '@/components/DthuLogo';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/data/store';
 import { Button } from '@/components/ui/button';
 import { initials } from '@/lib/format';
+import { ChatbotWidget } from '@/features/chatbot/ChatbotWidget';
 
 function Brand({ light = false }: { light?: boolean }) {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2.5 no-underline">
-      <DthuLogo className="size-9" />
+      <DthuLogo className="size-10" />
       <span className="leading-tight whitespace-nowrap">
         <strong className={cn('block text-emph font-bold', light ? 'text-white' : 'text-foreground')}>
           Thực tập số
@@ -36,13 +37,35 @@ const links = [
 export function PublicLayout() {
   const { session } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  const isHome = location.pathname === '/';
+  const isHeroTransparent = isHome && !scrolled && !open;
+
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 40);
+    }
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [location.pathname]);
 
   return (
     <div className="flex min-h-full flex-col bg-background">
-      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
+      <header
+        className={cn(
+          'z-30 transition-colors duration-200',
+          isHome ? 'fixed inset-x-0 top-0' : 'sticky top-0',
+          isHeroTransparent
+            ? 'border-0 bg-transparent text-white'
+            : 'border-b bg-card/95 text-foreground shadow-xs backdrop-blur',
+        )}
+      >
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4">
-          <Brand />
+          <Brand light={isHeroTransparent} />
           <nav aria-label="Điều hướng chính" className="ml-3 hidden items-center gap-1 lg:flex">
             {links.map((link) => (
               <NavLink
@@ -52,9 +75,13 @@ export function PublicLayout() {
                 className={({ isActive }) =>
                   cn(
                     'shrink-0 rounded-md px-2.5 py-1.5 text-body font-medium whitespace-nowrap no-underline transition-colors',
-                    isActive
-                      ? 'bg-accent text-primary'
-                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                    isHeroTransparent
+                      ? isActive
+                        ? 'bg-white/20 text-white'
+                        : 'text-white/85 hover:bg-white/15 hover:text-white'
+                      : isActive
+                        ? 'bg-accent text-primary'
+                        : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
                   )
                 }
               >
@@ -72,13 +99,22 @@ export function PublicLayout() {
               </Button>
             ) : (
               <>
-                <Button variant="ghost" size="sm" asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={isHeroTransparent ? 'text-white hover:bg-white/15 hover:text-white' : undefined}
+                  asChild
+                >
                   <Link to="/dang-nhap">
                     <LogIn />
                     Đăng nhập
                   </Link>
                 </Button>
-                <Button size="sm" asChild>
+                <Button
+                  size="sm"
+                  className={isHeroTransparent ? 'bg-dthu-gold text-dthu-navy-dark hover:bg-dthu-gold/90 font-semibold' : undefined}
+                  asChild
+                >
                   <Link to="/dang-ky-doanh-nghiep">Đăng ký doanh nghiệp</Link>
                 </Button>
               </>
@@ -87,7 +123,7 @@ export function PublicLayout() {
           <Button
             variant="ghost"
             size="icon-sm"
-            className="ml-auto lg:hidden"
+            className={cn('ml-auto lg:hidden', isHeroTransparent && 'text-white hover:bg-white/15 hover:text-white')}
             aria-label={open ? 'Đóng menu' : 'Mở menu'}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
@@ -166,6 +202,7 @@ export function PublicLayout() {
           if (href.startsWith('/')) navigate(href);
         }}
       />
+      <ChatbotWidget />
     </div>
   );
 }

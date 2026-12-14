@@ -15,6 +15,7 @@ export type ApplicationStatus =
   | 'expired';
 export type InternshipStatus =
   | 'draft'
+  | 'waiting_assignment'
   | 'pending'
   | 'revision'
   | 'approved'
@@ -41,6 +42,7 @@ export interface Student {
   gpa: number;
   skills: string[];
   cvName?: string;
+  cvShareConsent?: boolean;
   address?: string;
   passedTtcs: boolean;
   summary?: string;
@@ -89,6 +91,16 @@ export interface Period {
   minCredits: number;
   requireTtcs: boolean;
   minWeeks: number;
+  maxWeeks?: number;
+  minLogPercent?: number;
+  maxStudentsPerLecturer?: number;
+  maxReviewStudents?: number;
+  weights?: {
+    company: number;
+    process: number;
+    report: number;
+    reviewer: number;
+  };
   status: PeriodStatus;
   note?: string;
 }
@@ -124,6 +136,9 @@ export interface Application {
   status: ApplicationStatus;
   appliedAt: string;
   updatedAt: string;
+  offerExpiresAt?: string;
+  interviewAt?: string;
+  interviewLocation?: string;
   note?: string;
 }
 
@@ -133,6 +148,10 @@ export interface Internship {
   studentId: string;
   periodId: string;
   companyId?: string;
+  companyName?: string;
+  companyTaxCode?: string;
+  workAddress?: string;
+  acceptanceLetterUrl?: string;
   jobPostId?: string;
   lecturerId?: string;
   reviewerId?: string;
@@ -146,6 +165,7 @@ export interface Internship {
   status: InternshipStatus;
   finalScore?: number;
   published?: boolean;
+  exceptionReason?: string;
   acceptanceFileName?: string;
   note?: string;
   rejectReason?: string;
@@ -206,6 +226,16 @@ export interface Evaluation {
   submittedAt: string;
 }
 
+export interface Issuer {
+  id: string;
+  walletAddress: string;
+  label: string;
+  isActive: boolean;
+  grantedAt: string;
+  revokedAt?: string;
+  revokeReason?: string;
+}
+
 export interface Certificate {
   id: string;
   recordId: string;
@@ -262,6 +292,42 @@ export interface GalleryPhoto {
   sortOrder: number;
 }
 
+export type KbVisibilityRole = 'public' | Role;
+
+export interface KbDocument {
+  id: string;
+  title: string;
+  category: 'Quy chế' | 'Hướng dẫn' | 'Biểu mẫu' | 'FAQ';
+  visibilityRoles: KbVisibilityRole[];
+  fileName: string;
+  summary: string;
+  content: string;
+  isActive: boolean;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface Appointment {
+  id: string;
+  internshipId: string;
+  lecturerId: string;
+  studentId: string;
+  scheduledAt: string;
+  locationOrLink: string;
+  agenda: string;
+  minutes?: string;
+  status: 'scheduled' | 'completed' | 'cancelled';
+}
+
+export interface EvaluationHashRecord {
+  id: string;
+  internshipId: string;
+  kind: 'report' | 'company_eval' | 'lecturer_eval' | 'reviewer_eval';
+  sha256: string;
+  txHash: string;
+  recordedAt: string;
+}
+
 export interface AppState {
   students: Student[];
   lecturers: Lecturer[];
@@ -274,6 +340,10 @@ export interface AppState {
   reports: Report[];
   evaluations: Evaluation[];
   certificates: Certificate[];
+  issuers: Issuer[];
+  kbDocuments: KbDocument[];
+  appointments: Appointment[];
+  evaluationHashes: EvaluationHashRecord[];
   notifications: Notification[];
   users: AppUser[];
   news: PortalNews[];

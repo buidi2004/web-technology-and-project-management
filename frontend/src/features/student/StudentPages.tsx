@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -122,11 +122,17 @@ export function MyApplicationsPage() {
           {offers.map((app) => {
             const job = state.jobs.find((j) => j.id === app.jobPostId);
             const company = job ? state.companies.find((c) => c.id === job.companyId) : undefined;
+            const hoursLeft = app.offerExpiresAt
+              ? Math.max(0, Math.ceil((new Date(app.offerExpiresAt).getTime() - Date.now()) / (60 * 60 * 1000)))
+              : 72;
             return (
               <div key={app.id} className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <div className="text-body font-semibold">{job?.title}</div>
-                  <div className="text-small text-muted-foreground">{company?.name} · {app.note ?? 'Hạn phản hồi 3 ngày'}</div>
+                  <div className="flex items-center gap-2 text-body font-semibold">
+                    <span>{job?.title}</span>
+                    <Badge variant={hoursLeft <= 24 ? 'destructive' : 'warning'}>Còn {hoursLeft} giờ</Badge>
+                  </div>
+                  <div className="text-small text-muted-foreground">{company?.name} · {app.note ?? 'Hạn phản hồi 72 giờ'}</div>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => respondOffer(app.id, false)}>Từ chối</Button>
                 <Button size="sm" onClick={() => setOffer(app)}>Chấp nhận</Button>
@@ -202,7 +208,7 @@ export function MyApplicationsPage() {
 
 const emptyRegister = {
   periodId: '',
-  mode: 'self' as 'self' | 'company',
+  mode: 'self' as 'self' | 'company' | 'faculty',
   companyId: '',
   newCompanyName: '',
   newCompanyTax: '',
@@ -226,39 +232,73 @@ export function InternshipRegisterPage() {
   const myInternships = state.internships.filter((i) => i.studentId === student?.id);
   const [values, setValues] = useState(() => ({ ...emptyRegister, periodId: searchParams.get('dot') ?? '' }));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [draftId, setDraftId] = useState<string | undefined>(undefined);
 
   const period = state.periods.find((p) => p.id === values.periodId);
   const eligible = period && student ? student.credits >= period.minCredits && (!period.requireTtcs || student.passedTtcs) : false;
   const verifiedCompanies = state.companies.filter((c) => c.status === 'verified');
+  const editable = myInternships.find((i) => i.periodId === values.periodId && (i.status === 'draft' || i.status === 'revision'));
+
+  // Nạp lại bản nháp/hồ sơ cần bổ sung khi chọn đợt để sinh viên sửa tiếp.
+  useEffect(() => {
+    if (!editable) {
+      setDraftId(undefined);
+      return;
+    }
+    setDraftId(editable.id);
+    setValues((v) => ({
+      ...v,
+      mode: editable.source === 'assigned' ? 'faculty' : editable.companyId ? 'company' : 'self',
+      companyId: editable.companyId ?? '',
+      newCompanyName: editable.companyName ?? '',
+      newCompanyTax: editable.companyTaxCode ?? '',
+      newCompanyAddress: editable.workAddress ?? '',
+      position: editable.position || v.position,
+      mentorName: editable.mentorName || v.mentorName,
+      mentorEmail: editable.mentorEmail || v.mentorEmail,
+      mentorPhone: editable.mentorPhone || v.mentorPhone,
+    }));
+  }, [editable?.id]);
 
   function set<K extends keyof typeof emptyRegister>(key: K, value: (typeof emptyRegister)[K]) {
     setValues((v) => ({ ...v, [key]: value }));
     setErrors((e) => ({ ...e, [key]: '' }));
   }
 
-  function submit() {
+  function validate(submit: boolean) {
     const next: Record<string, string> = {};
     if (!values.periodId) next.periodId = 'Chọn đợt thực tập';
-    if (!values.position.trim()) next.position = 'Nhập vị trí thực tập';
-    if (!values.mentorName.trim()) next.mentorName = 'Nhập tên mentor tại doanh nghiệp';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.mentorEmail)) next.mentorEmail = 'Email mentor không hợp lệ';
-    if (!values.mentorPhone.trim()) next.mentorPhone = 'Nhập số điện thoại mentor';
+    if (values.mode === 'faculty') {
+      setErrors(next);
+      return Object.keys(next).length === 0;
+    }
     if (values.mode === 'company' && !values.companyId) next.companyId = 'Chọn doanh nghiệp';
     if (values.mode === 'self') {
-      if (!values.newCompanyName.trim()) next.newCompanyName = 'Nhập tên doanh nghiệp';
-      if (!/^\d{10}(\d{3})?$/.test(values.newCompanyTax.trim())) next.newCompanyTax = 'MST gồm 10 hoặc 13 chữ số';
-      if (!values.newCompanyAddress.trim()) next.newCompanyAddress = 'Nhập địa chỉ doanh nghiệp';
+      if (submit || values.newCompanyName.trim()) {
+        if (!values.newCompanyName.trim()) next.newCompanyName = 'Nhập tên doanh nghiệp';
+      }
+      if (submit || values.newCompanyTax.trim()) {
+        if (!/^\d{10}(\d{3})?$/.test(values.newCompanyTax.trim())) next.newCompanyTax = 'MST gồm 10 hoặc 13 chữ số';
+      }
+      if (submit && !values.newCompanyAddress.trim()) next.newCompanyAddress = 'Nhập địa chỉ doanh nghiệp';
+    }
+    if (submit) {
+      if (!values.position.trim()) next.position = 'Nhập vị trí thực tập';
+      if (!values.mentorName.trim()) next.mentorName = 'Nhập tên mentor tại doanh nghiệp';
+      if (!values.mentorPhone.trim()) next.mentorPhone = 'Nhập số điện thoại mentor';
+    }
+    if ((submit || values.mentorEmail.trim()) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.mentorEmail)) {
+      next.mentorEmail = 'Email mentor không hợp lệ';
     }
     setErrors(next);
-    if (Object.keys(next).length > 0 || !period || !student) return;
-    if (!eligible) {
-      setErrors({ periodId: 'Bạn chưa đủ điều kiện của đợt này.' });
-      return;
-    }
+    return Object.keys(next).length === 0;
+  }
 
-    const input: RegisterInternshipInput = {
-      periodId: period.id,
-      companyId: values.mode === 'company' ? values.companyId : undefined,
+  function buildInput(submit: boolean): RegisterInternshipInput {
+    return {
+      internshipId: draftId,
+      periodId: values.periodId,
+      companyId: values.mode === 'company' ? values.companyId || undefined : undefined,
       newCompany:
         values.mode === 'self'
           ? {
@@ -273,14 +313,29 @@ export function InternshipRegisterPage() {
       mentorName: values.mentorName.trim(),
       mentorEmail: values.mentorEmail.trim(),
       mentorPhone: values.mentorPhone.trim(),
-      startDate: period.startDate,
-      endDate: period.endDate,
-      source: 'self',
+      startDate: period?.startDate ?? '',
+      endDate: period?.endDate ?? '',
+      source: values.mode === 'faculty' ? 'faculty' : 'self',
+      submit,
       acceptanceFile: values.acceptanceFile,
       acceptanceFileName: values.acceptanceFileName || undefined,
       note: values.note.trim() || undefined,
     };
-    void registerInternship(input).then(() => setValues(emptyRegister));
+  }
+
+  async function save(submit: boolean) {
+    if (!validate(submit) || !period || !student) return;
+    if (submit && !eligible) {
+      setErrors({ periodId: 'Bạn chưa đủ điều kiện của đợt này.' });
+      return;
+    }
+    try {
+      const id = await registerInternship(buildInput(submit));
+      if (id) setDraftId(id);
+      if (submit) setValues({ ...emptyRegister, periodId: period.id });
+    } catch {
+      // Thông báo lỗi đã được store hiển thị.
+    }
   }
 
   return (
@@ -314,10 +369,11 @@ export function InternshipRegisterPage() {
             )}
 
             <Field label="Hình thức tiếp nhận" htmlFor="reg-mode" required>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 {([
                   ['company', 'Doanh nghiệp đã có trên hệ thống'],
                   ['self', 'Doanh nghiệp tự liên hệ'],
+                  ['faculty', 'Đề nghị Khoa phân công'],
                 ] as const).map(([value, label]) => (
                   <label key={value} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 text-body ${values.mode === value ? 'border-primary bg-accent' : 'bg-card'}`}>
                     <input
@@ -342,7 +398,7 @@ export function InternshipRegisterPage() {
                   ))}
                 </NativeSelect>
               </Field>
-            ) : (
+            ) : values.mode === 'self' ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Tên doanh nghiệp" htmlFor="reg-new-name" required error={errors.newCompanyName} className="sm:col-span-2">
                   <Input id="reg-new-name" value={values.newCompanyName} onChange={(e) => set('newCompanyName', e.target.value)} placeholder="Công ty TNHH..." />
@@ -360,10 +416,15 @@ export function InternshipRegisterPage() {
                   <Input id="reg-new-email" type="email" value={values.newCompanyEmail} onChange={(e) => set('newCompanyEmail', e.target.value)} />
                 </Field>
               </div>
+            ) : (
+              <div className="rounded-lg border border-info/30 bg-info/5 px-3 py-2.5 text-small text-muted-foreground">
+                Khoa sẽ phân công doanh nghiệp và giảng viên hướng dẫn sau khi Giáo vụ duyệt đề nghị. Bạn chỉ cần chọn đợt và gửi.
+              </div>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Vị trí thực tập" htmlFor="reg-position" required error={errors.position} className="sm:col-span-2">
+            {values.mode !== 'faculty' && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Vị trí thực tập" htmlFor="reg-position" required error={errors.position} className="sm:col-span-2">
                 <Input id="reg-position" value={values.position} onChange={(e) => set('position', e.target.value)} placeholder="Ví dụ: Thực tập sinh Phát triển Web" />
               </Field>
               <Field label="Mentor tại doanh nghiệp" htmlFor="reg-mentor" required error={errors.mentorName}>
@@ -404,10 +465,16 @@ export function InternshipRegisterPage() {
                 />
               </Field>
             </div>
+            )}
 
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setValues(emptyRegister)}>Xóa form</Button>
-              <Button onClick={submit}><Send /> Gửi đăng ký</Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" onClick={() => { setValues(emptyRegister); setDraftId(undefined); }}>Xóa form</Button>
+              <Button variant="outline" onClick={() => void save(false)}>
+                <FileText /> Lưu nháp
+              </Button>
+              <Button onClick={() => void save(true)}>
+                <Send /> {draftId ? 'Gửi lại đăng ký' : 'Gửi đăng ký'}
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -436,15 +503,39 @@ export function InternshipRegisterPage() {
               {myInternships.map((i) => {
                 const p = state.periods.find((x) => x.id === i.periodId);
                 const c = state.companies.find((x) => x.id === i.companyId);
+                const lecturer = state.lecturers.find((x) => x.id === i.lecturerId);
+                const reviewer = state.lecturers.find((x) => x.id === i.reviewerId);
+                const editableRow = i.status === 'draft' || i.status === 'revision';
                 return (
                   <div key={i.id} className="grid gap-1 rounded-lg border px-3 py-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-small font-semibold">{p?.code}</span>
                       <InternshipStatusBadge status={i.status} />
                     </div>
-                    <span className="text-body font-medium">{i.position}</span>
-                    <span className="text-small text-muted-foreground">{c?.shortName ?? i.mentorName} · {formatDate(i.startDate)} – {formatDate(i.endDate)}</span>
+                    <span className="text-body font-medium">{i.position || (i.source === 'assigned' ? 'Đề nghị Khoa phân công' : 'Chưa đặt tên vị trí')}</span>
+                    <span className="text-small text-muted-foreground">{c?.shortName ?? i.companyName ?? i.mentorName ?? 'Chưa có doanh nghiệp'} · {formatDate(i.startDate)} – {formatDate(i.endDate)}</span>
+                    {(lecturer || reviewer) && (
+                      <span className="text-small text-muted-foreground">
+                        {lecturer ? `GVHD: ${lecturer.name}` : 'Chưa có GVHD'}
+                        {reviewer ? ` · GVPB: ${reviewer.name}` : ''}
+                      </span>
+                    )}
+                    {i.status === 'draft' && <span className="text-small text-warning">Bản nháp — chưa gửi Giáo vụ.</span>}
+                    {i.status === 'revision' && <span className="text-small text-warning">Cần bổ sung theo yêu cầu của Giáo vụ.</span>}
                     {i.note && <span className="text-small text-warning">{i.note}</span>}
+                    {editableRow && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        className="mt-1 w-fit"
+                        onClick={() => {
+                          setValues((v) => ({ ...v, periodId: i.periodId }));
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        <FileText /> Sửa tiếp
+                      </Button>
+                    )}
                   </div>
                 );
               })}

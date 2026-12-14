@@ -35,6 +35,7 @@ const appVariant: Record<ApplicationStatus, Variant> = {
 
 const internVariant: Record<InternshipStatus, Variant> = {
   draft: 'secondary',
+  waiting_assignment: 'violet',
   pending: 'warning',
   revision: 'warning',
   approved: 'info',

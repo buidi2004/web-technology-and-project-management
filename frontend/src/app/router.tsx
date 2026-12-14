@@ -25,6 +25,7 @@ import {
   LogReviewsPage,
   OutlineReviewsPage,
 } from '@/features/lecturer/LecturerPages';
+import { LecturerAppointmentsPage } from '@/features/lecturer/LecturerAppointmentsPage';
 import {
   EmployerCandidatesPage,
   EmployerEvaluationsPage,
@@ -33,6 +34,7 @@ import {
   EmployerPostsPage,
   EmployerProfilePage,
 } from '@/features/employer/EmployerPages';
+import { EmployerInterviewsPage, EmployerStatsPage } from '@/features/employer/EmployerExtraPages';
 import {
   AdminAccountsPage,
   AdminAssignmentPage,
@@ -47,6 +49,7 @@ import { AdminAuditPage } from '@/features/admin/AuditLogPage';
 import { AdminRequestsPage } from '@/features/admin/AdminRequestsPage';
 import { AdminFormsPage } from '@/features/admin/AdminFormsPage';
 import { AdminPortalPage } from '@/features/admin/AdminPortalPage';
+import { AdminKnowledgePage } from '@/features/admin/AdminKnowledgePage';
 import {
   ChangePasswordRoute,
   ForbiddenPage,
@@ -182,6 +185,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'lich-hen',
+            element: (
+              <RoleRoute roles={['lecturer']}>
+                <LecturerAppointmentsPage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: 'cham-diem',
             element: (
               <RoleRoute roles={['lecturer']}>
@@ -219,6 +230,22 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute roles={['employer']}>
                 <EmployerCandidatesPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: 'lich-phong-van',
+            element: (
+              <RoleRoute roles={['employer']}>
+                <EmployerInterviewsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: 'thong-ke-dn',
+            element: (
+              <RoleRoute roles={['employer']}>
+                <EmployerStatsPage />
               </RoleRoute>
             ),
           },
@@ -300,6 +327,14 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute roles={['admin']}>
                 <AdminStatsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: 'tri-thuc-chatbot',
+            element: (
+              <RoleRoute roles={['admin']}>
+                <AdminKnowledgePage />
               </RoleRoute>
             ),
           },
