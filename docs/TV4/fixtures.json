@@ -1,0 +1,96 @@
+{
+  "applyRequest": {
+    "postId": "40000000-0000-4000-8000-000000000101",
+    "cvId": "40000000-0000-4000-8000-000000000011",
+    "note": "Em muốn thực tập Frontend."
+  },
+  "studentApplicationPage": {
+    "items": [
+      {
+        "applicationId": "40000000-0000-4000-8000-000000000501",
+        "studentUserId": "40000000-0000-4000-8000-000000000001",
+        "postId": "40000000-0000-4000-8000-000000000101",
+        "cvId": "40000000-0000-4000-8000-000000000011",
+        "status": "CONFIRMED",
+        "note": "Em muốn thực tập Frontend.",
+        "appliedAt": "2026-12-15T02:00:00Z",
+        "updatedAt": "2026-12-15T05:00:00Z",
+        "version": 4,
+        "termCode": "2026-HK1",
+        "postTitle": "Phát triển Frontend",
+        "employerName": "Sen Studio",
+        "studentFullName": null,
+        "originalFilename": "Minh-An-Web.pdf"
+      }
+    ],
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 1
+  },
+  "studentApplicationDetail": {
+    "applicationId": "40000000-0000-4000-8000-000000000501",
+    "studentUserId": "40000000-0000-4000-8000-000000000001",
+    "postId": "40000000-0000-4000-8000-000000000101",
+    "cvId": "40000000-0000-4000-8000-000000000011",
+    "status": "CONFIRMED",
+    "note": "Em muốn thực tập Frontend.",
+    "appliedAt": "2026-12-15T02:00:00Z",
+    "updatedAt": "2026-12-15T05:00:00Z",
+    "version": 4,
+    "termCode": "2026-HK1",
+    "postTitle": "Phát triển Frontend",
+    "employerName": "Sen Studio",
+    "studentFullName": null,
+    "originalFilename": "Minh-An-Web.pdf",
+    "history": [
+      {
+        "fromStatus": null,
+        "toStatus": "SUBMITTED",
+        "actorUserId": "40000000-0000-4000-8000-000000000001",
+        "reason": null,
+        "changedAt": "2026-12-15T02:00:00Z"
+      },
+      {
+        "fromStatus": "SUBMITTED",
+        "toStatus": "VIEWED",
+        "actorUserId": "40000000-0000-4000-8000-000000000003",
+        "reason": null,
+        "changedAt": "2026-12-15T03:00:00Z"
+      },
+      {
+        "fromStatus": "VIEWED",
+        "toStatus": "ACCEPTED",
+        "actorUserId": "40000000-0000-4000-8000-000000000003",
+        "reason": null,
+        "changedAt": "2026-12-15T04:00:00Z"
+      },
+      {
+        "fromStatus": "ACCEPTED",
+        "toStatus": "CONFIRMED",
+        "actorUserId": "40000000-0000-4000-8000-000000000001",
+        "reason": null,
+        "changedAt": "2026-12-15T05:00:00Z"
+      }
+    ],
+    "confirmation": {
+      "applicationId": "40000000-0000-4000-8000-000000000501",
+      "termCode": "2026-HK1",
+      "confirmedAt": "2026-12-15T05:00:00Z",
+      "needsReview": false
+    }
+  },
+  "countsByPost": {
+    "acceptedPendingCount": 0,
+    "confirmedCount": 1
+  },
+  "isCvReferenced": true,
+  "all": 1,
+  "confirmedStudents": 1,
+  "confirmationsNeedingReview": 0,
+  "conflict": {
+    "code": "CONFIRMATION_EXISTS",
+    "message": "Đã xác nhận một nơi thực tập trong kỳ.",
+    "details": null,
+    "traceId": "example-tv4"
+  }
+}

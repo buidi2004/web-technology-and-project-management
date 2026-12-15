@@ -1,0 +1,9 @@
+@import "../src/index.css";
+@source "../src/features/applications";
+@source "../src/components/ui";
+@source "./Demo.tsx";
+
+:root {
+  --primary: #335ca8;
+  --foreground: #20304a;
+}

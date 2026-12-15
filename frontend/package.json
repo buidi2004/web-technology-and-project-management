@@ -7,7 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:tv4": "vite tv4 --config tv4/vite.config.ts",
+    "build:tv4": "tsc -p tv4 && vite build tv4 --config tv4/vite.config.ts",
+    "test:tv4": "vitest run tv4/components.test.tsx --environment jsdom",
+    "lint:tv4": "eslint --config tv4/eslint.config.mjs src/features/applications tv4 --max-warnings 0",
+    "e2e:tv4": "playwright test --config tv4/playwright.config.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -24,12 +29,23 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@babel/core": "8.1.7",
+    "@babel/eslint-parser": "8.1.7",
+    "@babel/plugin-syntax-typescript": "8.1.5",
+    "@playwright/test": "1.66.0",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "28.1.0",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "4.1.12"
   }
 }

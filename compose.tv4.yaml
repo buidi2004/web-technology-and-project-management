@@ -1,0 +1,21 @@
+name: internship-tv4
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: internship_tv4
+      MYSQL_USER: tv4
+      MYSQL_PASSWORD: ${TV4_PASSWORD:?Set TV4_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${TV4_ROOT_PASSWORD:?Set TV4_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:3384:3306"
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./backend/dev/TV4/test-db.sql:/docker-entrypoint-initdb.d/10-test.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+volumes:
+  mysql:

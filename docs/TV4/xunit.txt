@@ -1,0 +1,36 @@
+VSTest version 18.0.1 (x64)
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: False, from: SUBMITTED, allowed: [WITHDRAWN]) [8 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: False, from: SHORTLISTED, allowed: [WITHDRAWN]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: True, from: SUBMITTED, allowed: [VIEWED, REJECTED]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: False, from: VIEWED, allowed: [WITHDRAWN]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: True, from: SHORTLISTED, allowed: [INTERVIEW, ACCEPTED, REJECTED]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: False, from: CONFIRMED, allowed: [CANCELLED]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: False, from: INTERVIEW, allowed: [WITHDRAWN]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: True, from: VIEWED, allowed: [SHORTLISTED, INTERVIEW, ACCEPTED, REJECTED]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: True, from: CONFIRMED, allowed: []) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: False, from: ACCEPTED, allowed: [CONFIRMED, DECLINED]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: True, from: INTERVIEW, allowed: [ACCEPTED, REJECTED]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.ExactEdges(employer: True, from: ACCEPTED, allowed: [REJECTED]) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.TerminalCannotTransitionOrReleaseCv(from: REJECTED) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.TerminalCannotTransitionOrReleaseCv(from: CANCELLED) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.TerminalCannotTransitionOrReleaseCv(from: DECLINED) [< 1 ms]
+  Passed TV4.Tests.PolicyTests.TerminalCannotTransitionOrReleaseCv(from: WITHDRAWN) [< 1 ms]
+  Passed TV4.Tests.ApiTests.OpenApiAndValidationEnvelopes [301 ms]
+  Passed TV4.Tests.ApiTests.ExpiredPostRejectsOnlyNewSubmissions [542 ms]
+  Passed TV4.Tests.ApiTests.ValidateInputsAndImmutableArchivedCv [205 ms]
+  Passed TV4.Tests.ApiTests.BlockingCommitIsObservedAfterLockWait(state: "SUSPENDED", confirming: True) [252 ms]
+  Passed TV4.Tests.ApiTests.BlockingCommitIsObservedAfterLockWait(state: "SUSPENDED", confirming: False) [174 ms]
+  Passed TV4.Tests.ApiTests.BlockingCommitIsObservedAfterLockWait(state: "CLOSED", confirming: False) [173 ms]
+  Passed TV4.Tests.ApiTests.BlockingCommitIsObservedAfterLockWait(state: "LOCKED", confirming: True) [241 ms]
+  Passed TV4.Tests.ApiTests.ListSmokeWithFiveConcurrentClients [1 s]
+ GET applications/me n=100 p95=32.5ms max=33.1ms
+  Passed TV4.Tests.ApiTests.ConcurrentReviewAndWithdrawLeaveExactlyOneHistoryEntry [57 ms]
+  Passed TV4.Tests.ApiTests.SuspendKeepsExistingConfirmationAndRestrictsCv [308 ms]
+  Passed TV4.Tests.ApiTests.OwnershipRolesVersionsAndTerminalCv [181 ms]
+  Passed TV4.Tests.ApiTests.ConfirmRaceCancelAndChooseAgainUpdatesPorts [294 ms]
+  Passed TV4.Tests.ApiTests.HistoryWriteFailureRollsBackConfirmationVersionAndState [278 ms]
+  Passed TV4.Tests.ApiTests.DuplicateRaceCreatesExactlyOneSubmissionAndHistory [56 ms]
+Test Run Successful.
+Total tests: 30
+     Passed: 30
+ Total time: 9.2300 Seconds
