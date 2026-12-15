@@ -967,7 +967,10 @@ export function AdminGradesPage() {
 /* ------------------------------------------------------------------ */
 
 export function AdminCertificatesPage() {
-  const { state, issueCertificate, issueCertificates, revokeCertificate, retryCertificate, recordEvaluationHash, notify } = useStore();
+  const { state, issueCertificate, issueCertificates, issuePeriodCertificates, revokeCertificate, retryCertificate, recordEvaluationHash, notify, refreshData } = useStore();
+  const [queueBusy, setQueueBusy] = useState(false);
+  const [batchPeriodId, setBatchPeriodId] = useState('');
+  const [batchBusy, setBatchBusy] = useState(false);
   const [revoke, setRevoke] = useState<Certificate | null>(null);
   const [reason, setReason] = useState('');
   const [reissueOnRevoke, setReissueOnRevoke] = useState(true);
@@ -1037,7 +1040,49 @@ export function AdminCertificatesPage() {
     }
   }
 
-  const passed = state.internships.filter((i) => i.published && !state.certificates.some((c) => c.internshipId === i.id && c.status !== 'revoked'));
+  async function processQueue() {
+    setQueueBusy(true);
+    try {
+      const { confirmed } = await api.processCertificateQueue();
+      await refreshData();
+      notify(confirmed > 0 ? `Đã ghi ${confirmed} chứng nhận lên blockchain.` : 'Không có bản ghi nào được xác nhận (hàng đợi trống hoặc giao dịch lỗi).', confirmed > 0 ? 'success' : 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không xử lý được hàng đợi.', 'destructive');
+    } finally {
+      setQueueBusy(false);
+    }
+  }
+
+  async function downloadCert(id: string) {
+    try {
+      const { blob, fileName } = await api.downloadCertificate(id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không tải được file chứng nhận.', 'destructive');
+    }
+  }
+
+  async function runIssueBatch() {
+    const pid = batchPeriodId || state.periods[0]?.id;
+    if (!pid) return;
+    setBatchBusy(true);
+    try {
+      await issuePeriodCertificates(pid);
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
+  // BR-17: chỉ hồ sơ Đạt, điểm đã công bố, đã khóa và chưa có chứng nhận hiệu lực.
+  const passed = state.internships.filter(
+    (i) => i.published && i.scoreLocked !== false && i.status === 'passed' && !state.certificates.some((c) => c.internshipId === i.id && c.status !== 'revoked'),
+  );
+  const queuedCount = state.certificates.filter((c) => c.status === 'queued').length;
   const pendingIds = passed.map((i) => i.id);
   const pendingSelected = pendingIds.filter((id) => selected.includes(id));
   const activeIssuers = issuers.filter((i) => i.isActive);
@@ -1053,27 +1098,67 @@ export function AdminCertificatesPage() {
       cell: (c) => {
         const student = state.students.find((s) => s.id === c.studentId);
         const internship = state.internships.find((i) => i.id === c.internshipId);
+        const periodType = state.periods.find((p) => p.id === internship?.periodId)?.type;
+        const name = c.studentName || student?.name || '—';
+        const code = c.studentCode || student?.code;
         return (
           <div className="min-w-0">
-            <span className="block truncate font-mono text-small font-semibold">{c.recordId}</span>
-            <span className="block truncate text-small text-muted-foreground">{student?.name} · {state.periods.find((p) => p.id === internship?.periodId)?.type}</span>
+            <span className="block truncate font-mono text-small font-semibold" title={c.recordId}>{c.recordId || '—'}</span>
+            <span className="block truncate text-small text-muted-foreground">
+              {name}{code ? ` (${code})` : ''}{periodType ? ` · ${periodType}` : ''}
+            </span>
           </div>
         );
       },
     },
     { key: 'issuedAt', header: 'Ngày cấp', width: 110, cell: (c) => <span className="text-small tabular-nums">{formatDate(c.issuedAt)}</span> },
-    { key: 'hash', header: 'Mã băm', cell: (c) => <span className="block max-w-48 truncate font-mono text-micro text-muted-foreground">{c.dataHash}</span> },
-    { key: 'tx', header: 'Giao dịch', cell: (c) => <span className="block max-w-40 truncate font-mono text-micro text-muted-foreground">{c.txHash || '—'}</span> },
-    { key: 'status', header: 'Trạng thái', width: 120, cell: (c) => <CertificateStatusBadge status={c.status} /> },
+    { key: 'hash', header: 'Mã băm', cell: (c) => <span className="block max-w-48 truncate font-mono text-micro text-muted-foreground" title={c.dataHash}>{c.dataHash || '—'}</span> },
+    {
+      key: 'tx',
+      header: 'Giao dịch',
+      cell: (c) =>
+        c.txHash && c.chainId === 80002 ? (
+          <a
+            href={`https://amoy.polygonscan.com/tx/${c.txHash}`}
+            target="_blank"
+            rel="noreferrer"
+            className="block max-w-40 truncate font-mono text-micro text-primary underline-offset-2 hover:underline"
+            title={c.txHash}
+          >
+            {c.txHash}
+          </a>
+        ) : (
+          <span className="block max-w-40 truncate font-mono text-micro text-muted-foreground" title={c.txHash}>{c.txHash || '—'}</span>
+        ),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      width: 150,
+      cell: (c) => (
+        <div className="grid gap-0.5">
+          <CertificateStatusBadge status={c.status} />
+          {c.status === 'failed' && c.failureReason && (
+            <span className="max-w-36 truncate text-micro text-destructive" title={c.failureReason}>
+              Lỗi{c.retryCount ? ` (×${c.retryCount})` : ''}: {c.failureReason}
+            </span>
+          )}
+          {c.status === 'revoked' && c.replacedBy && (
+            <span className="text-micro text-muted-foreground">Đã thay thế</span>
+          )}
+        </div>
+      ),
+    },
     {
       key: '__actions',
       header: '',
-      width: 200,
+      width: 240,
       cell: (c) => (
         <div className="flex justify-end gap-1.5">
-          {(c.status === 'failed' || c.status === 'queued') && <Button size="xs" onClick={() => retryCertificate(c.id)}><RefreshCw /> Gửi lại</Button>}
+          {c.status === 'failed' && <Button size="xs" onClick={() => retryCertificate(c.id)}><RefreshCw /> Gửi lại</Button>}
           {c.status === 'confirmed' && <Button size="xs" variant="outline" onClick={() => { setRevoke(c); setReason(''); }}>Thu hồi</Button>}
-          <Button size="xs" variant="ghost" asChild><Link to={`/xac-minh?code=${encodeURIComponent(c.recordId)}`}>Xác minh</Link></Button>
+          <Button size="xs" variant="ghost" onClick={() => void downloadCert(c.id)} aria-label="Tải file chứng nhận"><Download /></Button>
+          {c.recordId && <Button size="xs" variant="ghost" asChild><Link to={`/xac-minh?code=${encodeURIComponent(c.recordId)}`}>Xác minh</Link></Button>}
         </div>
       ),
     },
@@ -1137,7 +1222,12 @@ export function AdminCertificatesPage() {
       <Card>
         <CardHeader className="items-center justify-between">
           <CardTitle>Bản ghi chứng nhận</CardTitle>
-          <Badge variant="outline">Polygon Amoy (testnet)</Badge>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" disabled={queueBusy} onClick={() => void processQueue()}>
+              <RefreshCw className={queueBusy ? 'animate-spin' : undefined} /> Xử lý hàng đợi{queuedCount > 0 ? ` (${queuedCount})` : ''}
+            </Button>
+            <Badge variant="outline">Polygon Amoy (testnet)</Badge>
+          </div>
         </CardHeader>
         <DataTable
           label="Chứng nhận thực tập"
@@ -1151,17 +1241,36 @@ export function AdminCertificatesPage() {
       </Card>
 
       <Card>
-        <CardHeader className="items-center justify-between">
+        <CardHeader className="flex-wrap items-center justify-between gap-2">
           <CardTitle>Cấp chứng nhận cho hồ sơ đã công bố</CardTitle>
-          {passed.length > 0 && (
-            <Button
-              size="sm"
-              disabled={pendingSelected.length === 0}
-              onClick={() => { void issueCertificates(pendingSelected); setSelected([]); }}
-            >
-              <ShieldCheck /> Cấp đã chọn {pendingSelected.length > 0 ? `(${pendingSelected.length})` : ''}
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {state.periods.length > 0 && (
+              <>
+                <NativeSelect
+                  aria-label="Chọn đợt để cấp hàng loạt"
+                  value={batchPeriodId || state.periods[0]?.id || ''}
+                  onChange={(e) => setBatchPeriodId(e.target.value)}
+                  className="h-8 w-56 text-small"
+                >
+                  {state.periods.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </NativeSelect>
+                <Button size="sm" variant="outline" disabled={batchBusy} onClick={() => void runIssueBatch()}>
+                  <ShieldCheck /> {batchBusy ? 'Đang cấp…' : 'Cấp cả đợt'}
+                </Button>
+              </>
+            )}
+            {passed.length > 0 && (
+              <Button
+                size="sm"
+                disabled={pendingSelected.length === 0}
+                onClick={() => { void issueCertificates(pendingSelected); setSelected([]); }}
+              >
+                <ShieldCheck /> Cấp đã chọn {pendingSelected.length > 0 ? `(${pendingSelected.length})` : ''}
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="grid gap-2">
           {passed.length === 0 && <EmptyBlock>Mọi hồ sơ đã công bố đều có chứng nhận.</EmptyBlock>}
@@ -1207,9 +1316,14 @@ export function AdminCertificatesPage() {
           ) : (
             state.evaluationHashes.slice(0, 6).map((h) => (
               <div key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-small">
-                <span className="font-semibold">{h.kind}</span>
-                <span className="font-mono text-micro text-muted-foreground">{h.sha256.slice(0, 22)}…</span>
-                <span className="text-micro text-muted-foreground">{formatDate(h.recordedAt)}</span>
+                <span className="font-semibold">
+                  {h.kind === 'report' ? 'Báo cáo cuối' : 'Phiếu đánh giá'}{h.studentName ? ` · ${h.studentName}` : ''}
+                </span>
+                <span className="font-mono text-micro text-muted-foreground" title={h.sha256}>{h.sha256.slice(0, 22)}…</span>
+                <div className="flex items-center gap-2">
+                  {h.status && <CertificateStatusBadge status={h.status} />}
+                  <span className="text-micro text-muted-foreground">{formatDate(h.recordedAt)}</span>
+                </div>
               </div>
             ))
           )}
@@ -1219,8 +1333,8 @@ export function AdminCertificatesPage() {
               <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-small">
                 <span>{st?.name} · {i.position}</span>
                 <div className="flex gap-1.5">
-                  <Button size="xs" variant="outline" onClick={() => void recordEvaluationHash(i.id, 'report', 'Báo cáo cuối')}>Ghi hash Báo cáo</Button>
-                  <Button size="xs" variant="outline" onClick={() => void recordEvaluationHash(i.id, 'company_eval', 'Phiếu DN')}>Ghi hash Phiếu DN</Button>
+                  <Button size="xs" variant="outline" onClick={() => void recordEvaluationHash(i.id, 'report', 'Báo cáo cuối').catch(() => {})}>Ghi hash Báo cáo</Button>
+                  <Button size="xs" variant="outline" onClick={() => void recordEvaluationHash(i.id, 'company_eval', 'Phiếu DN').catch(() => {})}>Ghi hash Phiếu DN</Button>
                 </div>
               </div>
             );

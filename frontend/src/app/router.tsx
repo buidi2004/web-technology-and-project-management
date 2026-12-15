@@ -4,7 +4,8 @@ import { AppLayout } from '@/layout/AppLayout';
 import { ProtectedRoute, RoleRoute } from '@/routes/guards';
 import { LoginPage } from '@/features/public/LoginPage';
 import { CompanyRegisterPage, HomePage, VerifyPage } from '@/features/public/PublicPages';
-import { GalleryPage, NewsPage } from '@/features/public/PortalShowcasePages';
+import { GalleryPage } from '@/features/public/PortalShowcasePages';
+import { NewsDetailPage, NewsPage } from '@/features/public/NewsPages';
 import { JobBoardPage, JobDetailPage } from '@/features/jobs/JobPages';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ProfilePage } from '@/features/shared/ProfilePage';
@@ -70,8 +71,11 @@ export const router = createBrowserRouter([
       { path: 'tin-thuc-tap', element: <JobBoardPage inApp={false} /> },
       { path: 'tin-thuc-tap/:id', element: <JobDetailPage inApp={false} /> },
       { path: 'tin-tuc', element: <NewsPage /> },
+      { path: 'tin-tuc/:id', element: <NewsDetailPage /> },
       { path: 'thu-vien-anh', element: <GalleryPage /> },
       { path: 'xac-minh', element: <VerifyPage /> },
+      // Đường dẫn trong QR/VerifyUrl của backend: /verify?recordId=...
+      { path: 'verify', element: <VerifyPage /> },
       { path: 'dang-ky-doanh-nghiep', element: <CompanyRegisterPage /> },
     ],
   },

@@ -1,6 +1,7 @@
 using System.Numerics;
 using Internship.Application.Abstractions;
 using Microsoft.Extensions.Configuration;
+using Nethereum.ABI.FunctionEncoding.Attributes;
 using Nethereum.Contracts;
 using Nethereum.Contracts.CQS;
 using Nethereum.Web3;
@@ -41,7 +42,8 @@ public sealed class PolygonAmoyBlockchainGateway : IBlockchainGateway
         if (!System.Text.RegularExpressions.Regex.IsMatch(walletAddress, "^0x[0-9a-fA-F]{40}$"))
             throw new ArgumentException("Địa chỉ ví không hợp lệ", nameof(walletAddress));
         var function = Contract().GetFunction("setIssuer");
-        await function.SendTransactionAndWaitForReceiptAsync(_accountAddress, ct, walletAddress, active);
+        var receipt = await function.SendTransactionAndWaitForReceiptAsync(_accountAddress, Gas, null, ct, walletAddress, active);
+        EnsureSuccess(receipt, "setIssuer");
     }
 
     public async Task<string> IssueAsync(string recordIdHex, string dataHashHex, CancellationToken ct = default)
@@ -49,9 +51,12 @@ public sealed class PolygonAmoyBlockchainGateway : IBlockchainGateway
         var function = Contract().GetFunction("issue");
         var receipt = await function.SendTransactionAndWaitForReceiptAsync(
             _accountAddress,
+            Gas,
+            null,
             ct,
             ToBytes32(recordIdHex),
             ToBytes32(dataHashHex));
+        EnsureSuccess(receipt, "issue");
         return receipt.TransactionHash;
     }
 
@@ -63,9 +68,12 @@ public sealed class PolygonAmoyBlockchainGateway : IBlockchainGateway
             : ToBytes32(replacedByRecordIdHex);
         var receipt = await function.SendTransactionAndWaitForReceiptAsync(
             _accountAddress,
+            Gas,
+            null,
             ct,
             ToBytes32(recordIdHex),
             replacement);
+        EnsureSuccess(receipt, "revoke");
         return receipt.TransactionHash;
     }
 
@@ -83,12 +91,21 @@ public sealed class PolygonAmoyBlockchainGateway : IBlockchainGateway
             Convert.ToHexString(output.DataHash).ToLowerInvariant(),
             output.Revoked,
             UnixTime(output.IssuedAt),
-            output.RevokedAt == 0 ? null : UnixTime(output.RevokedAt));
+            output.RevokedAt.IsZero ? null : UnixTime(output.RevokedAt));
+    }
+
+    /// <summary>Gas cố định từ cấu hình Blockchain:GasLimit (mặc định Nethereum chỉ 21.000 — không đủ cho lời gọi contract).</summary>
+    private Nethereum.Hex.HexTypes.HexBigInteger Gas => new(_gasLimit);
+
+    private static void EnsureSuccess(Nethereum.RPC.Eth.DTOs.TransactionReceipt receipt, string fn)
+    {
+        if (receipt.Status?.Value != 1)
+            throw new InvalidOperationException($"Giao dịch {fn} bị revert trên chuỗi (tx {receipt.TransactionHash})");
     }
 
     private Nethereum.Contracts.Contract Contract() => _web3.Eth.GetContract(_abi, _contractAddress);
 
-    private static DateTime? UnixTime(ulong value) => value == 0
+    private static DateTime? UnixTime(BigInteger value) => value.IsZero
         ? null
         : DateTimeOffset.FromUnixTimeSeconds((long)value).UtcDateTime;
 
@@ -105,14 +122,16 @@ public sealed class PolygonAmoyBlockchainGateway : IBlockchainGateway
             ? value
             : throw new InvalidOperationException($"Thiếu cấu hình {key} cho blockchain thật");
 
-    private sealed class RecordOutput
+    /// <summary>DTO giải mã tuple getRecord: Nethereum bắt buộc [FunctionOutput] + [Parameter] theo đúng thứ tự ABI.</summary>
+    [FunctionOutput]
+    public sealed class RecordOutput : IFunctionOutputDTO
     {
-        public byte[] RecordId { get; set; } = [];
-        public byte[] DataHash { get; set; } = [];
-        public bool Revoked { get; set; }
-        public ulong IssuedAt { get; set; }
-        public ulong RevokedAt { get; set; }
-        public byte[] ReplacedBy { get; set; } = [];
+        [Parameter("bytes32", "recordId", 1)] public byte[] RecordId { get; set; } = [];
+        [Parameter("bytes32", "dataHash", 2)] public byte[] DataHash { get; set; } = [];
+        [Parameter("bool", "revoked", 3)] public bool Revoked { get; set; }
+        [Parameter("uint64", "issuedAt", 4)] public BigInteger IssuedAt { get; set; }
+        [Parameter("uint64", "revokedAt", 5)] public BigInteger RevokedAt { get; set; }
+        [Parameter("bytes32", "replacedBy", 6)] public byte[] ReplacedBy { get; set; } = [];
     }
 }
 
@@ -123,7 +142,9 @@ internal static class InternshipRegistryAbi
       {"inputs":[{"internalType":"address","name":"issuer","type":"address"},{"internalType":"bool","name":"active","type":"bool"}],"name":"setIssuer","outputs":[],"stateMutability":"nonpayable","type":"function"},
       {"inputs":[{"internalType":"bytes32","name":"recordId","type":"bytes32"},{"internalType":"bytes32","name":"dataHash","type":"bytes32"}],"name":"issue","outputs":[],"stateMutability":"nonpayable","type":"function"},
       {"inputs":[{"internalType":"bytes32","name":"recordId","type":"bytes32"},{"internalType":"bytes32","name":"replacedBy","type":"bytes32"}],"name":"revoke","outputs":[],"stateMutability":"nonpayable","type":"function"},
-      {"inputs":[{"internalType":"bytes32","name":"recordId","type":"bytes32"}],"name":"getRecord","outputs":[{"internalType":"bytes32","name":"recordId","type":"bytes32"},{"internalType":"bytes32","name":"dataHash","type":"bytes32"},{"internalType":"bool","name":"revoked","type":"bool"},{"internalType":"uint64","name":"issuedAt","type":"uint64"},{"internalType":"uint64","name":"revokedAt","type":"uint64"},{"internalType":"bytes32","name":"replacedBy","type":"bytes32"}],"stateMutability":"view","type":"function"}
+      {"inputs":[{"internalType":"bytes32","name":"recordId","type":"bytes32"}],"name":"getRecord","outputs":[{"internalType":"bytes32","name":"recordId","type":"bytes32"},{"internalType":"bytes32","name":"dataHash","type":"bytes32"},{"internalType":"bool","name":"revoked","type":"bool"},{"internalType":"uint64","name":"issuedAt","type":"uint64"},{"internalType":"uint64","name":"revokedAt","type":"uint64"},{"internalType":"bytes32","name":"replacedBy","type":"bytes32"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"bytes32","name":"recordId","type":"bytes32"},{"internalType":"bytes32","name":"dataHash","type":"bytes32"}],"name":"verify","outputs":[{"internalType":"bool","name":"exists","type":"bool"},{"internalType":"bool","name":"matched","type":"bool"},{"internalType":"bool","name":"revoked","type":"bool"},{"internalType":"uint64","name":"issuedAt","type":"uint64"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"ISSUER_ROLE","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"stateMutability":"view","type":"function"}
     ]
     """;
 }

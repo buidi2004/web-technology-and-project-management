@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
   BarChart3,
@@ -28,7 +28,11 @@ import { ChatbotWidget } from '@/features/chatbot/ChatbotWidget';
 
 function Brand({ wide = false }: { wide?: boolean }) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <Link
+      to="/"
+      title="Về trang chủ công khai"
+      className="flex min-w-0 items-center gap-2.5 no-underline transition-opacity hover:opacity-85"
+    >
       <DthuLogo className="size-8" />
       {wide && (
         <span className="min-w-0 leading-tight">
@@ -36,7 +40,7 @@ function Brand({ wide = false }: { wide?: boolean }) {
           <small className="block truncate text-micro text-muted-foreground">ĐH Đồng Tháp</small>
         </span>
       )}
-    </span>
+    </Link>
   );
 }
 
@@ -278,6 +282,7 @@ export function AppLayout() {
           />
         }
         shortcuts={[
+          { to: '/', label: 'Trang chủ', icon: <House /> },
           { to: '/app', label: 'Tổng quan', icon: <LayoutDashboard /> },
           { to: '/app/thong-bao', label: 'Thông báo', icon: <Bell />, badge: unreadCount || undefined },
           ...(session?.role === 'student'

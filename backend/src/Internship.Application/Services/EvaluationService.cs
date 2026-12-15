@@ -174,20 +174,23 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>BR-15: mở khóa kèm lý do; lưu giá trị cũ.</summary>
+    /// <summary>BR-15: mở khóa kèm lý do; lưu giá trị cũ. BR-19: điểm đã ghi chuỗi (có chứng nhận hiệu lực) thì phải thu hồi trước.</summary>
     public async Task UnlockAsync(Guid internshipId, UnlockRequest r, CancellationToken ct)
     {
         Guard.Require(!string.IsNullOrWhiteSpace(r.Reason), "Phải nhập lý do mở khóa");
         var i = Guard.Found(await db.Internships.Include(x => x.Evaluations).FirstOrDefaultAsync(x => x.Id == internshipId, ct), "Đăng ký thực tập");
+        var certs = await db.BlockchainRecords.Where(b => b.InternshipId == i.Id && b.RecordType == BlockchainRecordType.Certificate &&
+            b.Status != BlockchainRecordStatus.Revoked).CountAsync(ct);
+        if (certs > 0)
+            throw new ConflictException("Hồ sơ đã có chứng nhận số hiệu lực. Phải thu hồi chứng nhận trước khi mở khóa sửa điểm (BR-19); " +
+                "sau khi công bố lại, chứng nhận mới sẽ tự liên kết với bản đã thu hồi.");
         var old = new { i.CompanyScore, i.ProcessScore, i.ReportScore, i.ReviewerScore, i.FinalScore, i.Status, i.IsScorePublished };
         i.IsScoreLocked = false; i.IsScorePublished = false; i.ScorePublishedAt = null; i.Status = InternshipStatus.Grading;
         foreach (var e in i.Evaluations.Where(e => e.IsLocked))
         {
             e.IsLocked = false; e.IsDraft = true; e.UnlockReason = r.Reason; e.UnlockedByUserId = me.UserId; e.UnlockedAt = clock.GetUtcNow().UtcDateTime;
         }
-        var certs = await db.BlockchainRecords.Where(b => b.InternshipId == i.Id && b.RecordType == BlockchainRecordType.Certificate &&
-            b.Status != BlockchainRecordStatus.Revoked).CountAsync(ct);
-        notifier.Audit("UnlockScore", "Internship", i.Id, old, new { unlocked = true, activeCertificates = certs }, r.Reason);
+        notifier.Audit("UnlockScore", "Internship", i.Id, old, new { unlocked = true }, r.Reason);
         await db.SaveChangesAsync(ct);
     }
 }

@@ -31,5 +31,9 @@ public interface IAppDbContext
     DbSet<BlockchainIssuer> BlockchainIssuers { get; }
     DbSet<PortalNews> PortalNews { get; }
     DbSet<GalleryPhoto> GalleryPhotos { get; }
+    DbSet<KbDocument> KbDocuments { get; }
+    DbSet<KbChunk> KbChunks { get; }
+    DbSet<ChatSession> ChatSessions { get; }
+    DbSet<ChatMessage> ChatMessages { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

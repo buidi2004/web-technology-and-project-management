@@ -1,4 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Khóa ký blockchain / API key RAG lưu bằng `dotnet user-secrets`, không nằm trong repo (BR-21). -->
+    <UserSecretsId>e35dabcb-5412-4eda-9727-40adacc6ad1d</UserSecretsId>
+  </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />

@@ -3,14 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { HERO_IMAGES } from '@/assets/hero';
 import {
   ArrowRight,
-  Blocks,
   BriefcaseBusiness,
   Building2,
-  CalendarClock,
   CheckCircle2,
   CircleHelp,
   FileCheck2,
-  GraduationCap,
   Landmark,
   Lock,
   ScanLine,
@@ -28,18 +25,15 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Result } from '@/components/ui/result';
-import { Field, InfoRow, TypeBadge } from '@/components/shared';
-import { PeriodStatusBadge, CertificateStatusBadge } from '@/components/StatusBadge';
-import { HomeShowcaseSections } from '@/features/public/PortalShowcasePages';
-import { CompanyLogo, JobCard } from '@/features/jobs/JobPages';
+import { Field, InfoRow } from '@/components/shared';
+import { CertificateStatusBadge } from '@/components/StatusBadge';
+import { HomeMiddleSections } from '@/features/public/HomeMiddleSections';
 import { useStore } from '@/data/store';
 import type { Company } from '@/data/types';
-import { formatDate, daysLeft, typeLabels } from '@/lib/format';
-
-const iconBox = 'grid size-10 flex-none place-items-center rounded-lg bg-accent text-primary [&_svg]:size-5';
+import { formatDate, typeLabels } from '@/lib/format';
 
 export function HomePage() {
-  const { state, session } = useStore();
+  const { session } = useStore();
   const [heroIndex, setHeroIndex] = useState(0);
 
   useEffect(() => {
@@ -48,22 +42,6 @@ export function HomePage() {
     }, 6000);
     return () => window.clearInterval(timer);
   }, []);
-
-  const openPeriods = state.periods.filter((p) => p.status === 'open');
-  const openJobs = useMemo(
-    () =>
-      state.jobs
-        .filter((j) => j.status === 'open')
-        .sort((a, b) => a.deadline.localeCompare(b.deadline))
-        .slice(0, 4),
-    [state.jobs],
-  );
-  const verifiedCompaniesList = useMemo(
-    () => state.companies.filter((c) => c.status === 'verified'),
-    [state.companies],
-  );
-  const verifiedCompanies = verifiedCompaniesList.length;
-  const activeInterns = state.internships.filter((i) => ['active', 'grading'].includes(i.status)).length;
 
   return (
     <>
@@ -134,277 +112,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="border-b bg-card">
-        <div className="mx-auto w-full max-w-6xl px-4 py-6">
-          <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { label: 'Doanh nghiệp', value: verifiedCompanies, unit: 'đối tác' },
-              { label: 'Vị trí đang tuyển', value: openJobs.length, unit: 'tin' },
-              { label: 'Đang thực tập', value: activeInterns, unit: 'sinh viên' },
-              { label: 'Đúng hạn', value: '96%', unit: 'hồ sơ' },
-            ].map((item) => (
-              <div key={item.label} className="rounded-lg border bg-secondary/40 px-3.5 py-2.5">
-                <dt className="text-micro text-muted-foreground">{item.label}</dt>
-                <dd className="m-0 mt-0.5 text-lead font-bold text-foreground">
-                  {item.value} <span className="text-micro font-medium text-muted-foreground">{item.unit}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-4 pt-8 pb-2">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className={iconBox}><CalendarClock /></div>
-            <div>
-              <h2 className="m-0 text-title font-bold tracking-tight">Đợt thực tập đang mở</h2>
-              <p className="m-0 text-small text-muted-foreground">Đăng ký trước khi hết hạn</p>
-            </div>
-          </div>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {openPeriods.map((period) => {
-            const left = daysLeft(period.registerEnd);
-            return (
-              <Card key={period.id} className="border-primary/15">
-                <CardContent className="grid gap-2 pt-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <TypeBadge type={period.type} />
-                      <PeriodStatusBadge status={period.status} />
-                    </div>
-                    <Badge variant={left <= 10 ? 'warning' : 'secondary'}>Còn {left} ngày</Badge>
-                  </div>
-                  <strong className="text-body font-semibold">{period.name}</strong>
-                  <div className="grid gap-1 text-small text-muted-foreground">
-                    <span>Đăng ký: {formatDate(period.registerStart)} – {formatDate(period.registerEnd)}</span>
-                    <span>Thực tập: {formatDate(period.startDate)} – {formatDate(period.endDate)}</span>
-                    <span>Điều kiện: ≥ {period.minCredits} tín chỉ{period.requireTtcs ? ' · đã hoàn thành TTCS' : ''}</span>
-                  </div>
-                  <Button size="sm" className="mt-1 w-fit" asChild>
-                    <Link to={session ? '/app/dang-ky' : '/dang-nhap'}>
-                      Đăng ký ngay <ArrowRight />
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-4 py-10">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { icon: <Search />, title: 'Tìm nơi thực tập', text: 'Lọc theo ngành, địa điểm, hình thức và ứng tuyển trực tuyến.' },
-            { icon: <FileCheck2 />, title: 'Theo dõi tiến độ', text: 'Nhật ký tuần, đề cương, báo cáo và nhận xét tập trung một nơi.' },
-            { icon: <GraduationCap />, title: 'Đánh giá minh bạch', text: 'Doanh nghiệp, giảng viên và hội đồng chấm theo rubric công khai.' },
-            { icon: <Blocks />, title: 'Chứng nhận số', text: 'Chứng nhận có QR, ghi mã băm lên blockchain để xác minh.' },
-          ].map((item) => (
-            <Card key={item.title}>
-              <CardContent className="grid gap-2 pt-4">
-                <span className={iconBox}>{item.icon}</span>
-                <h3 className="m-0 mt-1 text-emph font-semibold">{item.title}</h3>
-                <p className="m-0 text-body leading-relaxed text-muted-foreground">{item.text}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <HomeShowcaseSections />
-
-      <section className="border-y bg-secondary/40">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="m-0 text-title font-bold tracking-tight">Vị trí nổi bật</h2>
-              <p className="m-0 mt-1 text-body text-muted-foreground">Tin mới nhất từ doanh nghiệp đã được xác thực.</p>
-            </div>
-            <Button variant="outline" asChild>
-              <Link to="/tin-thuc-tap">Xem tất cả <ArrowRight /></Link>
-            </Button>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {openJobs.map((job) => (
-              <JobCard key={job.id} job={job} inApp={false} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-4 py-10">
-        <h2 className="m-0 text-title font-bold tracking-tight">Quy trình thực tập</h2>
-        <p className="m-0 mt-1 text-body text-muted-foreground">Bảy giai đoạn được số hóa, từ mở đợt đến công bố kết quả.</p>
-        <ol className="mt-5 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            ['01', 'Đăng ký', 'Chọn đợt, kiểm tra điều kiện tín chỉ và gửi hồ sơ.'],
-            ['02', 'Tìm nơi thực tập', 'Ứng tuyển qua hệ thống, tự liên hệ hoặc đề nghị Khoa phân công.'],
-            ['03', 'Thực tập & nhật ký', 'Nộp nhật ký hằng tuần, mentor và GVHD nhận xét.'],
-            ['04', 'Kết quả & chứng nhận', 'Chấm điểm, công bố và cấp chứng nhận xác thực blockchain.'],
-          ].map(([no, title, text]) => (
-            <li key={no} className="relative rounded-xl border bg-card p-4">
-              <span className="text-display leading-none font-extrabold text-primary/15">{no}</span>
-              <h3 className="m-0 mt-1 text-emph font-semibold">{title}</h3>
-              <p className="m-0 mt-1 text-body leading-relaxed text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-4 pb-12">
-        <div className="grid gap-4 rounded-2xl border border-primary/15 bg-[linear-gradient(120deg,var(--accent),var(--card))] p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div className="flex items-start gap-4">
-            <span className="grid size-12 flex-none place-items-center rounded-xl bg-primary text-primary-foreground [&_svg]:size-6">
-              <ShieldCheck />
-            </span>
-            <div>
-              <h2 className="m-0 text-title font-bold">Chứng nhận thực tập có thể xác minh công khai</h2>
-              <p className="m-0 mt-1 max-w-2xl text-body leading-relaxed text-muted-foreground">
-                Mỗi chứng nhận có mã định danh và mã băm được ghi lên blockchain. Nhà tuyển dụng quét QR hoặc tải file PDF
-                để biết chứng nhận hợp lệ, đã thu hồi hay bị chỉnh sửa.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 lg:justify-end">
-            <Button asChild><Link to="/xac-minh"><ScanLine /> Xác minh ngay</Link></Button>
-            <Button variant="outline" asChild><Link to="/dang-ky-doanh-nghiep">Trở thành đối tác</Link></Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y bg-secondary/40">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="m-0 text-title font-bold tracking-tight">Hệ sinh thái cho 4 vai trò</h2>
-              <p className="m-0 mt-1 text-body text-muted-foreground">
-                Mỗi vai trò có không gian làm việc và quy trình xử lý riêng, đồng bộ dữ liệu thời gian thực.
-              </p>
-            </div>
-            <Button variant="outline" asChild>
-              <Link to="/dang-nhap">Đăng nhập hệ thống <ArrowRight /></Link>
-            </Button>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                icon: <GraduationCap />,
-                title: 'Sinh viên',
-                points: ['Đăng ký TTCS / TTTN trực tuyến', 'Ứng tuyển hoặc đề xuất nơi tự liên hệ', 'Nộp nhật ký tuần, báo cáo & nhận chứng nhận số'],
-              },
-              {
-                icon: <Users />,
-                title: 'Giảng viên hướng dẫn',
-                points: ['Theo dõi tiến độ nộp nhật ký', 'Duyệt đề cương và góp ý từng tuần', 'Chấm điểm theo rubric công khai'],
-              },
-              {
-                icon: <Building2 />,
-                title: 'Doanh nghiệp đối tác',
-                points: ['Đăng tin tuyển thực tập sinh miễn phí', 'Phỏng vấn, gửi đề nghị nhận thực tập', 'Xác nhận nhật ký và đánh giá cuối đợt'],
-              },
-              {
-                icon: <ShieldCheck />,
-                title: 'Giáo vụ Khoa',
-                points: ['Mở đợt, kiểm tra điều kiện tín chỉ', 'Phân công GVHD và duyệt doanh nghiệp', 'Công bố điểm & cấp chứng nhận blockchain'],
-              },
-            ].map((role) => (
-              <Card key={role.title}>
-                <CardHeader className="pb-2">
-                  <span className={iconBox}>{role.icon}</span>
-                  <CardTitle className="mt-2">{role.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="m-0 grid list-disc gap-1.5 pl-4 text-small text-muted-foreground">
-                    {role.points.map((pt) => (
-                      <li key={pt}>{pt}</li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-4 py-10">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="m-0 text-title font-bold tracking-tight">Doanh nghiệp đối tác tiêu biểu</h2>
-            <p className="m-0 mt-1 text-body text-muted-foreground">
-              Các đơn vị đã được Nhà trường xác thực pháp lý và tiếp nhận sinh viên thực tập.
-            </p>
-          </div>
-          <Button variant="outline" asChild>
-            <Link to="/dang-ky-doanh-nghiep">Đăng ký đối tác <ArrowRight /></Link>
-          </Button>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {verifiedCompaniesList.slice(0, 9).map((company) => (
-            <Card key={company.id}>
-              <CardContent className="flex items-start gap-3 pt-4">
-                <CompanyLogo name={company.name} text={company.logoText} logoUrl={company.logoUrl} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <strong className="truncate text-body font-semibold text-foreground">{company.shortName}</strong>
-                    <Badge variant="success" dot>Đã xác thực</Badge>
-                  </div>
-                  <p className="m-0 mt-0.5 truncate text-small text-muted-foreground">{company.field}</p>
-                  <p className="m-0 mt-1 truncate text-micro text-muted-foreground">{company.address}</p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-t bg-secondary/30">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="m-0 text-title font-bold tracking-tight">Câu hỏi thường gặp</h2>
-              <p className="m-0 mt-1 text-body text-muted-foreground">
-                Giải đáp nhanh về điều kiện thực tập, nhật ký và xác minh chứng nhận.
-              </p>
-            </div>
-            <Button variant="ghost" asChild>
-              <Link to="/dieu-khoan">Xem quy định chi tiết <ArrowRight /></Link>
-            </Button>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {[
-              {
-                q: 'Điều kiện tín chỉ để đăng ký TTCS và TTTN là gì?',
-                a: 'Thực tập công sở (TTCS) yêu cầu tối thiểu 70 tín chỉ. Thực tập tốt nghiệp (TTTN) yêu cầu tối thiểu 110 tín chỉ và đã hoàn thành TTCS.',
-              },
-              {
-                q: 'Sinh viên có thể tự liên hệ nơi thực tập không?',
-                a: 'Có. Khi đăng ký đợt thực tập, bạn có thể chọn ứng tuyển tin trên hệ thống, nhập thông tin doanh nghiệp tự liên hệ hoặc đề nghị Khoa phân công.',
-              },
-              {
-                q: 'Nộp nhật ký tuần như thế nào để đủ điều kiện nộp báo cáo cuối?',
-                a: 'Bạn cần nộp nhật ký đều đặn mỗi tuần và đạt tối thiểu 80% số tuần quy định mới được mở chức năng nộp báo cáo cuối đợt.',
-              },
-              {
-                q: 'Nhà tuyển dụng xác minh chứng nhận thực tập bằng cách nào?',
-                a: 'Quét mã QR trên chứng nhận hoặc nhập mã hồ sơ tại trang Xác minh chứng nhận; hệ thống đối chiếu trực tiếp với mã băm trên blockchain.',
-              },
-            ].map((faq) => (
-              <Card key={faq.q}>
-                <CardContent className="grid gap-1.5 pt-4">
-                  <strong className="flex items-start gap-2 text-body font-semibold text-foreground">
-                    <CircleHelp className="mt-0.5 size-4 flex-none text-primary" />
-                    {faq.q}
-                  </strong>
-                  <p className="m-0 pl-6 text-small leading-relaxed text-muted-foreground">{faq.a}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HomeMiddleSections />
     </>
   );
 }
@@ -412,14 +120,17 @@ export function HomePage() {
 export function VerifyPage() {
   const { state, verify, verifyRemote, verifyFileRemote } = useStore();
   const [params] = useSearchParams();
-  const initial = params.get('code') ?? '';
+  const initial = params.get('code') ?? params.get('recordId') ?? '';
   const [code, setCode] = useState(initial);
+  const [statusOnly, setStatusOnly] = useState(false);
   const [simulateMismatch, setSimulateMismatch] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<ReturnType<typeof verify> | null>(null);
+  const [verifyError, setVerifyError] = useState('');
   const [scanOpen, setScanOpen] = useState(false);
   const [scanError, setScanError] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
+  const runRef = useRef<(recordCode?: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
     if (!scanOpen) return;
@@ -447,9 +158,11 @@ export function VerifyPage() {
             const codes = await detector.detect(videoRef.current);
             const raw = codes[0]?.rawValue;
             if (raw) {
-              const match = raw.match(/code=([^&]+)/i);
-              setCode(match ? decodeURIComponent(match[1]) : raw);
+              const match = raw.match(/(?:code|recordId)=([^&]+)/i);
+              const extracted = match ? decodeURIComponent(match[1]) : raw;
+              setCode(extracted);
               setScanOpen(false);
+              void runRef.current(extracted);
             }
           } catch {
             // ignore frame decode error
@@ -477,23 +190,39 @@ export function VerifyPage() {
   async function run(recordCode = code) {
     if (!recordCode.trim()) {
       setResult(null);
+      setVerifyError('');
       return;
     }
+    setVerifyError('');
     try {
       if (simulateMismatch) {
         const res = await verifyRemote(recordCode, '0'.repeat(64));
+        setStatusOnly(false);
         setResult(res);
       } else if (file) {
         const res = await verifyFileRemote(recordCode, file);
+        setStatusOnly(false);
         setResult(res);
       } else {
-        window.alert('Vui lòng chọn đúng tệp chứng nhận để đối chiếu mã băm.');
+        // Không có file (ví dụ mở từ mã QR): tra cứu trạng thái mã trên chuỗi, chưa đối chiếu nội dung file.
+        const res = await verifyRemote(recordCode);
+        setStatusOnly(true);
+        setResult(res);
       }
-    } catch {
+    } catch (err) {
       setResult(null);
-      window.alert('Không thể xác minh chứng nhận từ máy chủ. Vui lòng thử lại.');
+      setVerifyError(err instanceof Error && err.message ? err.message : 'Không thể xác minh chứng nhận từ máy chủ. Vui lòng thử lại.');
     }
   }
+  runRef.current = run;
+
+  // Mở từ link QR (/xac-minh?code=... hoặc /verify?recordId=...): tự tra cứu ngay.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current || !initial) return;
+    autoRan.current = true;
+    void runRef.current(initial);
+  }, [initial]);
 
   const titles = {
     valid: 'Chứng nhận hợp lệ',
@@ -519,12 +248,12 @@ export function VerifyPage() {
 
       <Card className="mt-6">
         <CardContent className="grid gap-3 pt-5">
-          <Field label="Mã chứng nhận" htmlFor="verify-code" hint="Ví dụ: TTCS-2025-SV001-7F3A">
+          <Field label="Mã chứng nhận" htmlFor="verify-code" hint="Mã 64 ký tự hex in trên chứng nhận (hoặc quét mã QR)">
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 id="verify-code"
                 value={code}
-                onChange={(e) => { setCode(e.target.value); setResult(null); }}
+                onChange={(e) => { setCode(e.target.value); setResult(null); setVerifyError(''); }}
                 placeholder="Nhập mã chứng nhận hoặc dán nội dung từ QR"
                 className="font-mono"
               />
@@ -537,8 +266,8 @@ export function VerifyPage() {
             </div>
           </Field>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-            <Field label="Tệp chứng nhận" htmlFor="verify-file" hint="Bắt buộc để kiểm tra SHA-256 của file">
-              <Input id="verify-file" type="file" accept="application/pdf,application/json" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <Field label="Tệp chứng nhận" htmlFor="verify-file" hint="Tải file gốc để đối chiếu SHA-256 nội dung; bỏ trống chỉ kiểm tra trạng thái mã">
+              <Input id="verify-file" type="file" accept="application/pdf,application/json,.json" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </Field>
             <span className="text-small text-muted-foreground">{file ? file.name : 'Chưa chọn tệp'}</span>
           </div>
@@ -552,23 +281,42 @@ export function VerifyPage() {
               />
               Mô phỏng file đã bị chỉnh sửa (mã băm khác bản gốc)
             </label>
-            <span className="text-small text-muted-foreground">·</span>
-            <button
-              type="button"
-              className="cursor-pointer border-0 bg-transparent p-0 text-small font-medium text-primary hover:underline"
-              onClick={() => { if (samples.confirmed) { setCode(samples.confirmed.recordId); setSimulateMismatch(false); setResult(verify(samples.confirmed.recordId)); } }}
-            >
-              Thử chứng nhận hợp lệ
-            </button>
-            <span className="text-small text-muted-foreground">·</span>
-            <button
-              type="button"
-              className="cursor-pointer border-0 bg-transparent p-0 text-small font-medium text-primary hover:underline"
-              onClick={() => { if (samples.revoked) { setCode(samples.revoked.recordId); setSimulateMismatch(false); setResult(verify(samples.revoked.recordId)); } }}
-            >
-              Thử chứng nhận đã thu hồi
-            </button>
+            {(samples.confirmed || samples.revoked) && <span className="text-small text-muted-foreground">·</span>}
+            {samples.confirmed && (
+              <button
+                type="button"
+                className="cursor-pointer border-0 bg-transparent p-0 text-small font-medium text-primary hover:underline"
+                onClick={() => {
+                  if (!samples.confirmed) return;
+                  setCode(samples.confirmed.recordId);
+                  setSimulateMismatch(false);
+                  void run(samples.confirmed.recordId);
+                }}
+              >
+                Thử chứng nhận hợp lệ
+              </button>
+            )}
+            {samples.confirmed && samples.revoked && <span className="text-small text-muted-foreground">·</span>}
+            {samples.revoked && (
+              <button
+                type="button"
+                className="cursor-pointer border-0 bg-transparent p-0 text-small font-medium text-primary hover:underline"
+                onClick={() => {
+                  if (!samples.revoked) return;
+                  setCode(samples.revoked.recordId);
+                  setSimulateMismatch(false);
+                  void run(samples.revoked.recordId);
+                }}
+              >
+                Thử chứng nhận đã thu hồi
+              </button>
+            )}
           </div>
+          {verifyError && (
+            <p role="alert" className="m-0 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-small text-destructive">
+              {verifyError}
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -579,7 +327,9 @@ export function VerifyPage() {
             title={titles[result.kind]}
             subTitle={
               result.kind === 'valid'
-                ? 'Chữ ký số, mã băm và trạng thái trên chuỗi đều khớp với bản gốc.'
+                ? statusOnly
+                  ? 'Mã chứng nhận tồn tại và còn hiệu lực trên chuỗi. Tải lên file chứng nhận gốc để đối chiếu mã băm nội dung.'
+                  : 'Mã băm file và trạng thái trên chuỗi đều khớp với bản gốc.'
                 : result.kind === 'revoked'
                   ? 'Bản ghi tồn tại nhưng đã bị Trường thu hồi. Chứng nhận này không còn giá trị.'
                   : result.kind === 'mismatch'
@@ -596,14 +346,50 @@ export function VerifyPage() {
           >
             {result.certificate && (
               <div className="grid gap-2 sm:grid-cols-2">
-                <InfoRow label="Mã chứng nhận" value={<span className="font-mono text-small">{result.certificate.recordId}</span>} />
+                <InfoRow label="Mã chứng nhận" value={<span className="font-mono text-small break-all">{result.certificate.recordId}</span>} />
                 <InfoRow label="Trạng thái" value={<CertificateStatusBadge status={result.certificate.status} />} />
                 <InfoRow label="Sinh viên" value={result.studentName ?? '—'} />
-                <InfoRow label="Loại thực tập" value={result.internshipType ? typeLabels[result.internshipType] : '—'} />
+                <InfoRow label="Đợt / Loại thực tập" value={result.periodName ?? (result.internshipType ? typeLabels[result.internshipType] : '—')} />
                 <InfoRow label="Đơn vị tiếp nhận" value={result.companyName ?? '—'} />
                 <InfoRow label="Ngày cấp" value={formatDate(result.certificate.issuedAt)} />
                 <InfoRow label="Mã băm SHA-256" value={<span className="font-mono text-micro break-all">{result.certificate.dataHash}</span>} />
-                <InfoRow label="Giao dịch" value={<span className="font-mono text-micro break-all">{result.certificate.txHash || 'Chưa ghi nhận'}</span>} />
+                <InfoRow
+                  label="Giao dịch"
+                  value={
+                    result.certificate.txHash && result.chainId === 80002 ? (
+                      <a
+                        href={`https://amoy.polygonscan.com/tx/${result.certificate.txHash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-micro break-all text-primary underline-offset-2 hover:underline"
+                      >
+                        {result.certificate.txHash}
+                      </a>
+                    ) : (
+                      <span className="font-mono text-micro break-all">{result.certificate.txHash || 'Chưa ghi nhận'}</span>
+                    )
+                  }
+                />
+                {result.contractAddress && (
+                  <InfoRow
+                    className="sm:col-span-2"
+                    label="Hợp đồng thông minh"
+                    value={
+                      result.chainId === 80002 ? (
+                        <a
+                          href={`https://amoy.polygonscan.com/address/${result.contractAddress}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-micro break-all text-primary underline-offset-2 hover:underline"
+                        >
+                          {result.contractAddress} (Polygon Amoy · ChainId 80002)
+                        </a>
+                      ) : (
+                        <span className="font-mono text-micro break-all">{result.contractAddress}</span>
+                      )
+                    }
+                  />
+                )}
                 {result.certificate.reason && <InfoRow className="sm:col-span-2" label="Lý do thu hồi" value={result.certificate.reason} />}
               </div>
             )}
@@ -647,7 +433,7 @@ export function VerifyPage() {
           <CardHeader><CardTitle>Lưu ý khi xác minh</CardTitle></CardHeader>
           <CardContent className="grid gap-2 text-body text-muted-foreground">
             <p className="m-0 flex items-start gap-2"><Lock className="mt-0.5 size-4 flex-none text-primary" /> Chỉ dùng địa chỉ hợp đồng chính thức do Trường công bố.</p>
-            <p className="m-0 flex items-start gap-2"><Upload className="mt-0.5 size-4 flex-none text-primary" /> File PDF gốc được băm ngay trên trình duyệt, không tải lên máy chủ.</p>
+            <p className="m-0 flex items-start gap-2"><Upload className="mt-0.5 size-4 flex-none text-primary" /> Hệ thống băm SHA-256 tệp gốc và đối chiếu trực tiếp với mã băm trên hợp đồng thông minh Polygon Amoy, không lưu nội dung file xác minh.</p>
             <p className="m-0 flex items-start gap-2"><CircleHelp className="mt-0.5 size-4 flex-none text-primary" /> Cần hỗ trợ? Liên hệ Phòng Đào tạo hoặc Khoa quản lý thực tập.</p>
             <Button variant="outline" className="mt-1" asChild>
               <Link to="/dang-nhap">Tôi là sinh viên, xem chứng nhận của tôi <ArrowRight /></Link>

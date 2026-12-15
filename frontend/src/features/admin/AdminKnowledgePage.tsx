@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Eye, EyeOff, FileText, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Database, Eye, EyeOff, FileText, Loader2, Pencil, Plus, RefreshCw, Search, SearchCheck, Trash2, Upload, X } from 'lucide-react';
 import { AppPage, Field, Stat } from '@/components/shared';
 import { DataTable, type Column } from '@/components/blocks/shell';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,9 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { useStore } from '@/data/store';
 import type { KbDocument, KbVisibilityRole } from '@/data/types';
-import { formatDate } from '@/lib/format';
+import { api, type KbSearchHitDto, type KbStatsDto } from '@/lib/api';
+import { formatDate, formatDateTime } from '@/lib/format';
+import { kbRoleToApi } from '@/lib/kb';
 
 const allRoles: { value: KbVisibilityRole; label: string }[] = [
   { value: 'public', label: 'Công khai (Khách)' },
@@ -28,6 +30,9 @@ const allRoles: { value: KbVisibilityRole; label: string }[] = [
   { value: 'employer', label: 'Nhà tuyển dụng' },
   { value: 'admin', label: 'Giáo vụ' },
 ];
+
+const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.md', '.txt'];
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 const emptyDoc: Omit<KbDocument, 'id' | 'updatedAt'> = {
   title: '',
@@ -40,11 +45,58 @@ const emptyDoc: Omit<KbDocument, 'id' | 'updatedAt'> = {
   updatedBy: 'Giáo vụ Khoa CNTT',
 };
 
+type EditingDoc = Omit<KbDocument, 'id' | 'updatedAt'> & { id?: string };
+
+function validateUpload(file: File): string | null {
+  const lower = file.name.toLowerCase();
+  if (!ACCEPTED_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+    return 'Chỉ hỗ trợ tệp .pdf, .docx, .md hoặc .txt.';
+  }
+  if (file.size > MAX_UPLOAD_BYTES) return 'Tệp vượt quá dung lượng tối đa 20 MB.';
+  return null;
+}
+
 export function AdminKnowledgePage() {
-  const { state, session, saveKbDocument, toggleKbDocument, deleteKbDocument } = useStore();
+  const { state, session, notify, saveKbDocument, toggleKbDocument, deleteKbDocument, uploadKbDocument, reindexKb } =
+    useStore();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
-  const [editing, setEditing] = useState<(Omit<KbDocument, 'id' | 'updatedAt'> & { id?: string }) | null>(null);
+  const [editing, setEditing] = useState<EditingDoc | null>(null);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [reindexing, setReindexing] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Retrieval test
+  const [testQuery, setTestQuery] = useState('');
+  const [testRole, setTestRole] = useState<KbVisibilityRole>('student');
+  const [testHits, setTestHits] = useState<KbSearchHitDto[] | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [testError, setTestError] = useState<string | null>(null);
+  const [kbStats, setKbStats] = useState<KbStatsDto | null>(null);
+
+  const loadStats = useCallback(async () => {
+    try {
+      const stats = await api.kbStats();
+      setKbStats(stats);
+    } catch {
+      // Giữ trạng thái hiện tại nếu chưa tải được thống kê.
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void api.kbStats()
+      .then((stats) => {
+        if (!cancelled) setKbStats(stats);
+      })
+      .catch(() => {
+        // Giữ trạng thái hiện tại nếu chưa tải được thống kê.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state.kbDocuments.length]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -54,6 +106,20 @@ export function AdminKnowledgePage() {
       return `${d.title} ${d.summary} ${d.fileName}`.toLowerCase().includes(q);
     });
   }, [state.kbDocuments, query, category]);
+
+  const activeDocs = state.kbDocuments.filter((d) => d.isActive);
+  const indexedChunks = activeDocs.reduce((s, d) => s + (d.chunkCount ?? 0), 0);
+
+  function openNew(withUpload = false) {
+    setUploadFile(null);
+    setEditing({ ...emptyDoc, updatedBy: session?.name ?? 'Giáo vụ' });
+    if (withUpload) window.setTimeout(() => fileInputRef.current?.click(), 150);
+  }
+
+  function closeDialog() {
+    setEditing(null);
+    setUploadFile(null);
+  }
 
   function toggleRole(role: KbVisibilityRole) {
     if (!editing) return;
@@ -66,6 +132,88 @@ export function AdminKnowledgePage() {
     });
   }
 
+  function pickFile(file: File | undefined) {
+    if (!file || !editing) return;
+    const error = validateUpload(file);
+    if (error) {
+      notify(error, 'warning');
+      return;
+    }
+    setUploadFile(file);
+    setEditing({
+      ...editing,
+      title: editing.title.trim() ? editing.title : file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+      fileName: file.name,
+    });
+  }
+
+  async function handleSave() {
+    if (!editing || !editing.title.trim()) {
+      notify('Vui lòng nhập tiêu đề tài liệu.', 'warning');
+      return;
+    }
+    if (editing.visibilityRoles.length === 0) {
+      notify('Chọn ít nhất một vai trò được phép truy xuất.', 'warning');
+      return;
+    }
+    if (!uploadFile && !editing.content.trim()) {
+      notify('Nhập nội dung tài liệu hoặc chọn tệp để tải lên.', 'warning');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (uploadFile && !editing.id) {
+        await uploadKbDocument(uploadFile, {
+          title: editing.title,
+          category: editing.category,
+          visibilityRoles: editing.visibilityRoles,
+          summary: editing.summary,
+        });
+      } else {
+        await saveKbDocument({ ...editing, fileName: editing.fileName.trim() || 'Tai_lieu_moi.md' });
+      }
+      closeDialog();
+      void loadStats();
+    } catch {
+      // toast already shown by the store
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleReindex() {
+    setReindexing(true);
+    try {
+      await reindexKb();
+      void loadStats();
+    } catch {
+      // toast already shown by the store
+    } finally {
+      setReindexing(false);
+    }
+  }
+
+  async function runRetrievalTest() {
+    const q = testQuery.trim();
+    if (!q) return;
+    setTesting(true);
+    setTestError(null);
+    try {
+      setTestHits(await api.searchKb(q, kbRoleToApi(testRole)));
+      void loadStats();
+    } catch (err) {
+      setTestHits(null);
+      setTestError(err instanceof Error ? err.message : 'Không truy xuất được kho tri thức.');
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  function confirmDelete(doc: KbDocument) {
+    if (!window.confirm(`Xóa tài liệu "${doc.title}" khỏi kho tri thức?`)) return;
+    void deleteKbDocument(doc.id).then(() => loadStats()).catch(() => undefined);
+  }
+
   const columns: Column<KbDocument>[] = [
     {
       key: 'title',
@@ -73,7 +221,16 @@ export function AdminKnowledgePage() {
       cell: (doc) => (
         <div className="min-w-0">
           <div className="truncate font-semibold text-foreground">{doc.title}</div>
-          <div className="truncate text-small text-muted-foreground">{doc.fileName} · {doc.summary}</div>
+          <div className="truncate text-small text-muted-foreground">
+            {doc.fileUrl ? (
+              <a href={doc.fileUrl} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
+                {doc.fileName}
+              </a>
+            ) : (
+              doc.fileName
+            )}
+            {doc.summary ? ` · ${doc.summary}` : ''}
+          </div>
         </div>
       ),
     },
@@ -86,7 +243,7 @@ export function AdminKnowledgePage() {
     {
       key: 'roles',
       header: 'Phạm vi vai trò',
-      width: 240,
+      width: 220,
       cell: (doc) => (
         <div className="flex flex-wrap gap-1">
           {doc.visibilityRoles.map((r) => (
@@ -94,6 +251,19 @@ export function AdminKnowledgePage() {
               {allRoles.find((x) => x.value === r)?.label ?? r}
             </Badge>
           ))}
+        </div>
+      ),
+    },
+    {
+      key: 'index',
+      header: 'Chỉ mục',
+      width: 150,
+      cell: (doc) => (
+        <div className="text-small">
+          <div className="font-medium tabular-nums text-foreground">{doc.chunkCount ?? 0} đoạn</div>
+          <div className="text-micro tabular-nums text-muted-foreground" title={doc.embeddingModel}>
+            {doc.indexedAt ? formatDateTime(doc.indexedAt) : 'Chưa lập chỉ mục'}
+          </div>
         </div>
       ),
     },
@@ -111,7 +281,12 @@ export function AdminKnowledgePage() {
       key: 'updated',
       header: 'Cập nhật',
       width: 120,
-      cell: (doc) => <span className="text-small tabular-nums text-muted-foreground">{formatDate(doc.updatedAt)}</span>,
+      cell: (doc) => (
+        <div className="text-small">
+          <div className="tabular-nums text-muted-foreground">{formatDate(doc.updatedAt)}</div>
+          {doc.updatedBy && <div className="truncate text-micro text-muted-foreground">{doc.updatedBy}</div>}
+        </div>
+      ),
     },
     {
       key: '__actions',
@@ -119,14 +294,21 @@ export function AdminKnowledgePage() {
       width: 210,
       cell: (doc) => (
         <div className="flex justify-end gap-1">
-          <Button size="xs" variant="outline" onClick={() => setEditing(doc)}>
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              setUploadFile(null);
+              setEditing(doc);
+            }}
+          >
             <Pencil /> Sửa
           </Button>
-          <Button size="xs" variant="ghost" onClick={() => void toggleKbDocument(doc.id)}>
+          <Button size="xs" variant="ghost" onClick={() => void toggleKbDocument(doc.id).then(() => loadStats()).catch(() => undefined)}>
             {doc.isActive ? <EyeOff /> : <Eye />}
             {doc.isActive ? 'Ẩn' : 'Hiện'}
           </Button>
-          <Button size="xs" variant="ghost" onClick={() => void deleteKbDocument(doc.id)} aria-label="Xóa tài liệu">
+          <Button size="xs" variant="ghost" onClick={() => confirmDelete(doc)} aria-label="Xóa tài liệu">
             <Trash2 className="text-destructive" />
           </Button>
         </div>
@@ -140,28 +322,53 @@ export function AdminKnowledgePage() {
       description="Tải lên, phân quyền vai trò và bật/ẩn tài liệu quy chế phục vụ trợ lý ảo"
       wide
       actions={
-        <Button
-          size="toolbar"
-          onClick={() =>
-            setEditing({
-              ...emptyDoc,
-              updatedBy: session?.name ?? 'Giáo vụ',
-            })
-          }
-        >
-          <Plus /> Thêm tài liệu
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="toolbar" variant="outline" onClick={() => void handleReindex()} disabled={reindexing}>
+            {reindexing ? <Loader2 className="animate-spin" /> : <RefreshCw />} Đánh chỉ mục lại
+          </Button>
+          <Button size="toolbar" variant="outline" onClick={() => openNew(true)}>
+            <Upload /> Tải tệp lên
+          </Button>
+          <Button size="toolbar" onClick={() => openNew()}>
+            <Plus /> Thêm tài liệu
+          </Button>
+        </div>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Tổng tài liệu" value={state.kbDocuments.length} unit="tài liệu" />
-        <Stat label="Đang kích hoạt" value={state.kbDocuments.filter((d) => d.isActive).length} unit="tài liệu" />
+        <Stat label="Đang kích hoạt" value={activeDocs.length} unit="tài liệu" />
+        <Stat label="Đoạn chỉ mục" value={indexedChunks} unit="chunks" />
         <Stat
-          label="Đoạn chỉ mục (ước tính)"
-          value={state.kbDocuments.filter((d) => d.isActive).reduce((s, d) => s + Math.max(1, Math.ceil(d.content.length / 220)), 0)}
-          unit="chunks"
+          label={kbStats?.vectorStore.provider === 'qdrant' ? 'Vector DB (Qdrant HNSW)' : 'Vector Store'}
+          value={kbStats?.vectorStore.pointCount ?? indexedChunks}
+          unit="vectors"
+          description={
+            kbStats
+              ? `${kbStats.vectorStore.healthy ? 'Sẵn sàng' : 'Fallback SQL'} · ${kbStats.embeddingDimensions}d · TB ${kbStats.cache.avgLatencyMs}ms`
+              : 'Hybrid Vector + BM25 + RRF'
+          }
         />
       </div>
+
+      {kbStats && (
+        <Card className="px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-small">
+            <div className="flex flex-wrap items-center gap-2">
+              <Database className="size-4 text-primary" />
+              <span className="font-semibold text-foreground">Hạ tầng RAG hiệu năng cao:</span>
+              <Badge variant={kbStats.vectorStore.healthy ? 'success' : 'secondary'} dot>
+                {kbStats.vectorStore.provider.toUpperCase()} · {kbStats.vectorStore.collection}
+              </Badge>
+              <Badge variant="outline">{kbStats.embeddingModel}</Badge>
+              <Badge variant="outline">Hybrid Dense + BM25 + RRF</Badge>
+            </div>
+            <span className="text-micro tabular-nums text-muted-foreground">
+              Cache: {kbStats.cache.hits} hit / {kbStats.cache.misses} miss · Độ trễ TB: {kbStats.cache.avgLatencyMs} ms
+            </span>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <CardHeader className="flex-wrap items-center justify-between gap-2">
@@ -192,22 +399,126 @@ export function AdminKnowledgePage() {
           columns={columns}
           rows={filtered}
           getRowId={(d) => d.id}
-          minWidthClass="min-w-[60rem]"
+          minWidthClass="min-w-[66rem]"
           emptyTitle="Chưa có tài liệu"
           emptyDescription="Thêm tài liệu quy chế hoặc FAQ để trợ lý ảo trả lời có trích dẫn."
         />
       </Card>
 
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+      <Card>
+        <CardHeader className="flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">
+            <SearchCheck className="size-4 text-primary" /> Thử truy xuất
+          </CardTitle>
+          <span className="text-small text-muted-foreground">Kiểm tra đoạn tri thức trợ lý ảo sẽ dùng theo từng vai trò</span>
+        </CardHeader>
+        <div className="grid gap-3 px-4 pb-4">
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runRetrievalTest();
+            }}
+          >
+            <Input
+              value={testQuery}
+              onChange={(e) => setTestQuery(e.target.value)}
+              placeholder="VD: Điều kiện thực tập tốt nghiệp?"
+              aria-label="Câu hỏi thử truy xuất"
+              className="min-w-[16rem] flex-1"
+            />
+            <NativeSelect
+              value={testRole}
+              onChange={(e) => setTestRole(e.target.value as KbVisibilityRole)}
+              className="w-48"
+              aria-label="Vai trò người hỏi"
+            >
+              {allRoles.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <Button type="submit" size="toolbar" disabled={!testQuery.trim() || testing}>
+              {testing ? <Loader2 className="animate-spin" /> : <Search />} Truy xuất
+            </Button>
+          </form>
+          {testError && <p className="text-small text-destructive">{testError}</p>}
+          {testHits && testHits.length === 0 && (
+            <p className="text-small text-muted-foreground">Không có đoạn tri thức nào khớp với vai trò đã chọn.</p>
+          )}
+          {testHits && testHits.length > 0 && (
+            <ol className="grid gap-2">
+              {testHits.map((hit, i) => (
+                <li key={`${hit.documentId}-${i}`} className="rounded-lg border bg-secondary/30 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Database className="size-3.5 shrink-0 text-primary" />
+                      <span className="truncate font-semibold text-foreground">
+                        [{i + 1}] {hit.title}
+                        {hit.section ? ` – ${hit.section}` : ''}
+                      </span>
+                      <Badge variant="outline">{hit.category}</Badge>
+                    </div>
+                    <Badge variant="secondary" className="tabular-nums">
+                      score {hit.score.toFixed(3)}
+                    </Badge>
+                  </div>
+                  <p className="mt-1.5 line-clamp-3 text-small text-muted-foreground">{hit.snippet}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </Card>
+
+      <Dialog open={!!editing} onOpenChange={(o) => !o && closeDialog()}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editing?.id ? 'Cập nhật tài liệu tri thức' : 'Thêm tài liệu tri thức mới'}</DialogTitle>
             <DialogDescription>
-              Chatbot chỉ truy xuất từ tài liệu đang kích hoạt và khớp vai trò người hỏi.
+              Chatbot chỉ truy xuất từ tài liệu đang kích hoạt và khớp vai trò người hỏi. Lưu sẽ tự động lập chỉ mục lại.
             </DialogDescription>
           </DialogHeader>
           {editing && (
             <div className="grid gap-3">
+              {!editing.id && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed bg-secondary/30 p-3">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={ACCEPTED_EXTENSIONS.join(',')}
+                    className="hidden"
+                    onChange={(e) => {
+                      pickFile(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                  <Button size="xs" variant="outline" type="button" onClick={() => fileInputRef.current?.click()}>
+                    <Upload /> Chọn tệp
+                  </Button>
+                  {uploadFile ? (
+                    <span className="flex min-w-0 items-center gap-1 text-small">
+                      <FileText className="size-3.5 shrink-0 text-primary" />
+                      <span className="truncate">{uploadFile.name}</span>
+                      <span className="text-muted-foreground">({(uploadFile.size / 1024 / 1024).toFixed(2)} MB)</span>
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        type="button"
+                        onClick={() => setUploadFile(null)}
+                        aria-label="Bỏ chọn tệp"
+                      >
+                        <X />
+                      </Button>
+                    </span>
+                  ) : (
+                    <span className="text-small text-muted-foreground">
+                      Tải tệp .pdf, .docx, .md, .txt (≤ 20 MB) để hệ thống tự trích xuất nội dung, hoặc dán nội dung bên dưới.
+                    </span>
+                  )}
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Tiêu đề tài liệu" htmlFor="kb-title" required className="sm:col-span-2">
                   <Input
@@ -233,6 +544,7 @@ export function AdminKnowledgePage() {
                   <Input
                     id="kb-file"
                     value={editing.fileName}
+                    disabled={!!uploadFile}
                     onChange={(e) => setEditing({ ...editing, fileName: e.target.value })}
                     placeholder="Quy_che_2026.pdf"
                   />
@@ -245,15 +557,17 @@ export function AdminKnowledgePage() {
                   onChange={(e) => setEditing({ ...editing, summary: e.target.value })}
                 />
               </Field>
-              <Field label="Nội dung trích xuất (chunks)" htmlFor="kb-content" required>
-                <Textarea
-                  id="kb-content"
-                  className="min-h-32"
-                  value={editing.content}
-                  onChange={(e) => setEditing({ ...editing, content: e.target.value })}
-                  placeholder="Dán nội dung quy chế / hướng dẫn để hệ thống lập chỉ mục vector..."
-                />
-              </Field>
+              {!uploadFile && (
+                <Field label="Nội dung trích xuất (chunks)" htmlFor="kb-content" required>
+                  <Textarea
+                    id="kb-content"
+                    className="min-h-32"
+                    value={editing.content}
+                    onChange={(e) => setEditing({ ...editing, content: e.target.value })}
+                    placeholder="Dán nội dung quy chế / hướng dẫn để hệ thống lập chỉ mục vector..."
+                  />
+                </Field>
+              )}
               <Field label="Phạm vi vai trò được phép truy xuất" htmlFor="kb-roles">
                 <div className="flex flex-wrap gap-3 pt-1">
                   {allRoles.map((r) => (
@@ -270,17 +584,12 @@ export function AdminKnowledgePage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>Hủy</Button>
-            <Button
-              onClick={() => {
-                if (!editing || !editing.title.trim() || !editing.content.trim()) return;
-                void saveKbDocument({
-                  ...editing,
-                  fileName: editing.fileName.trim() || 'Tai_lieu_moi.pdf',
-                }).then(() => setEditing(null));
-              }}
-            >
-              Lưu tài liệu
+            <Button variant="outline" onClick={closeDialog} disabled={saving}>
+              Hủy
+            </Button>
+            <Button onClick={() => void handleSave()} disabled={saving}>
+              {saving && <Loader2 className="animate-spin" />}
+              {uploadFile && !editing?.id ? 'Tải lên & lập chỉ mục' : 'Lưu tài liệu'}
             </Button>
           </DialogFooter>
         </DialogContent>

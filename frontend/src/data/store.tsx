@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api, getAccessToken, type ApiUser, type AttachmentUploadResult } from '@/lib/api';
+import { kbRoleToApi, mapKbDocument, toKbDocumentInput } from '@/lib/kb';
 import { criteriaTemplates } from '@/lib/rubric';
 import type {
   AppState,
@@ -52,74 +53,6 @@ export interface Toast {
   tone: ToastTone;
 }
 
-const defaultKbDocuments: KbDocument[] = [
-  {
-    id: 'kb-1',
-    title: 'Quy chế Thực tập Công sở & Thực tập Tốt nghiệp (Khoa CNTT)',
-    category: 'Quy chế',
-    visibilityRoles: ['public', 'student', 'lecturer', 'employer', 'admin'],
-    fileName: 'Quy_che_Thuc_tap_DThU_2026.pdf',
-    summary: 'Điều kiện tín chỉ, thời lượng thực tập, tỷ lệ nhật ký và công thức tính điểm chuẩn.',
-    content:
-      'Thực tập công sở (TTCS) yêu cầu tối thiểu 70 tín chỉ, thời lượng 6–8 tuần, công thức điểm: 40% DN + 20% Quá trình GVHD + 40% Báo cáo GVHD. Thực tập tốt nghiệp (TTTN) yêu cầu tối thiểu 110 tín chỉ và đã đạt TTCS, thời lượng 10–15 tuần, bắt buộc nộp đề cương được GVHD duyệt, công thức điểm: 30% DN + 30% Báo cáo GVHD + 40% Phản biện GVPB. Điểm đạt từ 5.0 trở lên và không thành phần nào bằng 0.',
-    isActive: true,
-    updatedBy: 'Giáo vụ Khoa CNTT',
-    updatedAt: '2026-09-01T08:00:00.000Z',
-  },
-  {
-    id: 'kb-2',
-    title: 'Hướng dẫn đăng ký thực tập, nộp nhật ký & báo cáo cuối',
-    category: 'Hướng dẫn',
-    visibilityRoles: ['public', 'student'],
-    fileName: 'Huong_dan_Sinh_vien_Thuc_tap.pdf',
-    summary: 'Quy trình 3 nguồn tiếp nhận, hạn nộp nhật ký Chủ nhật 23:59 và điều kiện nộp báo cáo.',
-    content:
-      'Sinh viên có thể có nơi thực tập qua 3 cách: ứng tuyển tin tuyển dụng trên hệ thống (xác nhận Offer trong 72 giờ), tự liên hệ doanh nghiệp (kèm giấy tiếp nhận PDF/JPG/PNG ≤ 5 MB), hoặc đề nghị Khoa phân công. Nhật ký tuần nộp trước 23:59 Chủ nhật hằng tuần; cần đạt tối thiểu 80% số tuần mới được nộp báo cáo cuối (PDF ≤ 20 MB). Chỉ được xin đổi nơi thực tập trong 2 tuần đầu.',
-    isActive: true,
-    updatedBy: 'Giáo vụ Khoa CNTT',
-    updatedAt: '2026-09-05T09:00:00.000Z',
-  },
-  {
-    id: 'kb-3',
-    title: 'Hướng dẫn Giảng viên hướng dẫn & Phản biện',
-    category: 'Hướng dẫn',
-    visibilityRoles: ['lecturer', 'admin'],
-    fileName: 'Huong_dan_Giang_vien_Cham_diem.pdf',
-    summary: 'Quy trình duyệt đề cương, cảnh báo chậm tiến độ >= 2 tuần và rubric chấm điểm.',
-    content:
-      'Mỗi GVHD hướng dẫn tối đa 15 sinh viên/đợt, GVPB phản biện tối đa 15 sinh viên/đợt và GVPB phải khác GVHD. Hệ thống cảnh báo chậm tiến độ khi sinh viên có từ 2 tuần quá hạn chưa nộp nhật ký. Điểm thành phần giữ 2 chữ số thập phân, điểm tổng kết làm tròn 1 chữ số (half-up).',
-    isActive: true,
-    updatedBy: 'Giáo vụ Khoa CNTT',
-    updatedAt: '2026-09-06T10:00:00.000Z',
-  },
-  {
-    id: 'kb-4',
-    title: 'Hướng dẫn Doanh nghiệp đăng tin, phỏng vấn & đánh giá',
-    category: 'Hướng dẫn',
-    visibilityRoles: ['public', 'employer', 'admin'],
-    fileName: 'Huong_dan_Doanh_nghiep_NTD.pdf',
-    summary: 'Xác thực MST, phân quyền HR/Mentor, gửi đề nghị 72h và phiếu đánh giá cuối kỳ.',
-    content:
-      'Doanh nghiệp đăng ký tài khoản bằng mã số thuế 10 hoặc 13 số và chờ Giáo vụ xác thực. Có thể mời HR (quản lý tin, ứng viên) và Mentor (xác nhận nhật ký, chấm phiếu đánh giá). Đề nghị nhận thực tập (Offer) có hiệu lực 72 giờ. Phiếu đánh giá cuối kỳ mở trước ngày kết thúc 7 ngày.',
-    isActive: true,
-    updatedBy: 'Giáo vụ Khoa CNTT',
-    updatedAt: '2026-09-07T10:00:00.000Z',
-  },
-  {
-    id: 'kb-5',
-    title: 'Hướng dẫn xác minh chứng nhận số trên Blockchain',
-    category: 'FAQ',
-    visibilityRoles: ['public', 'student', 'lecturer', 'employer', 'admin'],
-    fileName: 'FAQ_Xac_minh_Chung_nhan_Blockchain.pdf',
-    summary: 'Cách quét mã QR hoặc tải file PDF để kiểm tra mã băm SHA-256 trên Polygon Amoy.',
-    content:
-      'Mỗi chứng nhận thực tập đạt chuẩn được gắn mã định danh ngẫu nhiên (recordId) và mã băm SHA-256 của file PDF ghi lên smart contract InternshipRegistry trên mạng Polygon Amoy Testnet. Bên thứ ba vào trang /xac-minh, nhập mã hoặc tải file PDF gốc để trình duyệt tự băm và đối chiếu trạng thái Hợp lệ / Đã thu hồi / Không khớp.',
-    isActive: true,
-    updatedBy: 'Nhóm Blockchain',
-    updatedAt: '2026-09-10T10:00:00.000Z',
-  },
-];
-
 const emptyState: AppState = {
   students: [],
   lecturers: [],
@@ -133,7 +66,7 @@ const emptyState: AppState = {
   evaluations: [],
   certificates: [],
   issuers: [],
-  kbDocuments: defaultKbDocuments,
+  kbDocuments: [],
   appointments: [],
   evaluationHashes: [],
   notifications: [],
@@ -222,6 +155,7 @@ interface StoreValue {
   unlockGrade: (internshipId: string, reason: string) => Promise<void>;
   issueCertificate: (internshipId: string) => Promise<void>;
   issueCertificates: (internshipIds: string[]) => Promise<void>;
+  issuePeriodCertificates: (periodId: string) => Promise<void>;
   revokeCertificate: (certificateId: string, reason: string, reissue?: boolean) => Promise<void>;
   retryCertificate: (certificateId: string) => Promise<void>;
   grantIssuer: (walletAddress: string, label: string) => Promise<void>;
@@ -237,6 +171,8 @@ interface StoreValue {
   saveKbDocument: (doc: Omit<KbDocument, 'id' | 'updatedAt'> & { id?: string }) => Promise<void>;
   toggleKbDocument: (id: string) => Promise<void>;
   deleteKbDocument: (id: string) => Promise<void>;
+  uploadKbDocument: (file: File, meta: Pick<KbDocument, 'title' | 'category' | 'visibilityRoles' | 'summary'>) => Promise<void>;
+  reindexKb: () => Promise<void>;
   createAppointment: (input: Omit<Appointment, 'id' | 'status'>) => Promise<void>;
   updateAppointment: (id: string, patch: Partial<Appointment>) => Promise<void>;
   verify: (recordId: string, hash?: string) => VerifyResult;
@@ -411,6 +347,7 @@ function mapInternship(i: Record<string, unknown>): Internship {
     status: statusMap[st] ?? 'pending',
     finalScore: i.finalScore !== null && i.finalScore !== undefined ? Number(i.finalScore) : undefined,
     published: Boolean(i.scorePublished ?? i.isScorePublished),
+    scoreLocked: Boolean(i.scoreLocked ?? i.isScoreLocked),
     rejectReason: i.reviewNote ? String(i.reviewNote) : undefined,
   };
 }
@@ -482,16 +419,27 @@ function mapEvaluation(e: Record<string, unknown>): Evaluation {
 
 function mapCertificate(c: Record<string, unknown>): Certificate {
   const st = String(c.status ?? 'Queued').toLowerCase() as CertificateStatus;
+  const rt = String(c.recordType ?? 'Certificate');
   return {
     id: String(c.id),
     internshipId: String(c.internshipId),
     studentId: String(c.studentId ?? c.internshipStudentId ?? ''),
-    recordId: String(c.recordIdHex ?? ''),
-    dataHash: String(c.dataHashHex ?? ''),
+    studentName: c.studentName ? String(c.studentName) : undefined,
+    studentCode: c.studentCode ? String(c.studentCode) : undefined,
+    recordType:
+      rt === 'FinalReportHash' || rt === 'EvaluationHash' ? rt : 'Certificate',
+    recordId: String(c.recordId ?? c.recordIdHex ?? ''),
+    dataHash: String(c.dataHash ?? c.dataHashHex ?? ''),
     txHash: c.txHash ? String(c.txHash) : '',
+    chainId: c.chainId != null ? Number(c.chainId) : undefined,
+    contractAddress: c.contractAddress ? String(c.contractAddress) : undefined,
     status: st,
+    failureReason: c.failureReason ? String(c.failureReason) : undefined,
+    retryCount: c.retryCount != null ? Number(c.retryCount) : undefined,
+    replacedBy: c.replacedById ? String(c.replacedById) : undefined,
     issuedAt: String(c.confirmedAt ?? c.createdAt ?? new Date().toISOString()),
     reason: c.revokeReason ? String(c.revokeReason) : undefined,
+    verifyUrl: c.verifyUrl ? String(c.verifyUrl) : undefined,
   };
 }
 
@@ -705,7 +653,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const mappedCerts = (certRes as Array<Record<string, unknown>>).map(mapCertificate);
+      const allBlockchainRecords = (certRes as Array<Record<string, unknown>>).map(mapCertificate);
+      const mappedCerts = allBlockchainRecords.filter((c) => !c.recordType || c.recordType === 'Certificate');
+      const mappedEvalHashes: EvaluationHashRecord[] = allBlockchainRecords
+        .filter((c) => c.recordType === 'FinalReportHash' || c.recordType === 'EvaluationHash')
+        .map((c) => ({
+          id: c.id,
+          internshipId: c.internshipId,
+          studentName: c.studentName,
+          kind: c.recordType === 'FinalReportHash' ? 'report' : 'company_eval',
+          sha256: c.dataHash,
+          txHash: c.txHash,
+          status: c.status,
+          recordedAt: c.issuedAt,
+        }));
       const mappedNotifs: Notification[] = (notifRes.items as Array<Record<string, unknown>>).map((n) => ({
         id: String(n.id),
         userId: uid,
@@ -723,6 +684,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       let mappedUsers: AppUser[] = [];
       let adminNews: PortalNews[] | null = null;
       let adminGallery: GalleryPhoto[] | null = null;
+      let adminKb: KbDocument[] | null = null;
 
       if (role === 'student') {
         const mineApps = (await api.applications().catch(() => [])) as Array<Record<string, unknown>>;
@@ -755,14 +717,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         extraJobs = (myJobs as Array<Record<string, unknown>>).map(mapJob);
         if (myCo) extraCompanies = [mapCompany(myCo as Record<string, unknown>)];
       } else if (role === 'admin') {
-        const [coRes, pendingJobs, lects, usersRes, newsRes, galRes] = await Promise.all([
+        const [coRes, pendingJobs, lects, usersRes, newsRes, galRes, kbRes] = await Promise.all([
           api.companies('?pageSize=100').catch(() => ({ items: [] })),
           api.pendingJobPosts().catch(() => []),
           api.adminLecturers().catch(() => []),
           api.adminUsers('?pageSize=100').catch(() => ({ items: [] })),
           api.adminNews().catch(() => null),
           api.adminGallery().catch(() => null),
+          api.kbDocuments().catch(() => null),
         ]);
+        if (Array.isArray(kbRes)) adminKb = kbRes.map(mapKbDocument);
         extraCompanies = (coRes.items as Array<Record<string, unknown>>).map(mapCompany);
         extraJobs = (pendingJobs as Array<Record<string, unknown>>).map(mapJob);
         extraLecturers = (lects as Array<Record<string, unknown>>).map((l) => ({
@@ -848,6 +812,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           reports: mappedReports,
           evaluations: mappedEvals,
           certificates: mappedCerts,
+          evaluationHashes: mappedEvalHashes,
           issuers: (issuersRes as Array<Record<string, unknown>>).length
             ? (issuersRes as Array<Record<string, unknown>>).map((x) => ({
                 id: String(x.id),
@@ -863,6 +828,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           users: mappedUsers,
           news: adminNews ?? prev.news,
           gallery: adminGallery ?? prev.gallery,
+          kbDocuments: adminKb ?? (role === 'admin' ? prev.kbDocuments : []),
         };
       });
     },
@@ -908,8 +874,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await refreshAll(role, userId);
       })
       .catch(() => {
+        if (!mounted) return;
         api.logout();
-        if (mounted) setSession(null);
+        setSession(null);
       })
       .finally(() => {
         if (mounted) setAuthReady(true);
@@ -1473,6 +1440,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [runMutation],
   );
 
+  const issuePeriodCertificates = useCallback<StoreValue['issuePeriodCertificates']>(
+    async (periodId) => {
+      try {
+        const res = await api.issueCertificateBatch(periodId);
+        await refreshAll();
+        notify(
+          res.issued > 0
+            ? `Đã xếp hàng cấp ${res.issued} chứng nhận cho toàn đợt.`
+            : 'Không có hồ sơ mới đủ điều kiện (Đạt, đã công bố và đã khóa điểm) trong đợt này.',
+          res.issued > 0 ? 'success' : 'info',
+        );
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Không thể cấp chứng nhận hàng loạt.', 'destructive');
+        throw err;
+      }
+    },
+    [notify, refreshAll],
+  );
+
   const revokeCertificate = useCallback<StoreValue['revokeCertificate']>(
     async (certificateId, reason, reissue = false) => {
       await runMutation(
@@ -1485,67 +1471,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const grantIssuer = useCallback<StoreValue['grantIssuer']>(
     async (walletAddress, label) => {
-      try {
-        await api.grantIssuer({ walletAddress, label });
-        await refreshAll();
-      } catch {
-        setState((prev) => ({
-          ...prev,
-          issuers: [
-            {
-              id: `iss-${Date.now()}`,
-              walletAddress,
-              label,
-              isActive: true,
-              grantedAt: new Date().toISOString(),
-            },
-            ...prev.issuers,
-          ],
-        }));
-      }
-      notify(`Đã cấp quyền phát hành (ISSUER_ROLE) cho ${label}.`);
+      await runMutation(
+        () => api.grantIssuer({ walletAddress, label }),
+        `Đã cấp quyền phát hành (ISSUER_ROLE) cho ${label}.`,
+      );
     },
-    [notify, refreshAll],
+    [runMutation],
   );
 
   const revokeIssuer = useCallback<StoreValue['revokeIssuer']>(
     async (issuerId, reason) => {
-      try {
-        await api.revokeIssuer(issuerId, { reason });
-        await refreshAll();
-      } catch {
-        setState((prev) => ({
-          ...prev,
-          issuers: prev.issuers.map((i) =>
-            i.id === issuerId ? { ...i, isActive: false, revokedAt: new Date().toISOString(), revokeReason: reason } : i,
-          ),
-        }));
-      }
-      notify('Đã thu hồi quyền phát hành ví.');
+      await runMutation(() => api.revokeIssuer(issuerId, { reason }), 'Đã thu hồi quyền phát hành ví.');
     },
-    [notify, refreshAll],
+    [runMutation],
   );
 
   const recordEvaluationHash = useCallback<StoreValue['recordEvaluationHash']>(
     async (internshipId, kind, label) => {
-      const seed = `${internshipId}:${kind}:${Date.now()}`;
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(seed));
-      const sha256 =
-        '0x' +
-        Array.from(new Uint8Array(digest))
-          .map((b) => b.toString(16).padStart(2, '0'))
-          .join('');
-      const txHash = '0x' + sha256.slice(2, 66);
-      setState((prev) => ({
-        ...prev,
-        evaluationHashes: [
-          { id: `eh-${Date.now()}`, internshipId, kind, sha256, txHash, recordedAt: new Date().toISOString() },
-          ...prev.evaluationHashes,
-        ],
-      }));
-      notify(`Đã ghi mã băm SHA-256 (${label}) lên chuỗi.`);
+      const recordType = kind === 'report' ? 'FinalReportHash' : 'EvaluationHash';
+      await runMutation(
+        () => api.anchorHash(internshipId, recordType),
+        `Đã xếp hàng ghi mã băm SHA-256 (${label}) lên chuỗi.`,
+      );
     },
-    [notify],
+    [runMutation],
   );
 
   const updatePeriod = useCallback<StoreValue['updatePeriod']>(
@@ -1631,45 +1580,58 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const saveKbDocument = useCallback<StoreValue['saveKbDocument']>(
     async (doc) => {
-      setState((prev) => {
-        const now = new Date().toISOString();
-        if (doc.id) {
-          return {
-            ...prev,
-            kbDocuments: prev.kbDocuments.map((d) => (d.id === doc.id ? { ...d, ...doc, updatedAt: now } : d)),
-          };
-        }
-        return {
-          ...prev,
-          kbDocuments: [{ ...doc, id: `kb-${Date.now()}`, updatedAt: now }, ...prev.kbDocuments],
-        };
-      });
-      notify(doc.id ? 'Đã cập nhật tài liệu tri thức.' : 'Đã thêm tài liệu tri thức mới.');
+      const body = toKbDocumentInput(doc);
+      await runMutation(
+        () => (doc.id ? api.updateKbDocument(doc.id, body) : api.createKbDocument(body)),
+        doc.id ? 'Đã cập nhật và lập chỉ mục lại tài liệu tri thức.' : 'Đã thêm và lập chỉ mục tài liệu tri thức mới.',
+      );
     },
-    [notify],
+    [runMutation],
   );
 
   const toggleKbDocument = useCallback<StoreValue['toggleKbDocument']>(
     async (id) => {
-      setState((prev) => ({
-        ...prev,
-        kbDocuments: prev.kbDocuments.map((d) => (d.id === id ? { ...d, isActive: !d.isActive, updatedAt: new Date().toISOString() } : d)),
-      }));
-      notify('Đã cập nhật trạng thái hiển thị tài liệu.');
+      const doc = state.kbDocuments.find((d) => d.id === id);
+      if (!doc) return;
+      await runMutation(
+        () => api.setKbDocumentActive(id, !doc.isActive),
+        doc.isActive ? 'Đã ẩn tài liệu khỏi trợ lý ảo.' : 'Đã kích hoạt lại tài liệu tri thức.',
+      );
     },
-    [notify],
+    [runMutation, state.kbDocuments],
   );
 
   const deleteKbDocument = useCallback<StoreValue['deleteKbDocument']>(
     async (id) => {
-      setState((prev) => ({
-        ...prev,
-        kbDocuments: prev.kbDocuments.filter((d) => d.id !== id),
-      }));
-      notify('Đã xóa tài liệu tri thức.');
+      await runMutation(() => api.deleteKbDocument(id), 'Đã xóa tài liệu tri thức.');
     },
-    [notify],
+    [runMutation],
   );
+
+  const uploadKbDocument = useCallback<StoreValue['uploadKbDocument']>(
+    async (file, meta) => {
+      await runMutation(
+        () =>
+          api.uploadKbDocument(file, {
+            title: meta.title.trim(),
+            category: meta.category,
+            visibilityRoles: meta.visibilityRoles.map(kbRoleToApi),
+            summary: meta.summary,
+          }),
+        `Đã tải lên và lập chỉ mục tệp "${file.name}".`,
+      );
+    },
+    [runMutation],
+  );
+
+  const reindexKb = useCallback<StoreValue['reindexKb']>(async () => {
+    let count = 0;
+    await runMutation(async () => {
+      const res = await api.reindexKb();
+      count = res?.documents ?? 0;
+    });
+    notify(`Đã đánh chỉ mục lại ${count} tài liệu tri thức.`);
+  }, [notify, runMutation]);
 
   const createAppointment = useCallback<StoreValue['createAppointment']>(
     async (input) => {
@@ -1730,28 +1692,44 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           : outcome === 'hashmismatch' || outcome === 'mismatch'
             ? 'mismatch'
             : 'notfound';
+    const periodName = res.periodName ? String(res.periodName) : undefined;
+    const rawType = res.internshipType ? String(res.internshipType).toUpperCase() : '';
+    const periodFold = (periodName ?? '').toLowerCase();
+    const internshipType: InternshipType | undefined =
+      rawType === 'TTCS' || rawType === 'TTTN'
+        ? rawType
+        : periodFold.includes('tttn') || periodFold.includes('tốt nghiệp')
+          ? 'TTTN'
+          : periodFold.includes('ttcs') || periodFold.includes('công sở')
+            ? 'TTCS'
+            : undefined;
+    const chainId = res.chainId != null ? Number(res.chainId) : undefined;
+    const contractAddress = res.contractAddress ? String(res.contractAddress) : undefined;
     return {
       kind,
+      message: res.message ? String(res.message) : undefined,
       studentName: res.studentName ? String(res.studentName) : undefined,
       companyName: res.companyName ? String(res.companyName) : undefined,
-      internshipType: res.internshipType
-        ? (String(res.internshipType).toUpperCase() as InternshipType)
-        : res.periodName
-          ? (String(res.periodName).toUpperCase() as InternshipType)
+      periodName,
+      internshipType,
+      contractAddress,
+      chainId,
+      certificate:
+        kind !== 'notfound' && res.recordIdHex
+          ? {
+              id: String(res.recordIdHex),
+              internshipId: '',
+              studentId: res.studentId ? String(res.studentId) : '',
+              recordId: String(res.recordIdHex),
+              dataHash: String(res.dataHashHex ?? ''),
+              txHash: res.txHash ? String(res.txHash) : '',
+              chainId,
+              contractAddress,
+              status: kind === 'revoked' ? 'revoked' : 'confirmed',
+              issuedAt: String(res.issuedAt ?? new Date().toISOString()),
+              reason: res.revokeReason ? String(res.revokeReason) : undefined,
+            }
           : undefined,
-      certificate: res.recordIdHex
-        ? {
-            id: String(res.recordIdHex),
-            internshipId: '',
-            studentId: res.studentId ? String(res.studentId) : '',
-            recordId: String(res.recordIdHex),
-            dataHash: String(res.dataHashHex ?? ''),
-            txHash: res.txHash ? String(res.txHash) : '',
-            status: kind === 'revoked' ? 'revoked' : 'confirmed',
-            issuedAt: String(res.issuedAt ?? new Date().toISOString()),
-            reason: res.revokeReason ? String(res.revokeReason) : undefined,
-          }
-        : undefined,
     };
   };
 
@@ -1970,6 +1948,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       unlockGrade,
       issueCertificate,
       issueCertificates,
+      issuePeriodCertificates,
       revokeCertificate,
       retryCertificate,
       grantIssuer,
@@ -1982,6 +1961,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       saveKbDocument,
       toggleKbDocument,
       deleteKbDocument,
+      uploadKbDocument,
+      reindexKb,
       createAppointment,
       updateAppointment,
       verify,
@@ -2008,7 +1989,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       submitLog, reviewLog, confirmMentorLog, submitReport, reviewReport, gradeInternship,
       updateApplicationStatus, createPost, updatePost, submitPost, decidePost, updateCompany,
       registerCompany, decideCompany, createPeriod, togglePeriod, decideRegistration, assignWaitingCompany, assignLecturer,
-      publishGrades, unlockGrade, issueCertificate, issueCertificates, revokeCertificate, retryCertificate, grantIssuer, revokeIssuer, recordEvaluationHash, updatePeriod, cloneJobPost, withdrawOffer, importAccounts, saveKbDocument, toggleKbDocument, deleteKbDocument, createAppointment, updateAppointment, verify,
+      publishGrades, unlockGrade, issueCertificate, issueCertificates, issuePeriodCertificates, revokeCertificate, retryCertificate, grantIssuer, revokeIssuer, recordEvaluationHash, updatePeriod, cloneJobPost, withdrawOffer, importAccounts, saveKbDocument, toggleKbDocument, deleteKbDocument, uploadKbDocument, reindexKb, createAppointment, updateAppointment, verify,
       verifyRemote, verifyFileRemote, markNotificationsRead, markNotificationRead, requestCancellation,
       decideCancellation, reviewCompany, sendGroupNotice, approveInternshipsBatch, autoAssignPeriod, createAccount, toggleUserStatus, saveNews, deleteNews, savePhoto, deletePhoto,
     ],

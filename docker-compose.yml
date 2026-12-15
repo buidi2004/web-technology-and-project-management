@@ -18,5 +18,21 @@ services:
       retries: 10
       start_period: 20s
 
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    container_name: internship-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - internship-qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && printf \"GET /readyz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 volumes:
   internship-sqlserver-data:
+  internship-qdrant-data:

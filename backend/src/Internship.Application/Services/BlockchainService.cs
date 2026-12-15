@@ -37,7 +37,7 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
     /// <summary>UC-BC-01.</summary>
     public async Task<CertificateDto> IssueCertificateAsync(Guid internshipId, CancellationToken ct) => await IssueCoreAsync(internshipId, null, ct);
 
-    private async Task<CertificateDto> IssueCoreAsync(Guid internshipId, Guid? replacesId, CancellationToken ct)
+    private async Task<CertificateDto> IssueCoreAsync(Guid internshipId, Guid? replacesId, CancellationToken ct, string? precomputedRecordId = null, bool saveChanges = true)
     {
         var i = Guard.Found(await db.Internships.Include(x => x.Period).Include(x => x.Student).ThenInclude(s => s.User)
             .FirstOrDefaultAsync(x => x.Id == internshipId, ct), "Đăng ký thực tập");
@@ -47,7 +47,7 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
             b.Status != BlockchainRecordStatus.Revoked && b.Id != replacesId, ct);
         if (active) throw new ConflictException("Sinh viên đã có chứng nhận hiệu lực. Hãy thu hồi trước khi cấp lại (BR-19)");
 
-        var recordId = RandomHex(32);
+        var recordId = precomputedRecordId ?? RandomHex(32);
         var salt = RandomHex(16);
         var now = clock.GetUtcNow().UtcDateTime;
         // Nội dung chứng nhận (file hash). Dữ liệu cá nhân chỉ nằm trong file, không lên chuỗi (BR-18).
@@ -72,8 +72,16 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
         };
         db.BlockchainRecords.Add(rec);
         if (replacesId is { } rid) (await db.BlockchainRecords.FirstAsync(b => b.Id == rid, ct)).ReplacedById = rec.Id;
+        else
+        {
+            // Cấp lại sau khi thu hồi + mở khóa sửa điểm (BR-19): liên kết bản thu hồi gần nhất chưa có bản thay thế.
+            var lastRevoked = await db.BlockchainRecords
+                .Where(b => b.InternshipId == i.Id && b.RecordType == BlockchainRecordType.Certificate && b.Status == BlockchainRecordStatus.Revoked && b.ReplacedById == null)
+                .OrderByDescending(b => b.RevokedAt).FirstOrDefaultAsync(ct);
+            if (lastRevoked is not null) lastRevoked.ReplacedById = rec.Id;
+        }
         notifier.Audit("IssueCertificate", "BlockchainRecord", rec.Id, newValues: new { recordId });
-        await db.SaveChangesAsync(ct);
+        if (saveChanges) await db.SaveChangesAsync(ct);
         return ToDto(rec, i.StudentId, i.Student.User.FullName, i.Student.StudentCode);
     }
 
@@ -167,15 +175,25 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>UC-BC-03: thu hồi, tùy chọn cấp lại (liên kết 2 bản).</summary>
+    /// <summary>UC-BC-03: thu hồi, tùy chọn cấp lại (liên kết 2 bản, nguyên tử: chỉ lưu bản mới khi thu hồi on-chain thành công).</summary>
     public async Task<CertificateDto?> RevokeAsync(Guid recordId, RevokeRequest r, CancellationToken ct)
     {
         Guard.Require(!string.IsNullOrWhiteSpace(r.Reason), "Phải nhập lý do thu hồi");
         var b = Guard.Found(await db.BlockchainRecords.FirstOrDefaultAsync(x => x.Id == recordId, ct), "Bản ghi blockchain");
         if (b.Status == BlockchainRecordStatus.Revoked) throw new ConflictException("Bản ghi đã thu hồi");
-        CertificateDto? fresh = null;
-        if (r.Reissue) fresh = await IssueCoreAsync(b.InternshipId, b.Id, ct);
-        var replacedRecordId = fresh?.RecordId;
+        if (r.Reissue && b.RecordType != BlockchainRecordType.Certificate)
+            throw new BadRequestException("Chỉ hỗ trợ cấp lại cho chứng nhận thực tập");
+
+        // Kiểm tra điều kiện BR-17 trước khi gọi giao dịch thu hồi on-chain nếu có yêu cầu cấp lại.
+        string? replacedRecordId = null;
+        if (r.Reissue)
+        {
+            var internship = Guard.Found(await db.Internships.AsNoTracking().FirstOrDefaultAsync(x => x.Id == b.InternshipId, ct), "Đăng ký thực tập");
+            if (internship.Status != InternshipStatus.Passed || !internship.IsScorePublished || !internship.IsScoreLocked)
+                throw new ConflictException("Chỉ cấp lại chứng nhận khi SV đạt và điểm đã công bố, khóa (BR-17)");
+            replacedRecordId = RandomHex(32);
+        }
+
         if (b.Status == BlockchainRecordStatus.Confirmed)
         {
             try
@@ -186,6 +204,9 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
             }
             catch (Exception ex) { throw new ConflictException("Không gọi được blockchain để thu hồi: " + ex.Message); }
         }
+
+        CertificateDto? fresh = null;
+        if (r.Reissue) fresh = await IssueCoreAsync(b.InternshipId, b.Id, ct, precomputedRecordId: replacedRecordId, saveChanges: false);
         b.Status = BlockchainRecordStatus.Revoked; b.RevokeReason = r.Reason; b.RevokedAt = clock.GetUtcNow().UtcDateTime;
         if (fresh is not null) b.ReplacedById = fresh.Id;
         var sid = await db.Internships.Where(i => i.Id == b.InternshipId).Select(i => i.StudentId).FirstAsync(ct);
@@ -272,6 +293,10 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
         var b = Guard.Found(await db.BlockchainRecords.AsNoTracking().Include(x => x.Internship).FirstOrDefaultAsync(x => x.Id == recordId, ct), "Chứng nhận");
         var uid = me.GetRequiredUserId();
         if (me.Role == Role.Student && b.Internship.StudentId != uid) throw new ForbiddenException("Không phải chứng nhận của bạn");
+        if (me.Role == Role.Lecturer && b.Internship.LecturerId != uid) throw new ForbiddenException("Sinh viên không thuộc phạm vi hướng dẫn của bạn");
+        if (me.Role == Role.CompanyMember && (b.Internship.CompanyId is null || b.Internship.CompanyId != await notifier.CompanyIdOfAsync(uid, ct)))
+            throw new ForbiddenException("Chứng nhận không thuộc doanh nghiệp của bạn");
+        if (string.IsNullOrEmpty(b.FileUrl)) throw new NotFoundException("Bản ghi này không có tệp chứng nhận");
         var fileId = Guid.Parse(b.FileUrl!.Split('/').Last());
         return await files.OpenAsync(fileId, ct);
     }
@@ -289,7 +314,8 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
         Guard.Require(!string.IsNullOrWhiteSpace(label), "Phải nhập nhãn ví");
         if (chain.IssuerAddress.Length > 0 && !string.Equals(walletAddress, chain.IssuerAddress, StringComparison.OrdinalIgnoreCase))
             throw new ConflictException("Backend hiện chỉ có thể ký bằng ví được cấu hình");
-        if (await db.BlockchainIssuers.AnyAsync(i => i.WalletAddress == walletAddress && i.IsActive, ct)) throw new ConflictException("Ví đã được cấp quyền");
+        var normalizedWallet = walletAddress.ToLowerInvariant();
+        if (await db.BlockchainIssuers.AnyAsync(i => i.WalletAddress.ToLower() == normalizedWallet && i.IsActive, ct)) throw new ConflictException("Ví đã được cấp quyền");
         await chain.SetIssuerAsync(walletAddress, true, ct);
         var i = new BlockchainIssuer { WalletAddress = walletAddress, Label = label, GrantedByUserId = me.GetRequiredUserId() };
         db.BlockchainIssuers.Add(i);
@@ -302,6 +328,7 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
     {
         Guard.Require(!string.IsNullOrWhiteSpace(reason), "Phải nhập lý do");
         var i = Guard.Found(await db.BlockchainIssuers.FirstOrDefaultAsync(x => x.Id == id, ct), "Quyền phát hành");
+        if (!i.IsActive) throw new ConflictException("Ví phát hành đã bị thu hồi trước đó");
         await chain.SetIssuerAsync(i.WalletAddress, false, ct);
         i.IsActive = false; i.RevokedAt = clock.GetUtcNow().UtcDateTime; i.RevokeReason = reason;
         notifier.Audit("RevokeIssuer", "BlockchainIssuer", i.Id, reason: reason);

@@ -56,6 +56,123 @@ export interface AttachmentUploadResult {
   category: string;
 }
 
+// RAG Chatbot & Knowledge Base
+export type ApiChatRole = 'Guest' | 'Student' | 'Lecturer' | 'CompanyMember' | 'Admin';
+export type KbCategory = 'Quy chế' | 'Hướng dẫn' | 'Biểu mẫu' | 'FAQ';
+
+export interface ChatSessionDto {
+  id: string;
+  role: ApiChatRole;
+  title: string;
+  createdAt: string;
+  lastMessageAt: string;
+  suggestedQuestions: string[];
+}
+
+export interface ChatCitationDto {
+  index: number;
+  kind: 'document' | 'data';
+  documentId: string | null;
+  title: string;
+  category: string;
+  section: string | null;
+  score: number | null;
+}
+
+export interface ChatMessageDto {
+  id: string;
+  sender: 'user' | 'assistant';
+  content: string;
+  citations: ChatCitationDto[];
+  createdAt: string;
+}
+
+export interface ChatAnswerDto {
+  question: ChatMessageDto;
+  answer: ChatMessageDto;
+  grounded: boolean;
+  mode: 'llm' | 'extractive' | 'greeting' | 'guard' | 'no-info';
+  followUpSuggestions?: string[];
+  vectorBackend?: string;
+  latencyMs?: number;
+  fromCache?: boolean;
+}
+
+export interface KbStatsDto {
+  totalDocuments: number;
+  activeDocuments: number;
+  totalChunks: number;
+  embeddingModel: string;
+  embeddingDimensions: number;
+  vectorStore: {
+    provider: string;
+    healthy: boolean;
+    collection: string;
+    pointCount: number;
+    message: string;
+  };
+  cache: {
+    hits: number;
+    misses: number;
+    entries: number;
+    version: number;
+    avgLatencyMs: number;
+  };
+}
+
+export interface KbDocumentDto {
+  id: string;
+  title: string;
+  category: KbCategory;
+  visibilityRoles: string[];
+  fileName: string;
+  fileUrl: string | null;
+  summary: string;
+  content: string;
+  isActive: boolean;
+  chunkCount: number;
+  embeddingModel: string | null;
+  indexedAt: string | null;
+  updatedByName: string | null;
+  updatedAt: string;
+}
+
+export interface KbDocumentInput {
+  title: string;
+  category: KbCategory;
+  visibilityRoles: string[];
+  summary: string;
+  content: string;
+  fileName: string;
+  isActive: boolean;
+}
+
+export interface KbUploadMeta {
+  title: string;
+  category: KbCategory;
+  visibilityRoles: string[];
+  summary: string;
+}
+
+export interface KbSearchHitDto {
+  documentId: string;
+  title: string;
+  category: string;
+  section: string | null;
+  snippet: string;
+  score: number;
+}
+
+/** Error carrying the HTTP status so callers can react (e.g. 409 on chat sessions). */
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 export function getAccessToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -87,7 +204,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const problem = payload as { detail?: string; title?: string; message?: string } | null;
-    throw new Error(problem?.detail ?? problem?.message ?? problem?.title ?? `API error ${response.status}`);
+    throw new ApiError(problem?.detail ?? problem?.message ?? problem?.title ?? `API error ${response.status}`, response.status);
   }
 
   return payload as T;
@@ -441,19 +558,27 @@ export const api = {
   },
 
   issuers(): Promise<unknown[]> {
-    return request<unknown[]>('/admin/issuers');
+    return request<unknown[]>('/certificates/issuers');
   },
 
   grantIssuer(body: { walletAddress: string; label: string }): Promise<unknown> {
-    return request('/admin/issuers', { method: 'POST', body: JSON.stringify(body) });
+    return request('/certificates/issuers', { method: 'POST', body: JSON.stringify(body) });
   },
 
   revokeIssuer(id: string, body: { reason: string }): Promise<void> {
-    return request(`/admin/issuers/${id}/revoke`, { method: 'POST', body: JSON.stringify(body) });
+    return request(`/certificates/issuers/${id}/revoke`, { method: 'POST', body: JSON.stringify(body) });
   },
 
   issueCertificate(internshipId: string): Promise<unknown> {
     return request(`/certificates/issue/${internshipId}`, { method: 'POST' });
+  },
+
+  issueCertificateBatch(periodId: string): Promise<{ issued: number }> {
+    return request<{ issued: number }>(`/certificates/issue-batch/${periodId}`, { method: 'POST' });
+  },
+
+  anchorHash(internshipId: string, type: 'FinalReportHash' | 'EvaluationHash'): Promise<unknown> {
+    return request(`/certificates/anchor/${internshipId}/${type}`, { method: 'POST' });
   },
 
   revokeCertificate(id: string, body: { reason: string; reissue: boolean }): Promise<unknown> {
@@ -462,6 +587,31 @@ export const api = {
 
   retryCertificate(id: string): Promise<void> {
     return request(`/certificates/${id}/retry`, { method: 'POST' });
+  },
+
+  processCertificateQueue(): Promise<{ confirmed: number }> {
+    return request<{ confirmed: number }>('/certificates/process-queue', { method: 'POST' });
+  },
+
+  /** Tải file chứng nhận gốc (file đã băm SHA-256 ghi lên chuỗi) — dùng để chia sẻ và xác minh bằng file. */
+  async downloadCertificate(id: string): Promise<{ blob: Blob; fileName: string }> {
+    const headers = new Headers();
+    const token = getAccessToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const response = await fetch(`${API_BASE}/certificates/${id}/download`, { headers });
+    if (!response.ok) {
+      let message = `API error ${response.status}`;
+      try {
+        const problem = (await response.json()) as { detail?: string; title?: string };
+        message = problem.detail ?? problem.title ?? message;
+      } catch {
+        // phản hồi không phải JSON
+      }
+      throw new ApiError(message, response.status);
+    }
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    return { blob: await response.blob(), fileName: match ? decodeURIComponent(match[1]) : `chung-nhan-${id}.json` };
   },
 
   verify(body: { recordId: string; dataHash: string }): Promise<unknown> {
@@ -510,6 +660,71 @@ export const api = {
 
   deleteGalleryPhoto(id: string): Promise<void> {
     return request(`/admin/gallery/${id}`, { method: 'DELETE' });
+  },
+
+  // RAG Chatbot
+  createChatSession(): Promise<ChatSessionDto> {
+    return request<ChatSessionDto>('/chat/sessions', { method: 'POST' });
+  },
+
+  chatSessions(): Promise<ChatSessionDto[]> {
+    return request<ChatSessionDto[]>('/chat/sessions');
+  },
+
+  chatMessages(sessionId: string): Promise<ChatMessageDto[]> {
+    return request<ChatMessageDto[]>(`/chat/sessions/${sessionId}/messages`);
+  },
+
+  sendChatMessage(sessionId: string, content: string): Promise<ChatAnswerDto> {
+    return request<ChatAnswerDto>(`/chat/sessions/${sessionId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    });
+  },
+
+  // Knowledge Base (Admin)
+  kbDocuments(): Promise<KbDocumentDto[]> {
+    return request<KbDocumentDto[]>('/admin/kb/documents');
+  },
+
+  createKbDocument(body: KbDocumentInput): Promise<KbDocumentDto> {
+    return request<KbDocumentDto>('/admin/kb/documents', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  updateKbDocument(id: string, body: KbDocumentInput): Promise<KbDocumentDto> {
+    return request<KbDocumentDto>(`/admin/kb/documents/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+  },
+
+  setKbDocumentActive(id: string, isActive: boolean): Promise<KbDocumentDto> {
+    return request<KbDocumentDto>(`/admin/kb/documents/${id}`, { method: 'PATCH', body: JSON.stringify({ isActive }) });
+  },
+
+  deleteKbDocument(id: string): Promise<void> {
+    return request(`/admin/kb/documents/${id}`, { method: 'DELETE' });
+  },
+
+  uploadKbDocument(file: File, meta: KbUploadMeta): Promise<KbDocumentDto> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('title', meta.title);
+    form.append('category', meta.category);
+    form.append('visibilityRoles', meta.visibilityRoles.join(','));
+    form.append('summary', meta.summary);
+    return request<KbDocumentDto>('/admin/kb/documents/upload', { method: 'POST', body: form });
+  },
+
+  reindexKb(): Promise<{ documents: number }> {
+    return request('/admin/kb/reindex', { method: 'POST' });
+  },
+
+  searchKb(q: string, role?: string): Promise<KbSearchHitDto[]> {
+    const params = new URLSearchParams({ q });
+    if (role) params.set('role', role);
+    return request<KbSearchHitDto[]>(`/admin/kb/search?${params.toString()}`);
+  },
+
+  kbStats(): Promise<KbStatsDto> {
+    return request<KbStatsDto>('/admin/kb/stats');
   },
 
   logout(): void {

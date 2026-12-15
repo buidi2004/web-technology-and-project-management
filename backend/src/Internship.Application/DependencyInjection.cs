@@ -1,4 +1,5 @@
 using Internship.Application.Services;
+using Internship.Application.Services.Rag;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Internship.Application;
@@ -25,6 +26,13 @@ public static class DependencyInjection
         services.AddScoped<DashboardService>();
         services.AddScoped<PortalService>();
         services.AddScoped<MaintenanceService>();
+        // RAG Chatbot & kho tri thức hiệu năng cao (TV1)
+        services.AddSingleton<RagQueryCache>();
+        services.AddScoped<KnowledgeIndexer>();
+        services.AddScoped<KnowledgeRetriever>();
+        services.AddScoped<ChatBusinessContext>();
+        services.AddScoped<KnowledgeBaseService>();
+        services.AddScoped<RagChatService>();
         return services;
     }
 }

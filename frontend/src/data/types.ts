@@ -165,6 +165,7 @@ export interface Internship {
   status: InternshipStatus;
   finalScore?: number;
   published?: boolean;
+  scoreLocked?: boolean;
   exceptionReason?: string;
   acceptanceFileName?: string;
   note?: string;
@@ -241,13 +242,21 @@ export interface Certificate {
   recordId: string;
   internshipId: string;
   studentId: string;
+  studentName?: string;
+  studentCode?: string;
+  recordType?: 'Certificate' | 'FinalReportHash' | 'EvaluationHash';
   issuedAt: string;
   dataHash: string;
   txHash: string;
+  chainId?: number;
+  contractAddress?: string;
   status: CertificateStatus;
+  failureReason?: string;
+  retryCount?: number;
   replacedBy?: string;
   replaces?: string;
   reason?: string;
+  verifyUrl?: string;
 }
 
 export interface Notification {
@@ -305,6 +314,10 @@ export interface KbDocument {
   isActive: boolean;
   updatedBy: string;
   updatedAt: string;
+  fileUrl?: string;
+  chunkCount?: number;
+  embeddingModel?: string;
+  indexedAt?: string;
 }
 
 export interface Appointment {
@@ -322,9 +335,11 @@ export interface Appointment {
 export interface EvaluationHashRecord {
   id: string;
   internshipId: string;
+  studentName?: string;
   kind: 'report' | 'company_eval' | 'lecturer_eval' | 'reviewer_eval';
   sha256: string;
   txHash: string;
+  status?: CertificateStatus;
   recordedAt: string;
 }
 
@@ -359,8 +374,12 @@ export interface Session {
 
 export interface VerifyResult {
   kind: 'valid' | 'revoked' | 'mismatch' | 'notfound';
+  message?: string;
   certificate?: Certificate;
   studentName?: string;
   companyName?: string;
+  periodName?: string;
   internshipType?: InternshipType;
+  contractAddress?: string;
+  chainId?: number;
 }

@@ -30,6 +30,7 @@ import { useStore, type RegisterInternshipInput } from '@/data/store';
 import type { Application, Internship, Report, WeeklyLog } from '@/data/types';
 import { daysLeft, formatDate, formatDateTime, formatScore, totalWeeks } from '@/lib/format';
 import { QRCodeSVG } from 'qrcode.react';
+import { api } from '@/lib/api';
 
 export function useMyInternship() {
   const { state, session } = useStore();
@@ -1239,8 +1240,32 @@ export function StudentPeriodsPage() {
 /* ------------------------------------------------------------------ */
 
 export function MyCertificatesPage() {
-  const { state } = useStore();
+  const { state, notify } = useStore();
   const { student } = useMyInternship();
+
+  // BR-18: file chứng nhận chứa thông tin cá nhân, chỉ SHA-256 của file nằm trên chuỗi. SV tải file gốc để gửi bên xác minh.
+  async function downloadCertificate(id: string) {
+    try {
+      const { blob, fileName } = await api.downloadCertificate(id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không tải được file chứng nhận.', 'destructive');
+    }
+  }
+
+  async function copyVerifyLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      notify('Đã sao chép link xác minh.');
+    } catch {
+      notify(url, 'info');
+    }
+  }
   const certificates = state.certificates
     .filter((c) => c.studentId === student?.id)
     .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
@@ -1267,15 +1292,43 @@ export function MyCertificatesPage() {
             </CardHeader>
             <CardContent className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_11rem] lg:items-start">
               <div className="grid gap-2 sm:grid-cols-2">
-                <InfoRow label="Sinh viên" value={student?.name ?? '—'} />
-                <InfoRow label="Mã số sinh viên" value={student?.code ?? '—'} />
+                <InfoRow label="Sinh viên" value={cert.studentName ?? student?.name ?? '—'} />
+                <InfoRow label="Mã số sinh viên" value={cert.studentCode ?? student?.code ?? '—'} />
                 <InfoRow label="Đơn vị tiếp nhận" value={company?.name ?? '—'} />
                 <InfoRow label="Thời gian" value={internship ? `${formatDate(internship.startDate)} – ${formatDate(internship.endDate)}` : '—'} />
-                <InfoRow label="Mã chứng nhận" value={<span className="font-mono text-small">{cert.recordId}</span>} />
+                <InfoRow label="Mã chứng nhận" value={<span className="font-mono text-small break-all">{cert.recordId}</span>} />
                 <InfoRow label="Điểm tổng kết" value={formatScore(internship?.finalScore)} />
                 <InfoRow className="sm:col-span-2" label="Mã băm dữ liệu (SHA-256)" value={<span className="font-mono text-micro break-all">{cert.dataHash}</span>} />
-                <InfoRow className="sm:col-span-2" label="Giao dịch blockchain" value={<span className="font-mono text-micro break-all">{cert.txHash || 'Chưa ghi nhận'}</span>} />
-                {cert.reason && <InfoRow className="sm:col-span-2" label="Lý do thu hồi" value={<span className="text-destructive">{cert.reason}</span>} />}
+                <InfoRow
+                  className="sm:col-span-2"
+                  label="Giao dịch blockchain"
+                  value={
+                    cert.txHash && cert.chainId === 80002 ? (
+                      <a
+                        href={`https://amoy.polygonscan.com/tx/${cert.txHash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-micro break-all text-primary underline-offset-2 hover:underline"
+                      >
+                        {cert.txHash}
+                      </a>
+                    ) : (
+                      <span className="font-mono text-micro break-all">{cert.txHash || 'Chưa ghi nhận'}</span>
+                    )
+                  }
+                />
+                {cert.reason && (
+                  <InfoRow
+                    className="sm:col-span-2"
+                    label="Lý do thu hồi"
+                    value={
+                      <span className="text-destructive">
+                        {cert.reason}
+                        {cert.replacedBy ? ' (Đã cấp chứng nhận thay thế)' : ''}
+                      </span>
+                    }
+                  />
+                )}
               </div>
 
               <div className="grid justify-items-center gap-2">
@@ -1283,6 +1336,12 @@ export function MyCertificatesPage() {
                   <QRCodeSVG value={verifyUrl} size={120} level="M" />
                 </div>
                 <span className="text-center text-micro text-muted-foreground">Quét mã để xác minh công khai</span>
+                <Button size="sm" className="w-full" onClick={() => void downloadCertificate(cert.id)}>
+                  <Download /> Tải file chứng nhận
+                </Button>
+                <Button size="sm" variant="outline" className="w-full" onClick={() => void copyVerifyLink(verifyUrl)}>
+                  <ExternalLink /> Sao chép link chia sẻ
+                </Button>
                 <Button size="sm" variant="outline" className="w-full" onClick={() => window.print()}>
                   <Printer /> In chứng nhận
                 </Button>

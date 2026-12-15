@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Chạy môi trường dev của Hệ thống Quản lý Thực tập:
-#   - SQL Server 2022 (Docker)
+#   - SQL Server 2022 + Qdrant Vector DB (Docker)
 #   - Backend  .NET 10 -> http://localhost:5000
 #   - Frontend Vite    -> http://localhost:5173
 #
@@ -114,8 +114,19 @@ ensure_docker() {
 }
 
 start_db() {
-  info "Khởi động SQL Server (docker compose)..."
-  (cd "$ROOT_DIR" && docker compose up -d sqlserver)
+  if docker inspect internship-sqlserver >/dev/null 2>&1; then
+    local running
+    running="$(docker inspect --format '{{.State.Running}}' internship-sqlserver 2>/dev/null || echo false)"
+    if [ "$running" = "true" ]; then
+      info "Container internship-sqlserver đang chạy sẵn, bỏ qua docker compose up."
+    else
+      info "Khởi động lại container internship-sqlserver hiện có..."
+      docker start internship-sqlserver >/dev/null
+    fi
+  else
+    info "Khởi động SQL Server (docker compose)..."
+    (cd "$ROOT_DIR" && docker compose up -d sqlserver)
+  fi
 
   local i=0 status=""
   while :; do
@@ -135,6 +146,36 @@ start_db() {
     fi
     sleep 2
   done
+}
+
+start_qdrant() {
+  if docker inspect internship-qdrant >/dev/null 2>&1; then
+    local running
+    running="$(docker inspect --format '{{.State.Running}}' internship-qdrant 2>/dev/null || echo false)"
+    if [ "$running" = "true" ]; then
+      info "Container internship-qdrant đang chạy sẵn."
+    else
+      info "Khởi động lại container internship-qdrant..."
+      docker start internship-qdrant >/dev/null
+    fi
+  else
+    info "Khởi động Qdrant Vector DB (docker compose)..."
+    (cd "$ROOT_DIR" && docker compose up -d qdrant) || {
+      warn "Không khởi động được Qdrant — Chatbot RAG sẽ tự fallback sang SQL Server."
+      return 0
+    }
+  fi
+
+  local i=0
+  while [ "$i" -lt 20 ]; do
+    if curl -sf http://127.0.0.1:6333/readyz >/dev/null 2>&1; then
+      ok "Qdrant HNSW Vector DB sẵn sàng tại localhost:6333"
+      return 0
+    fi
+    i=$((i + 1))
+    sleep 1
+  done
+  warn "Qdrant chưa phản hồi /readyz — Chatbot RAG sẽ tự fallback sang SQL Server."
 }
 
 # ---------- Backend ----------
@@ -230,8 +271,8 @@ stop_all() {
     [ -n "$pids" ] && kill $pids 2>/dev/null || true
   done
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-    (cd "$ROOT_DIR" && docker compose stop sqlserver) >/dev/null 2>&1 || true
-    ok "Đã dừng SQL Server"
+    (cd "$ROOT_DIR" && docker compose stop sqlserver qdrant) >/dev/null 2>&1 || true
+    ok "Đã dừng SQL Server & Qdrant"
   fi
   ok "Đã dọn xong"
 }
@@ -256,6 +297,7 @@ main() {
   if [ "$target" = "all" ] || [ "$target" = "backend" ]; then
     ensure_docker
     start_db
+    start_qdrant
     start_backend
   fi
   if [ "$target" = "all" ] || [ "$target" = "frontend" ]; then

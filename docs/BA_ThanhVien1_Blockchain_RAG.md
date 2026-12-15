@@ -68,18 +68,23 @@ sequenceDiagram
   - `verify(bytes32 recordId, bytes32 dataHash)` (`view` → `exists, matched, revoked, issuedAt`)
 - Sau khi deploy, ví admin gọi `grantRole(ISSUER_ROLE, signerWalletAddress)`.
 
-### 2.5 API Endpoints Blockchain
+### 2.5 API Endpoints Blockchain (đã triển khai)
 
 | Method | Endpoint | Quyền | Mô tả |
 |---|---|---|---|
 | `POST` | `/api/public/verify` | Công khai | Xác minh theo `recordId` + `dataHash` |
 | `GET` | `/api/public/verify/{recordId}` | Công khai | Tra cứu trạng thái bản ghi theo `recordId` |
 | `POST` | `/api/public/verify-file` | Công khai | Upload file chứng nhận, server băm SHA-256 và đối chiếu on-chain |
-| `POST` | `/api/blockchain/certificates/{internshipId}` | `Admin` | Cấp chứng nhận cho 1 sinh viên thỏa `BR-17` |
-| `POST` | `/api/blockchain/periods/{periodId}/issue-batch` | `Admin` | Cấp hàng loạt cho toàn đợt |
-| `POST` | `/api/blockchain/records/{id}/revoke` | `Admin` | Thu hồi (và tùy chọn cấp lại bản mới `replaced_by`) |
-| `POST` | `/api/blockchain/process-queue` | `Admin` | Kích hoạt xử lý hàng đợi thủ công (ngoài worker nền) |
-| `GET/POST` | `/api/blockchain/issuers` | `Admin` | Danh sách / cấp / thu hồi ví phát hành (`blockchain_issuers`) |
+| `GET` | `/api/certificates` | Đăng nhập (lọc theo vai trò) | Danh sách chứng nhận |
+| `GET` | `/api/certificates/{id}/download` | Chủ sở hữu / `Admin` | Tải file chứng nhận |
+| `POST` | `/api/certificates/issue/{internshipId}` | `Admin` | Cấp chứng nhận cho 1 sinh viên thỏa `BR-17` |
+| `POST` | `/api/certificates/issue-batch/{periodId}` | `Admin` | Cấp hàng loạt cho toàn đợt |
+| `POST` | `/api/certificates/{id}/revoke` | `Admin` | Thu hồi (và tùy chọn cấp lại bản mới `replaced_by`) |
+| `POST` | `/api/certificates/{id}/retry` | `Admin` | Gửi lại giao dịch `Failed` |
+| `POST` | `/api/certificates/process-queue` | `Admin` | Kích hoạt xử lý hàng đợi thủ công (ngoài worker nền 15 giây/lần) |
+| `GET/POST` | `/api/certificates/issuers`, `/api/certificates/issuers/{id}/revoke` | `Admin` | Danh sách / cấp / thu hồi ví phát hành (`blockchain_issuers`) |
+
+> Ghi chú: bản BA v1.3 đề xuất tiền tố `/api/blockchain/...`; code thực tế dùng `/api/certificates/...` (frontend đã gọi theo đường dẫn này), bảng trên đã cập nhật cho khớp.
 
 ---
 
@@ -105,19 +110,26 @@ sequenceDiagram
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
 | `kb_documents` | `id`, `title`, `category`, `visibility_roles`, `file_url`, `is_active`, `updated_by`, `updated_at` | Tài liệu PDF/DOCX/Markdown do Giáo vụ tải lên |
-| `kb_chunks` | `id`, `document_id (FK)`, `chunk_index`, `content`, `embedding (vector)`, `metadata_json` | Chia đoạn ~500–800 token, index vector bằng `pgvector` |
+| `kb_chunks` | `id`, `document_id (FK)`, `chunk_index`, `content`, `embedding (varbinary float32)`, `embedding_model`, `metadata_json` | Chia đoạn ~500–800 token (2.400 ký tự, gối đầu 300) |
 | `chat_sessions` | `id`, `user_id (nullable)`, `role`, `created_at` | Hỗ trợ cả Khách (anonymous session) và người dùng đăng nhập |
 | `chat_messages` | `id`, `session_id (FK)`, `sender`, `content`, `citations_json`, `created_at` | Lưu lịch sử hội thoại và trích dẫn |
 
-### 3.4 API Endpoints RAG Chatbot (đề xuất chuẩn hóa)
+> **Kiến trúc RAG nâng cấp so với BA v1.3:** hệ thống chạy **Qdrant v1.13.4 (Vector DB HNSW Cosine, 1.024 chiều)** song song SQL Server 2022 (`kb_chunks`), kết hợp **Hybrid Dense HNSW + Okapi BM25 + RRF (`k = 60`) + Multi-signal Reranker + Query Expansion/Multi-turn + Versioned Cache** (`top_k = 5`, `Rag:MinScore = 0.28`, `ChunkTargetChars = 650`), tự fallback sang SQL Server nếu Qdrant tắt. Embedding mặc định `local-hash-v2-1024` (unigram + bigram + char 4-gram, chạy offline miễn phí); hỗ trợ đổi sang API OpenAI-compatible (`Rag:Embedding:Provider = openai`, `Rag:Llm:Provider = openai`). Kho tri thức tự đồng bộ & đánh chỉ mục lại khi thay đổi.
+
+### 3.4 API Endpoints RAG Chatbot (đã triển khai)
 
 | Method | Endpoint | Quyền | Mô tả |
 |---|---|---|---|
-| `POST` | `/api/chat/sessions` | Công khai / Đăng nhập | Tạo phiên chat mới gắn `role` hiện tại |
+| `POST` | `/api/chat/sessions` | Công khai / Đăng nhập | Tạo phiên chat mới gắn `role` hiện tại (kèm câu hỏi gợi ý) |
+| `GET` | `/api/chat/sessions` | Đăng nhập | Danh sách phiên của tôi |
 | `GET` | `/api/chat/sessions/{id}/messages` | Chủ phiên / `Admin` | Lấy lịch sử tin nhắn kèm trích dẫn |
-| `POST` | `/api/chat/sessions/{id}/messages` | Công khai / Đăng nhập | Gửi câu hỏi → truy xuất `kb_chunks` + dữ liệu nghiệp vụ theo quyền → trả lời + `citations` |
-| `GET/POST` | `/api/admin/kb/documents` | `Admin` | Danh sách / tải lên & đánh chỉ mục tài liệu tri thức |
-| `PATCH/DELETE` | `/api/admin/kb/documents/{id}` | `Admin` | Bật/tắt (`is_active`) hoặc xóa tài liệu khỏi kho tri thức |
+| `POST` | `/api/chat/sessions/{id}/messages` | Chủ phiên | Gửi câu hỏi → truy xuất Qdrant HNSW + BM25 + RRF + dữ liệu nghiệp vụ theo quyền → trả lời + `citations` + `followUpSuggestions` + telemetry (`vectorBackend`, `latencyMs`, `fromCache`, `mode`: `greeting`/`llm`/`extractive`/`guard`/`no-info`) |
+| `GET` | `/api/admin/kb/stats` | `Admin` | Thống kê kho tri thức, sức khỏe Qdrant HNSW (`pointCount`, collection), cache hit/miss & độ trễ trung bình |
+| `GET/POST` | `/api/admin/kb/documents` | `Admin` | Danh sách / thêm tài liệu (nội dung dán trực tiếp) và đánh chỉ mục |
+| `POST` | `/api/admin/kb/documents/upload` | `Admin` | Tải tệp PDF/DOCX/MD/TXT (≤ 20 MB) → trích văn bản → đánh chỉ mục |
+| `GET/PUT/PATCH/DELETE` | `/api/admin/kb/documents/{id}` | `Admin` | Xem / sửa (tự đánh chỉ mục lại) / bật-tắt `is_active` / xóa |
+| `POST` | `/api/admin/kb/reindex` | `Admin` | Đánh chỉ mục lại toàn bộ kho |
+| `GET` | `/api/admin/kb/search?q=&role=` | `Admin` | Thử truy xuất như chatbot với một vai trò (kiểm tra phân quyền tài liệu) |
 
 ---
 
@@ -134,8 +146,13 @@ sequenceDiagram
 
 ## 5. Checklist triển khai cho Thành viên 1
 
-- [ ] **Blockchain:** viết test Hardhat/Foundry cho `InternshipRegistry.sol` (`issue`, `revoke`, `verify`, `ISSUER_ROLE`) và deploy lên Polygon Amoy Testnet.
-- [ ] **Blockchain Backend & UI:** kiểm thử luồng `Queued → Sent → Confirmed`, xử lý `Failed → Queued` (chống cấp trùng), `Revoke & Reissue` (`replaced_by`), trang `/verify` quét QR + upload file.
-- [ ] **RAG Pipeline:** dựng `pgvector`, bộ nạp & chunking tài liệu (`kb_documents` → `kb_chunks`), lọc quyền theo `visibility_roles` + `user_id`.
-- [ ] **Chatbot UI & Admin KB:** giao diện chat hiển thị trích dẫn nguồn, màn hình Giáo vụ thêm/ẩn tài liệu tri thức.
-- [ ] **Tiêu chí nghiệm thu:** đạt 100% test cases ở mục §15.9 (Blockchain) và §16.4 (RAG Chatbot) trong BA tổng.
+> Cập nhật 15/12/2026.
+
+- [x] **Blockchain — Smart contract:** `InternshipRegistry.sol` nâng lên OpenZeppelin 5.x `AccessControl` (`ISSUER_ROLE`), thêm `verify(recordId, dataHash)`, giữ tương thích ABI cũ (`setIssuer`, `issuers`, `getRecord`). Dự án Hardhat tại `backend/contracts/` với **34/34 test pass** và script deploy (`npm run deploy:amoy`). Xem [README contracts](../backend/contracts/README.md).
+  - [x] **Deploy Polygon Amoy:** đã deploy `InternshipRegistry` tại `0xE0454e4131E3e579e899E355371E3E7578180ef1` (tx `0x3291ebf6c0405ed822029f7a7a56581f3d6abebf8e0c6cc66be53c9c489b8694`, ví `0x67151f22a6a64fC5C0D8d8E18149557b0caE3CB1` có `ISSUER_ROLE`). Cấu hình & khóa ký đã ghi vào `dotnet user-secrets` của `Internship.Api`.
+- [x] **Blockchain Backend & UI:** luồng `Queued → Sent → Confirmed`, `Failed → Queued` (kiểm tra `recordId` trên chuỗi trước khi gửi lại), `Revoke & Reissue` (`replaced_by`), trang `/xac-minh` (và `/verify?recordId=`) quét QR + upload file; endpoint và nút `process-queue`; chặn mở khóa điểm khi còn chứng nhận hiệu lực (BR-19); SV tải file / sao chép link chia sẻ chứng nhận. Unit test `BlockchainServiceTests` (BR-17..BR-21, xác minh 4 kết quả, BR-19, phạm vi tải file).
+- [x] **RAG Pipeline hiệu năng cao & Qdrant Vector DB:** 4 bảng (`kb_documents`, `kb_chunks`, `chat_sessions`, `chat_messages`), **Qdrant v1.13.4 HNSW** (`docker-compose.yml`, tự fallback SQL), Hybrid Dense + Okapi BM25 + RRF (`k=60`) + Reranker đa tín hiệu (có cổng chống đồng âm tiếng Việt), Query Expansion + viết lại câu hỏi nối tiếp đa lượt, Versioned Cache (`~1,15 ms` hit), dữ liệu nghiệp vụ read-only sâu 5 vai trò (trọng tâm Nhà tuyển dụng: MST, HR/Mentor, suất còn lại, Offer 72h, TTS thiếu Mentor, nhật ký tuần & cửa sổ 7 ngày đánh giá), seed sẵn **16 tài liệu mẫu (~47–48 vector)**.
+- [x] **Chatbot UI & Admin KB:** widget chat gọi API thật, hiển thị trích dẫn `[n] tài liệu – mục`, gợi ý nối tiếp động và nhãn hiệu năng `Hybrid RAG · Qdrant HNSW · ...ms`; trang Giáo vụ giám sát Qdrant/Cache (`/api/admin/kb/stats`), thêm/sửa/ẩn/xóa, tải tệp, đánh chỉ mục lại, thử truy xuất theo vai trò.
+- [x] **Kiểm thử & Kiểm toán chuyên sâu:** **48/48** unit test backend (RAG + Blockchain) pass, **34/34** test Hardhat pass, **15/15** Browser E2E (Playwright + Qdrant + Amoy) + **9/9** kiểm toán bảo mật/biên/failover Qdrant pass (0 `pageerror`, 0 `HTTP 5xx`).
+- [x] **Nghiệm thu §15.9 + §16.4 của BA tổng:** **11/11 PASS trực tiếp trên Polygon Amoy Testnet + Qdrant HNSW** (chainId 80002, block `55532490`; gồm 8 tiêu chí BA + 3 kịch bản bổ sung QR, BR-19, quyền tải file). Chi tiết: [Báo cáo Thành viên 1](BaoCao_ThanhVien1.md).
+  - [ ] Phối hợp TV5 chạy diễn tập E2E toàn hệ thống trước buổi bảo vệ.

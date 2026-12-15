@@ -22,6 +22,8 @@ public static class EndpointRegistration
         MapTracking(auth);
         MapEvaluations(auth);
         MapBlockchain(api);
+        MapChat(api);
+        MapKnowledgeBase(auth);
         MapMisc(auth);
     }
 
@@ -213,9 +215,46 @@ public static class EndpointRegistration
         ad.MapPost("/anchor/{internshipId:guid}/{type}", (Guid internshipId, BlockchainRecordType type, BlockchainService s, CancellationToken ct) => s.AnchorHashAsync(internshipId, type, ct));
         ad.MapPost("/{id:guid}/retry", async (Guid id, BlockchainService s, CancellationToken ct) => { await s.RetryAsync(id, ct); return Results.NoContent(); });
         ad.MapPost("/{id:guid}/revoke", (Guid id, RevokeRequest r, BlockchainService s, CancellationToken ct) => s.RevokeAsync(id, r, ct));
+        // Kích hoạt xử lý hàng đợi thủ công (ngoài BlockchainWorker chạy nền mỗi 15 giây).
+        ad.MapPost("/process-queue", async (BlockchainService s, CancellationToken ct) => new { confirmed = await s.ProcessQueueAsync(ct) });
         ad.MapGet("/issuers", (BlockchainService s, CancellationToken ct) => s.IssuersAsync(ct));
         ad.MapPost("/issuers", (GrantIssuerRequest r, BlockchainService s, CancellationToken ct) => s.GrantIssuerAsync(r, ct));
         ad.MapPost("/issuers/{id:guid}/revoke", async (Guid id, [FromBody] RejectRequest r, BlockchainService s, CancellationToken ct) => { await s.RevokeIssuerAsync(id, r.Reason, ct); return Results.NoContent(); });
+    }
+
+    // ---- RAG Chatbot: công khai cho Khách, tự nhận vai trò nếu có JWT ----
+    private static void MapChat(RouteGroupBuilder api)
+    {
+        var c = api.MapGroup("/chat").WithTags("Chatbot").AllowAnonymous();
+        c.MapPost("/sessions", (RagChatService s, CancellationToken ct) => s.CreateSessionAsync(ct));
+        c.MapGet("/sessions", (RagChatService s, CancellationToken ct) => s.ListMineAsync(ct)).RequireAuthorization();
+        c.MapGet("/sessions/{id:guid}/messages", (Guid id, RagChatService s, CancellationToken ct) => s.GetMessagesAsync(id, ct));
+        c.MapPost("/sessions/{id:guid}/messages", (Guid id, SendChatMessageRequest r, RagChatService s, CancellationToken ct) => s.SendAsync(id, r, ct));
+    }
+
+    // ---- Quản trị kho tri thức (Giáo vụ) ----
+    private static void MapKnowledgeBase(RouteGroupBuilder g)
+    {
+        var kb = g.MapGroup("/admin/kb").WithTags("KnowledgeBase").RequireAuthorization(p => p.RequireRole(Admin));
+        kb.MapGet("/documents", (KnowledgeBaseService s, CancellationToken ct) => s.ListAsync(ct));
+        kb.MapGet("/documents/{id:guid}", (Guid id, KnowledgeBaseService s, CancellationToken ct) => s.GetAsync(id, ct));
+        kb.MapPost("/documents", (KbDocumentRequest r, KnowledgeBaseService s, CancellationToken ct) => s.CreateAsync(r, ct));
+        kb.MapPost("/documents/upload", async (HttpRequest req, KnowledgeBaseService s, CancellationToken ct) =>
+        {
+            var form = await req.ReadFormAsync(ct);
+            var file = form.Files.FirstOrDefault() ?? throw new Internship.Domain.Exceptions.BadRequestException("Thiếu tệp");
+            var roles = form["visibilityRoles"].SelectMany(v => (v ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToList();
+            var meta = new KbDocumentRequest(form["title"].ToString(), form["category"].ToString() is { Length: > 0 } cat ? cat : "Hướng dẫn",
+                roles.Count > 0 ? roles : null, form["summary"].ToString(), null, file.FileName, true);
+            await using var st = file.OpenReadStream();
+            return Results.Ok(await s.UploadAsync(st, file.FileName, file.Length, meta, ct));
+        }).DisableAntiforgery();
+        kb.MapPut("/documents/{id:guid}", (Guid id, KbDocumentRequest r, KnowledgeBaseService s, CancellationToken ct) => s.UpdateAsync(id, r, ct));
+        kb.MapPatch("/documents/{id:guid}", (Guid id, KbActiveRequest r, KnowledgeBaseService s, CancellationToken ct) => s.SetActiveAsync(id, r.IsActive, ct));
+        kb.MapDelete("/documents/{id:guid}", async (Guid id, KnowledgeBaseService s, CancellationToken ct) => { await s.DeleteAsync(id, ct); return Results.NoContent(); });
+        kb.MapPost("/reindex", async (KnowledgeBaseService s, CancellationToken ct) => new { documents = await s.ReindexAllAsync(ct) });
+        kb.MapGet("/search", (string q, string? role, KnowledgeBaseService s, CancellationToken ct) => s.SearchAsync(q, role, ct));
+        kb.MapGet("/stats", (KnowledgeBaseService s, CancellationToken ct) => s.StatsAsync(ct));
     }
 
     private static void MapMisc(RouteGroupBuilder g)

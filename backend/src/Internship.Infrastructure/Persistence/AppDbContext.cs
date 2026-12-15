@@ -38,6 +38,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<BlockchainIssuer> BlockchainIssuers => Set<BlockchainIssuer>();
     public DbSet<PortalNews> PortalNews => Set<PortalNews>();
     public DbSet<GalleryPhoto> GalleryPhotos => Set<GalleryPhoto>();
+    public DbSet<KbDocument> KbDocuments => Set<KbDocument>();
+    public DbSet<KbChunk> KbChunks => Set<KbChunk>();
+    public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -170,8 +174,46 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.ReplacedBy).WithMany().HasForeignKey(x => x.ReplacedById);
         });
 
+        // ---- RAG Chatbot (TV1): kb_documents, kb_chunks, chat_sessions, chat_messages ----
+        b.Entity<KbDocument>(e =>
+        {
+            e.ToTable("kb_documents");
+            e.HasIndex(x => x.IsActive);
+            e.Property(x => x.Title).HasMaxLength(300);
+            e.Property(x => x.Category).HasMaxLength(50);
+            e.Property(x => x.VisibilityRoles).HasMaxLength(200);
+            e.Property(x => x.FileName).HasMaxLength(300);
+            e.Property(x => x.EmbeddingModel).HasMaxLength(100);
+            e.Property(x => x.UpdatedByName).HasMaxLength(200);
+        });
+        b.Entity<KbChunk>(e =>
+        {
+            e.ToTable("kb_chunks");
+            e.HasIndex(x => new { x.DocumentId, x.ChunkIndex }).IsUnique();
+            e.HasIndex(x => x.EmbeddingModel);
+            e.Property(x => x.EmbeddingModel).HasMaxLength(100);
+            e.HasOne(x => x.Document).WithMany(x => x.Chunks).HasForeignKey(x => x.DocumentId);
+        });
+        b.Entity<ChatSession>(e =>
+        {
+            e.ToTable("chat_sessions");
+            e.HasIndex(x => new { x.UserId, x.LastMessageAt });
+            e.Property(x => x.Role).HasMaxLength(30);
+            e.Property(x => x.Title).HasMaxLength(200);
+        });
+        b.Entity<ChatMessage>(e =>
+        {
+            e.ToTable("chat_messages");
+            e.HasIndex(x => new { x.SessionId, x.CreatedAt });
+            e.Property(x => x.Sender).HasMaxLength(20);
+            e.HasOne(x => x.Session).WithMany(x => x.Messages).HasForeignKey(x => x.SessionId);
+        });
+
         foreach (var fk in b.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
             fk.DeleteBehavior = DeleteBehavior.Restrict;
+        // Đoạn văn / tin nhắn là dữ liệu phụ thuộc: xóa tài liệu hoặc phiên thì xóa theo.
+        b.Entity<KbChunk>().HasOne(x => x.Document).WithMany(x => x.Chunks).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ChatMessage>().HasOne(x => x.Session).WithMany(x => x.Messages).OnDelete(DeleteBehavior.Cascade);
 
         // SQL Server datetime2 không lưu Kind — luôn đọc ra Utc.
         foreach (var p in b.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))

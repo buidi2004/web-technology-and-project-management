@@ -1,19 +1,24 @@
-import { useMemo, useRef, useState } from 'react';
-import { Bot, FileText, Send, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Bot, Database, FileText, Loader2, RotateCcw, Send, Sparkles, X } from 'lucide-react';
 import { useStore } from '@/data/store';
-import type { KbDocument, KbVisibilityRole } from '@/data/types';
+import type { KbVisibilityRole } from '@/data/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDate, formatScore, internshipStatusLabels } from '@/lib/format';
+import { api, ApiError, type ChatCitationDto, type ChatSessionDto } from '@/lib/api';
+import { kbRoleFromApi } from '@/lib/kb';
 
 interface ChatMessage {
   id: string;
   sender: 'user' | 'assistant';
   content: string;
-  citations?: { title: string; category: string }[];
+  citations?: ChatCitationDto[];
   createdAt: string;
+  error?: boolean;
 }
+
+const MAX_QUESTION_LENGTH = 1000;
+const NETWORK_ERROR_MESSAGE = 'Không kết nối được máy chủ trợ lý ảo, vui lòng thử lại.';
 
 const roleTitleMap: Record<KbVisibilityRole, string> = {
   public: 'Trợ lý công khai',
@@ -31,164 +36,186 @@ const quickPromptsByRole: Record<KbVisibilityRole, string[]> = {
   admin: ['Thống kê hồ sơ chờ duyệt?', 'Quy trình cấp & thu hồi chứng nhận?', 'Cách quản lý ví ISSUER_ROLE?'],
 };
 
-function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w.length >= 2);
+function welcomeMessage(role: KbVisibilityRole): ChatMessage {
+  return {
+    id: `welcome-${Date.now()}`,
+    sender: 'assistant',
+    content: `Xin chào! Tôi là ${roleTitleMap[role]} sử dụng kho tri thức RAG. Bạn có thể hỏi về quy chế thực tập, mốc thời gian, xác minh Blockchain hoặc trạng thái hồ sơ trong phạm vi quyền của mình.`,
+    createdAt: new Date().toISOString(),
+  };
 }
 
-function retrieveChunks(docs: KbDocument[], query: string, role: KbVisibilityRole): KbDocument[] {
-  const tokens = tokenize(query);
-  const allowed = docs.filter((d) => d.isActive && d.visibilityRoles.includes(role));
-  return allowed
-    .map((doc) => {
-      const haystack = tokenize(`${doc.title} ${doc.summary} ${doc.content} ${doc.category}`);
-      const score = tokens.reduce((acc, t) => acc + (haystack.includes(t) ? 1 : 0), 0);
-      return { doc, score };
-    })
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5)
-    .map((x) => x.doc);
+function errorMessage(err: unknown): string {
+  if (err instanceof ApiError && err.status !== 0 && err.status < 500) {
+    return `Xin lỗi, không thể xử lý câu hỏi: ${err.message}`;
+  }
+  return NETWORK_ERROR_MESSAGE;
+}
+
+function citationLabel(c: ChatCitationDto): string {
+  return `[${c.index}] ${c.title}${c.section ? ` – ${c.section}` : ''}`;
 }
 
 export function ChatbotWidget() {
-  const { state, session, currentStudent } = useStore();
-  const role: KbVisibilityRole = session?.role ?? 'public';
+  const { session } = useStore();
+  const localRole: KbVisibilityRole = session?.role ?? 'public';
+  const sessionKey = `${localRole}:${session?.userId ?? 'guest'}`;
+
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      sender: 'assistant',
-      content: `Xin chào! Tôi là ${roleTitleMap[role]} sử dụng kho tri thức RAG. Bạn có thể hỏi về quy chế thực tập, mốc thời gian, xác minh Blockchain hoặc trạng thái hồ sơ trong phạm vi quyền của mình.`,
-      createdAt: new Date().toISOString(),
-    },
-  ]);
+  const [chatSession, setChatSession] = useState<ChatSessionDto | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [welcomeMessage(localRole)]);
+  const [followUps, setFollowUps] = useState<string[]>([]);
+  const [engineMeta, setEngineMeta] = useState<string>('');
+  const [pending, setPending] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+
   const listRef = useRef<HTMLDivElement>(null);
+  const chatKeyRef = useRef<string | null>(null);
+  const creatingRef = useRef<Promise<ChatSessionDto | null> | null>(null);
 
-  const visibleDocs = useMemo(
-    () => state.kbDocuments.filter((d) => d.isActive && d.visibilityRoles.includes(role)),
-    [state.kbDocuments, role],
-  );
+  const role: KbVisibilityRole = chatSession ? kbRoleFromApi(chatSession.role) : localRole;
 
-  function buildAnswer(question: string): { content: string; citations: { title: string; category: string }[] } {
-    const qNorm = question.toLowerCase();
-
-    // §16.4: Chặn hỏi dữ liệu cá nhân của người khác
-    if (
-      role === 'student' &&
-      (qNorm.includes('sinh viên khác') || qNorm.includes('bạn khác') || qNorm.includes('điểm của bạn'))
-    ) {
-      return {
-        content: 'Tôi không thể truy xuất điểm hoặc hồ sơ của sinh viên khác vì vi phạm phạm vi phân quyền dữ liệu cá nhân.',
-        citations: [],
-      };
-    }
-
-    // Truy vấn dữ liệu nghiệp vụ theo vai trò (§16.2)
-    const bizLines: string[] = [];
-    if (role === 'public' || qNorm.includes('đợt') || qNorm.includes('tin tuyển')) {
-      const openPeriods = state.periods.filter((p) => p.status === 'open');
-      if (qNorm.includes('đợt')) {
-        bizLines.push(
-          openPeriods.length
-            ? `Hiện có ${openPeriods.length} đợt đang mở: ${openPeriods.map((p) => `${p.type} (${p.name}, hạn ${formatDate(p.registerEnd)})`).join('; ')}.`
-            : 'Hiện chưa có đợt thực tập nào đang mở đăng ký.',
-        );
-      }
-      if (qNorm.includes('tin')) {
-        const openJobs = state.jobs.filter((j) => j.status === 'open').length;
-        bizLines.push(`Hiện có ${openJobs} tin tuyển dụng thực tập đang mở trên cổng công khai.`);
-      }
-    }
-
-    if (role === 'student' && currentStudent) {
-      if (qNorm.includes('điều kiện') || qNorm.includes('tín chỉ') || qNorm.includes('tttn') || qNorm.includes('ttcs')) {
-        bizLines.push(
-          `Hồ sơ của bạn (${currentStudent.code}): đang có ${currentStudent.credits} tín chỉ, TTCS: ${currentStudent.passedTtcs ? 'Đã đạt' : 'Chưa đạt'}.`,
-        );
-      }
-      if (qNorm.includes('hồ sơ') || qNorm.includes('trạng thái') || qNorm.includes('nhật ký') || qNorm.includes('điểm')) {
-        const myIntern = state.internships.find((i) => i.studentId === currentStudent.id);
-        if (myIntern) {
-          const logCount = state.logs.filter((l) => l.internshipId === myIntern.id).length;
-          bizLines.push(
-            `Đăng ký hiện tại: ${myIntern.position || 'Thực tập'} — trạng thái "${internshipStatusLabels[myIntern.status]}", đã nộp ${logCount} tuần nhật ký${myIntern.published && myIntern.finalScore !== undefined ? `, điểm tổng kết: ${formatScore(myIntern.finalScore)}` : ''}.`,
-          );
-        } else {
-          bizLines.push('Bạn chưa có hồ sơ thực tập nào trong đợt hiện tại.');
-        }
-      }
-    }
-
-    if (role === 'lecturer' && session) {
-      const mine = state.internships.filter((i) => i.lecturerId === session.userId);
-      const slow = mine.filter((i) => i.status === 'active' && state.logs.filter((l) => l.internshipId === i.id).length < 2);
-      if (qNorm.includes('chậm') || qNorm.includes('hướng dẫn') || qNorm.includes('sinh viên')) {
-        bizLines.push(
-          `Bạn đang hướng dẫn ${mine.length} sinh viên${slow.length ? ` (trong đó ${slow.length} SV cần lưu ý tiến độ nhật ký)` : ''}.`,
-        );
-      }
-    }
-
-    if (role === 'employer' && session) {
-      const myJobs = state.jobs.filter((j) => j.companyId === session.userId);
-      const myApps = state.applications.filter((a) => myJobs.some((j) => j.id === a.jobPostId));
-      if (qNorm.includes('tin') || qNorm.includes('ứng viên') || qNorm.includes('tuyển')) {
-        bizLines.push(
-          `Doanh nghiệp của bạn đang có ${myJobs.filter((j) => j.status === 'open').length} tin đang tuyển và ${myApps.length} hồ sơ ứng tuyển.`,
-        );
-      }
-    }
-
-    if (role === 'admin') {
-      const pendingIntern = state.internships.filter((i) => i.status === 'pending' || i.status === 'waiting_assignment').length;
-      const pendingCompany = state.companies.filter((c) => c.status === 'pending').length;
-      if (qNorm.includes('thống kê') || qNorm.includes('chờ duyệt') || qNorm.includes('hồ sơ')) {
-        bizLines.push(`Hiện có ${pendingIntern} hồ sơ thực tập chờ duyệt/phân công và ${pendingCompany} doanh nghiệp chờ xác thực.`);
-      }
-    }
-
-    const matchedDocs = retrieveChunks(visibleDocs, question, role);
-    if (matchedDocs.length === 0 && bizLines.length === 0) {
-      return {
-        content:
-          'Không tìm thấy thông tin phù hợp trong kho tri thức quy chế hiện hành. Vui lòng liên hệ Giáo vụ Khoa CNTT để được giải đáp chính xác.',
-        citations: [],
-      };
-    }
-
-    const docParts = matchedDocs.slice(0, 2).map((d) => d.content);
-    const combined = [...bizLines, ...docParts].join('\n\n');
-    return {
-      content: combined,
-      citations: matchedDocs.slice(0, 3).map((d) => ({ title: d.title, category: d.category })),
-    };
-  }
-
-  function send(text?: string) {
-    const q = (text ?? input).trim();
-    if (!q) return;
-    const now = new Date().toISOString();
-    const userMsg: ChatMessage = { id: `u-${Date.now()}`, sender: 'user', content: q, createdAt: now };
-    const { content, citations } = buildAnswer(q);
-    const botMsg: ChatMessage = {
-      id: `a-${Date.now() + 1}`,
-      sender: 'assistant',
-      content,
-      citations,
-      createdAt: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, userMsg, botMsg]);
-    if (!text) setInput('');
+  const scrollToBottom = useCallback(() => {
     window.setTimeout(() => {
       listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
     }, 50);
+  }, []);
+
+  /** Create a fresh chat session on the server and reset the transcript (or resume latest for logged-in user). */
+  const startSession = useCallback(
+    async (forceNew = false): Promise<ChatSessionDto | null> => {
+      if (creatingRef.current) return creatingRef.current;
+      const key = sessionKey;
+      const promise = (async () => {
+        setConnecting(true);
+        try {
+          // Người dùng đã đăng nhập: khôi phục phiên gần nhất cùng vai trò + lịch sử tin nhắn (GET /chat/sessions + /messages).
+          if (!forceNew && session) {
+            const mine = await api.chatSessions().catch(() => []);
+            const latest = mine.find((s) => kbRoleFromApi(s.role) === localRole);
+            if (latest) {
+              const history = await api.chatMessages(latest.id).catch(() => []);
+              chatKeyRef.current = key;
+              setChatSession(latest);
+              setFollowUps([]);
+              setEngineMeta('');
+              setMessages([
+                welcomeMessage(kbRoleFromApi(latest.role)),
+                ...history.map((m) => ({
+                  id: m.id,
+                  sender: m.sender,
+                  content: m.content,
+                  citations: m.citations ?? [],
+                  createdAt: m.createdAt,
+                })),
+              ]);
+              scrollToBottom();
+              return latest;
+            }
+          }
+          const created = await api.createChatSession();
+          chatKeyRef.current = key;
+          setChatSession(created);
+          setFollowUps([]);
+          setEngineMeta('');
+          setMessages([welcomeMessage(kbRoleFromApi(created.role))]);
+          return created;
+        } catch {
+          chatKeyRef.current = null;
+          setChatSession(null);
+          return null;
+        } finally {
+          setConnecting(false);
+          creatingRef.current = null;
+        }
+      })();
+      creatingRef.current = promise;
+      return promise;
+    },
+    [sessionKey, session, localRole, scrollToBottom],
+  );
+
+  // Create the session on first open; recreate when login/role changes.
+  useEffect(() => {
+    if (!open) return;
+    if (chatKeyRef.current === sessionKey) return;
+    void startSession();
+  }, [open, sessionKey, startSession]);
+
+  async function send(text?: string) {
+    const q = (text ?? input).trim().slice(0, MAX_QUESTION_LENGTH);
+    if (!q || pending) return;
+
+    const tempId = `u-${Date.now()}`;
+    let added = false;
+    const addUserMessage = () => {
+      added = true;
+      setMessages((prev) => [...prev, { id: tempId, sender: 'user', content: q, createdAt: new Date().toISOString() }]);
+      scrollToBottom();
+    };
+    if (!text) setInput('');
+    setPending(true);
+
+    try {
+      // Resolve (or recreate) the session first: starting a session resets the transcript.
+      let current = chatKeyRef.current === sessionKey ? chatSession : null;
+      if (!current) current = await startSession();
+      addUserMessage();
+      if (!current) throw new Error('no-session');
+
+      let result;
+      try {
+        result = await api.sendChatMessage(current.id, q);
+      } catch (err) {
+        // 409: guest session reused after login -> create a new session and retry once.
+        if (!(err instanceof ApiError && err.status === 409)) throw err;
+        const fresh = await startSession(true);
+        if (!fresh) throw err;
+        setMessages((prev) => [...prev, { id: tempId, sender: 'user', content: q, createdAt: new Date().toISOString() }]);
+        result = await api.sendChatMessage(fresh.id, q);
+      }
+
+      const { question, answer, followUpSuggestions, vectorBackend, latencyMs, fromCache } = result;
+      if (followUpSuggestions?.length) setFollowUps(followUpSuggestions);
+      if (vectorBackend && vectorBackend !== 'none') {
+        const label = vectorBackend === 'qdrant' ? 'Qdrant HNSW' : 'Hybrid SQL';
+        setEngineMeta(`${label}${latencyMs != null ? ` · ${latencyMs}ms` : ''}${fromCache ? ' · cache' : ''}`);
+      }
+      setMessages((prev) => [
+        ...prev.map((m) => (m.id === tempId ? { ...m, id: question.id, createdAt: question.createdAt } : m)),
+        {
+          id: answer.id,
+          sender: 'assistant',
+          content: answer.content,
+          citations: answer.citations ?? [],
+          createdAt: answer.createdAt,
+        },
+      ]);
+    } catch (err) {
+      if (!added) addUserMessage();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `e-${Date.now()}`,
+          sender: 'assistant',
+          content: errorMessage(err),
+          createdAt: new Date().toISOString(),
+          error: true,
+        },
+      ]);
+    } finally {
+      setPending(false);
+      scrollToBottom();
+    }
   }
+
+  const prompts = followUps.length
+    ? followUps
+    : chatSession?.suggestedQuestions?.length
+      ? chatSession.suggestedQuestions
+      : quickPromptsByRole[role];
+  const busy = pending || connecting;
 
   return (
     <div className="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-2">
@@ -203,26 +230,44 @@ export function ChatbotWidget() {
               <Bot className="size-5 shrink-0" />
               <div className="min-w-0">
                 <div className="truncate text-body font-semibold">{roleTitleMap[role]}</div>
-                <div className="truncate text-micro opacity-80">RAG Chatbot · {visibleDocs.length} tài liệu khả dụng</div>
+                <div className="truncate text-micro opacity-80">
+                  {engineMeta ? `Hybrid RAG · ${engineMeta}` : 'Hybrid RAG · Qdrant Vector DB + BM25'}
+                </div>
               </div>
             </div>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              className="text-primary-foreground hover:bg-white/15"
-              onClick={() => setOpen(false)}
-              aria-label="Đóng trợ lý ảo"
-            >
-              <X className="size-4" />
-            </Button>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                size="xs"
+                variant="ghost"
+                className="text-primary-foreground hover:bg-white/15"
+                onClick={() => void startSession(true)}
+                disabled={busy}
+                aria-label="Bắt đầu phiên trò chuyện mới"
+              >
+                <RotateCcw className="size-3.5" /> Phiên mới
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="text-primary-foreground hover:bg-white/15"
+                onClick={() => setOpen(false)}
+                aria-label="Đóng trợ lý ảo"
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
           </div>
 
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-3">
+          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">
             {messages.map((m) => (
               <div key={m.id} className={`flex flex-col gap-1 ${m.sender === 'user' ? 'items-end' : 'items-start'}`}>
                 <div
                   className={`max-w-[88%] rounded-xl px-3 py-2 text-small whitespace-pre-line ${
-                    m.sender === 'user' ? 'bg-primary text-primary-foreground' : 'border bg-secondary/50 text-foreground'
+                    m.sender === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : m.error
+                        ? 'border border-destructive/40 bg-destructive/10 text-destructive'
+                        : 'border bg-secondary/50 text-foreground'
                   }`}
                 >
                   {m.content}
@@ -230,23 +275,37 @@ export function ChatbotWidget() {
                 {m.citations && m.citations.length > 0 && (
                   <div className="flex max-w-[88%] flex-wrap gap-1">
                     {m.citations.map((c) => (
-                      <Badge key={c.title} variant="outline" className="text-[11px]">
-                        <FileText className="size-3" /> {c.title}
+                      <Badge
+                        key={`${c.index}-${c.documentId ?? c.title}`}
+                        variant="outline"
+                        className="max-w-full text-[11px]"
+                        title={`${c.category}${c.score != null ? ` · độ khớp ${c.score.toFixed(2)}` : ''}`}
+                      >
+                        {c.kind === 'data' ? <Database className="size-3" /> : <FileText className="size-3" />}
+                        <span className="truncate">{citationLabel(c)}</span>
                       </Badge>
                     ))}
                   </div>
                 )}
               </div>
             ))}
+            {pending && (
+              <div className="flex items-start">
+                <div className="flex items-center gap-2 rounded-xl border bg-secondary/50 px-3 py-2 text-small text-muted-foreground">
+                  <Loader2 className="size-3.5 animate-spin" /> Đang trả lời…
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-1 border-t bg-secondary/30 px-3 py-2">
-            {quickPromptsByRole[role].map((prompt) => (
+            {prompts.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
-                onClick={() => send(prompt)}
-                className="rounded-full border bg-background px-2.5 py-1 text-micro text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                disabled={busy}
+                onClick={() => void send(prompt)}
+                className="rounded-full border bg-background px-2.5 py-1 text-micro text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50"
               >
                 {prompt}
               </button>
@@ -257,17 +316,19 @@ export function ChatbotWidget() {
             className="flex items-center gap-2 border-t bg-card p-2.5"
             onSubmit={(e) => {
               e.preventDefault();
-              send();
+              void send();
             }}
           >
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Đặt câu hỏi về thực tập..."
+              placeholder={connecting ? 'Đang kết nối trợ lý ảo…' : 'Đặt câu hỏi về thực tập...'}
               aria-label="Nhập câu hỏi cho trợ lý ảo"
+              maxLength={MAX_QUESTION_LENGTH}
+              disabled={busy}
             />
-            <Button type="submit" size="icon-sm" disabled={!input.trim()} aria-label="Gửi câu hỏi">
-              <Send className="size-4" />
+            <Button type="submit" size="icon-sm" disabled={!input.trim() || busy} aria-label="Gửi câu hỏi">
+              {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
             </Button>
           </form>
         </div>
