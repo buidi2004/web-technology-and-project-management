@@ -23,3 +23,6 @@ Bản rà soát 2.2.1 sửa hai lỗi nhỏ của nháp: xóa nháp khi người
 
 CI ghim ubuntu-24.04 vì Playwright 1.56.1 chưa hỗ trợ ubuntu-26.04 mà ubuntu-latest đang trỏ tới ở lần chạy đầu. Trạng thái CI thực tế: https://github.com/buidi2004/web-technology-and-project-management/actions/workflows/tv2-m2.yml
 
+
+Kiểm thử PDF live dùng dữ liệu blob thực được hiển thị trong iframe, đối chiếu magic, size, MIME và header bảo vệ của request hoàn tất. React StrictMode có thể hủy probe đầu; response body CDP của probe đó không đại diện cho PDF mà người dùng xem. Có test hồi quy cho abort-first/render-active.
+

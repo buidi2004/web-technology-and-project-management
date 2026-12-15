@@ -1,6 +1,6 @@
 {
   "date": "2026-12-15",
-  "updatedAt": "2026-12-15T13:33:28.389Z",
+  "updatedAt": "2026-12-15T13:43:59.909Z",
   "technology": "M2 2.2.1 SQL Server / Tailwind / Radix / FluentValidation / Scalar",
   "backend": {
     "passed": 91,
@@ -8,13 +8,13 @@
     "total": 91
   },
   "frontend": {
-    "passed": 67,
+    "passed": 68,
     "failed": 0,
-    "total": 67
+    "total": 68
   },
   "browser": {
-    "startTime": "2026-12-15T13:14:33.278Z",
-    "duration": 99083.512,
+    "startTime": "2026-12-15T13:40:09.225Z",
+    "duration": 105594.397,
     "expected": 38,
     "skipped": 0,
     "unexpected": 0,
@@ -77,21 +77,21 @@
     ]
   },
   "freshPackage": {
-    "CheckedAt": "2026-12-15T13:32:27.3390396Z",
+    "CheckedAt": "2026-12-15T13:43:21.4638478Z",
     "Result": "PASS",
     "Technology": "M2 2.2.1 SQL Server / SDK 10.0.405 / EF 10.0.16",
-    "SourceZipSha256": "C60B4B80A734D926E602A1D333B8F0E8A9D15C6BAE412D08CDBB39967432EA16",
+    "SourceZipSha256": "CB1E1F830ED33A095601E033F67A3D15A3CEC2C2FF13FB34A83CF1F2B1524BC6",
     "ApplicationSourceFingerprint": {
       "files": 110,
-      "sha256": "235fdaff9baad18017e17d04b6068d3c6ca992868034801a55c64f5e928ba27a"
+      "sha256": "d1bd9f350adad795d9ecb86db91fee944dd0e5db4a0261d21e543dc275f8e368"
     },
     "SameMachine": true,
     "CleanExtraction": true,
     "NpmCi": "PASS",
     "FrontendBuild": "PASS",
-    "FrontendTestsPassed": 67,
+    "FrontendTestsPassed": 68,
     "BackendBuild": "PASS",
-    "Note": "Clean source ZIP extracted on D; npm ci using lockfile, production frontend build and 67 frontend tests passed; API/DevHost/test projects compiled with locked restore in official SDK Docker image. NuGet cache reused. Application source fingerprint must match final archive after documentation/evidence updates. Not a two-machine install or five-module integration."
+    "Note": "Clean source ZIP extracted on D; npm ci using lockfile, production frontend build and 68 frontend tests passed; API/DevHost/test projects compiled with locked restore in official SDK Docker image. NuGet cache reused. Application source fingerprint must match final archive after documentation/evidence updates. Not a two-machine install or five-module integration."
   },
   "deliveryScope": "M2 implementation and merge scaffolding only",
   "deliveryStatus": "READY_FOR_TEAM_MERGE"

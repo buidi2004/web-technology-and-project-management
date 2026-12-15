@@ -1,11 +1,11 @@
 # Báo cáo kiểm thử TV2/M2 2.2.1 — SQL Server
 
-Ngày cập nhật: **2026-12-15**, múi giờ Việt Nam. Tổng **196 ca đạt**, 0 ca thất bại/skip ở bộ nghiệm thu hiện tại. Không cộng contract/audit/coverage/fresh build vào số ca test.
+Ngày cập nhật: **2026-12-15**, múi giờ Việt Nam. Tổng **197 ca đạt**, 0 ca thất bại/skip ở bộ nghiệm thu hiện tại. Không cộng contract/audit/coverage/fresh build vào số ca test.
 
 | Nhóm | Kết quả thực tế | Evidence |
 | --- | --- | --- |
 | Backend/API/DB SQL Server thật | 91/91 PASS | [SQL Server TRX](evidence/sqlserver/m2-api.trx), [log](evidence/backend-sqlserver-check.log) |
-| Vitest frontend/component/client | 67/67 PASS | [vitest.json](evidence/vitest.json) |
+| Vitest frontend/component/client | 68/68 PASS | [vitest.json](evidence/vitest.json) |
 | Playwright | 38 PASS, 0 FAIL/SKIP/FLAKY | [playwright.json](evidence/playwright.json) |
 | Coverage M2 lines | 92.67% (493/532) | [Cobertura](evidence/sqlserver/coverage.cobertura.xml), [coverage.json](evidence/coverage.json) |
 | Coverage M2 branches | 72.76% (211/290) | Cùng Cobertura; không đặt ngưỡng hoặc suy ra không còn bug |
@@ -47,7 +47,7 @@ Nháp local riêng từng owner: reload/recovery/discard, stale draft explicit r
 
 ## Rà soát 2.2.1 trước GitHub
 
-Đã sửa và kiểm thử hồi quy: xóa nháp khi hoàn tác mọi sửa đổi về baseline; so sánh skills/provinces/modes/locations như tập hợp để thứ tự lựa chọn không tạo false dirty. Luồng browser xác nhận undo rồi reload không làm sống lại dữ liệu đã bỏ. Source M2 được đóng gói riêng dưới tv2/ khi đưa lên branch TV2 từ TV4; chưa gộp nghiệp vụ các module khác.
+Đã sửa và kiểm thử hồi quy: xóa nháp khi hoàn tác mọi sửa đổi về baseline; so sánh skills/provinces/modes/locations như tập hợp để thứ tự lựa chọn không tạo false dirty. Luồng browser xác nhận undo rồi reload không làm sống lại dữ liệu đã bỏ. PDF live flow kiểm magic/size/type của blob mà iframe thật sử dụng, cùng status/cache/nosniff của request hoàn tất; không đọc nhầm probe bị StrictMode hủy. Có unit test cho StrictMode abort-first/render-active. Source M2 được đóng gói riêng dưới tv2/ khi đưa lên branch TV2 từ TV4; chưa gộp nghiệp vụ các module khác.
 
 ## Minh chứng giao diện
 
@@ -67,5 +67,5 @@ Contract verification kiểm schema fixtures, internal refs, response structure 
 
 ## Kiểm tra ZIP sạch
 
-PASS trên cùng máy: npm ci bằng lockfile, build frontend, 67 test frontend và build backend/tests bằng locked restore trong Docker. SDK/NuGet cache được tái sử dụng. Fingerprint application source trong fresh-package.json được đối chiếu với ZIP cuối; docs/evidence có thể được cập nhật sau smoke. Không phải nghiệm thu trên hai máy.
+PASS trên cùng máy: npm ci bằng lockfile, build frontend, 68 test frontend và build backend/tests bằng locked restore trong Docker. SDK/NuGet cache được tái sử dụng. Fingerprint application source trong fresh-package.json được đối chiếu với ZIP cuối; docs/evidence có thể được cập nhật sau smoke. Không phải nghiệm thu trên hai máy.
 

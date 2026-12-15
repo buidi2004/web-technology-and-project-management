@@ -69,7 +69,7 @@ const report=[
  '',
  '## Rà soát 2.2.1 trước GitHub',
  '',
- 'Đã sửa và kiểm thử hồi quy: xóa nháp khi hoàn tác mọi sửa đổi về baseline; so sánh skills/provinces/modes/locations như tập hợp để thứ tự lựa chọn không tạo false dirty. Luồng browser xác nhận undo rồi reload không làm sống lại dữ liệu đã bỏ. Source M2 được đóng gói riêng dưới tv2/ khi đưa lên branch TV2 từ TV4; chưa gộp nghiệp vụ các module khác.',
+ 'Đã sửa và kiểm thử hồi quy: xóa nháp khi hoàn tác mọi sửa đổi về baseline; so sánh skills/provinces/modes/locations như tập hợp để thứ tự lựa chọn không tạo false dirty. Luồng browser xác nhận undo rồi reload không làm sống lại dữ liệu đã bỏ. PDF live flow kiểm magic/size/type của blob mà iframe thật sử dụng, cùng status/cache/nosniff của request hoàn tất; không đọc nhầm probe bị StrictMode hủy. Có unit test cho StrictMode abort-first/render-active. Source M2 được đóng gói riêng dưới tv2/ khi đưa lên branch TV2 từ TV4; chưa gộp nghiệp vụ các module khác.',
  '',
  '## Minh chứng giao diện',
  '',

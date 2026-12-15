@@ -1,6 +1,7 @@
 import {act,render,screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {StrictMode} from 'react';
 import * as client from '../../shared/api/client';
 import {CvPreviewDialog} from './CvPreviewDialog';
 const cv={cvId:'a',studentUserId:'demo',originalFilename:'CV demo.pdf',sizeBytes:1200,createdAt:'2026-12-12T00:00:00Z',archivedAt:null};
@@ -25,4 +26,11 @@ it('offers retry for failed preview without a public file URL',async()=>{
  vi.spyOn(client,'getCvFile').mockRejectedValueOnce(new TypeError('network')).mockResolvedValueOnce(new Blob(['PDF'],{type:'application/pdf'}));
  render(<CvPreviewDialog cv={cv} onClose={vi.fn()}/>);await userEvent.click(await screen.findByText('Tải lại dữ liệu'));
  expect(await screen.findByTitle('Bản xem trước CV demo.pdf')).toHaveAttribute('src','blob:private-preview#view=FitH');
+});
+it('ignores the cancelled StrictMode probe and renders only the active PDF response',async()=>{
+ const resolvers:((blob:Blob)=>void)[]=[];const get=vi.spyOn(client,'getCvFile').mockImplementation(()=>new Promise(resolve=>resolvers.push(resolve)));
+ const active=new Blob(['%PDF-active'],{type:'application/pdf'});render(<StrictMode><CvPreviewDialog cv={cv} onClose={vi.fn()}/></StrictMode>);
+ expect(get).toHaveBeenCalledTimes(2);expect(get.mock.calls[0][1]?.aborted).toBe(true);expect(get.mock.calls[1][1]?.aborted).toBe(false);
+ await act(async()=>resolvers[0](new Blob([],{type:'application/pdf'})));expect(URL.createObjectURL).not.toHaveBeenCalled();
+ await act(async()=>resolvers[1](active));expect(await screen.findByTitle('Bản xem trước CV demo.pdf')).toHaveAttribute('src','blob:private-preview#view=FitH');expect(URL.createObjectURL).toHaveBeenCalledExactlyOnceWith(active);
 });
