@@ -1,11 +1,11 @@
 {
-  "CheckedAt": "2026-12-15T13:24:58.8718197Z",
+  "CheckedAt": "2026-12-15T13:32:27.3390396Z",
   "Result": "PASS",
   "Technology": "M2 2.2.1 SQL Server / SDK 10.0.405 / EF 10.0.16",
-  "SourceZipSha256": "5AB42EAD0667884BC3D816E28488B83B6F45FA2FED8F83854D968BF905D45B3D",
+  "SourceZipSha256": "C60B4B80A734D926E602A1D333B8F0E8A9D15C6BAE412D08CDBB39967432EA16",
   "ApplicationSourceFingerprint": {
     "files": 110,
-    "sha256": "a6a1127c709778dda3f8972aeb5e9188a7091ea8c44b6a2fd520cc413cab983b"
+    "sha256": "235fdaff9baad18017e17d04b6068d3c6ca992868034801a55c64f5e928ba27a"
   },
   "SameMachine": true,
   "CleanExtraction": true,

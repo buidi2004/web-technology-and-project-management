@@ -20,3 +20,6 @@ Không commit .env, local auth/storage, PDF riêng của người dùng, cache/r
 Bản rà soát 2.2.1 sửa hai lỗi nhỏ của nháp: xóa nháp khi người dùng hoàn tác toàn bộ về dữ liệu hệ thống; không coi thay đổi thứ tự các lựa chọn dạng tập hợp là thay đổi dữ liệu. Có kiểm thử hồi quy cho cả hai và luồng hoàn tác trên trình duyệt. Kết quả chạy thực tế lấy từ TEST-REPORT.md, không cộng các lượt chạy lại vào tổng.
 
 Đây là bàn giao TV2 để nhóm ghép, chưa phải tích hợp hoàn chỉnh năm module. Host chung cần làm theo INTEGRATION.md và MERGE-CHECKLIST.md về auth, ports, mapping/migration và API adapter. Không dùng DevHost/DevAuth làm production. Không đưa ghi chú riêng CV vào CvRef/application snapshot.
+
+CI ghim ubuntu-24.04 vì Playwright 1.56.1 chưa hỗ trợ ubuntu-26.04 mà ubuntu-latest đang trỏ tới ở lần chạy đầu. Trạng thái CI thực tế: https://github.com/buidi2004/web-technology-and-project-management/actions/workflows/tv2-m2.yml
+

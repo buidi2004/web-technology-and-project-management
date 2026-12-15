@@ -3,33 +3,33 @@
 > vitest run --reporter=default --reporter=json --outputFile=../docs/evidence/fresh-vitest.json
 
 
- RUN  v4.1.12 D:/BTL_WEB_TV2/.local/source-package-check-sqlserver-v2-2-github-review/web
+ RUN  v4.1.12 D:/BTL_WEB_TV2/.local/source-package-check-sqlserver-v2-2-github-review-ci24/web
 
- ✓ src/features/students/profileDraftStorage.test.ts (5 tests) 27ms
- ✓ src/shared/api/client.test.ts (15 tests) 30ms
- ✓ src/features/students/useProfileDraft.test.tsx (6 tests) 181ms
- ✓ src/shared/layout/RequireStudent.test.tsx (7 tests) 392ms
- ✓ src/features/students/ProfilePreviewDialog.test.tsx (2 tests) 576ms
-   ✓ shows current edits and catalog labels but never renders CV private notes or labels  515ms
- ✓ src/features/students/CvPreviewDialog.test.tsx (3 tests) 507ms
-   ✓ renders a private blob and revokes it on close  359ms
- ✓ src/features/students/CvPicker.test.tsx (6 tests) 852ms
-   ✓ only requests active CVs and emits controlled selection  370ms
- ✓ src/features/students/CvCard.test.tsx (5 tests) 906ms
-   ✓ explains used CV and disables deletion while keeping archive available  412ms
- ✓ src/shared/components/ui.test.tsx (9 tests) 899ms
-   ✓ focuses a modal, closes by Escape and restores focus  428ms
- ✓ src/shared/layout/UnsavedChangesGuard.test.tsx (5 tests) 902ms
-   ✓ keeps the form when navigation is cancelled  476ms
- ✓ src/features/students/CvMetadataDialog.test.tsx (2 tests) 1245ms
-   ✓ edits owner metadata and sends the current version while retaining the original filename  1064ms
- ✓ src/features/students/LocationPreferences.test.tsx (2 tests) 1340ms
-   ✓ requires province first, filters children, resets stale city and stores both levels  653ms
-   ✓ deduplicates cities, lets whole-province replace them and removes the last selection  685ms
+ ✓ src/features/students/profileDraftStorage.test.ts (5 tests) 29ms
+ ✓ src/shared/api/client.test.ts (15 tests) 34ms
+ ✓ src/features/students/useProfileDraft.test.tsx (6 tests) 202ms
+ ✓ src/shared/layout/RequireStudent.test.tsx (7 tests) 501ms
+ ✓ src/features/students/ProfilePreviewDialog.test.tsx (2 tests) 663ms
+   ✓ shows current edits and catalog labels but never renders CV private notes or labels  556ms
+ ✓ src/features/students/CvPreviewDialog.test.tsx (3 tests) 712ms
+   ✓ renders a private blob and revokes it on close  494ms
+ ✓ src/features/students/CvPicker.test.tsx (6 tests) 985ms
+   ✓ only requests active CVs and emits controlled selection  468ms
+ ✓ src/shared/components/ui.test.tsx (9 tests) 1101ms
+   ✓ focuses a modal, closes by Escape and restores focus  518ms
+ ✓ src/features/students/CvCard.test.tsx (5 tests) 1086ms
+   ✓ explains used CV and disables deletion while keeping archive available  527ms
+ ✓ src/shared/layout/UnsavedChangesGuard.test.tsx (5 tests) 1101ms
+   ✓ keeps the form when navigation is cancelled  635ms
+ ✓ src/features/students/CvMetadataDialog.test.tsx (2 tests) 1370ms
+   ✓ edits owner metadata and sends the current version while retaining the original filename  1184ms
+ ✓ src/features/students/LocationPreferences.test.tsx (2 tests) 1552ms
+   ✓ requires province first, filters children, resets stale city and stores both levels  880ms
+   ✓ deduplicates cities, lets whole-province replace them and removes the last selection  668ms
 
  Test Files  12 passed (12)
       Tests  67 passed (67)
-   Start at  20:24:26
-   Duration  4.87s (transform 1.27s, setup 6.76s, import 8.12s, tests 7.86s, environment 20.60s)
+   Start at  20:31:49
+   Duration  6.10s (transform 2.56s, setup 8.32s, import 10.31s, tests 9.34s, environment 27.74s)
 
-JSON report written to D:/BTL_WEB_TV2/.local/source-package-check-sqlserver-v2-2-github-review/docs/evidence/fresh-vitest.json
+JSON report written to D:/BTL_WEB_TV2/.local/source-package-check-sqlserver-v2-2-github-review-ci24/docs/evidence/fresh-vitest.json

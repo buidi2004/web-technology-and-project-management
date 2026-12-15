@@ -25,7 +25,7 @@ Không đưa host/, DevAuth, dev_accounts/dev_cv_references, .env, .local hoặc
 
 ## Minh chứng và thông tin thực tế
 
-M2 được kiểm thử trên SQL Server thật. TEST-REPORT ghi PASS/FAIL/coverage, audit và fresh ZIP build. Khảo sát thực tế vẫn 0 người; đã có kế hoạch/bộ câu hỏi, không bịa kết quả. Repository tham khảo đã đọc là buidi2004/web-technology-and-project-management main tại 92fbbb2; gói TV2 không có branch/PR/commit/reviewer riêng được tạo trên repository đó. Nhóm điền PR/SHA, reviewer và ký nhận sau review thật. Nối module thật không thuộc nhiệm vụ phát triển TV2 trong gói người dùng đã chốt.
+M2 được kiểm thử trên SQL Server thật. TEST-REPORT ghi PASS/FAIL/coverage, audit và fresh ZIP build. Khảo sát thực tế vẫn 0 người; đã có kế hoạch/bộ câu hỏi, không bịa kết quả. Repository tham khảo đã đọc là buidi2004/web-technology-and-project-management main tại 92fbbb2; source hiện đã được đẩy lên nhánh TV2 trong thư mục tv2/ theo GITHUB-HANDOVER.md. PR/reviewer/ký nhận độc lập vẫn chờ nhóm sau review thật. Nối module thật không thuộc nhiệm vụ phát triển TV2 trong gói người dùng đã chốt.
 
 ## Mở rộng 2.1 — ngày 14/12/2026
 

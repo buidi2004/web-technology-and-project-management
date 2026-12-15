@@ -2,12 +2,12 @@
 
 Phạm vi nghiệm thu gói này: M2 và khung ghép, đã hoàn thành. Các dòng F01/F03/F04/F05/F06 được giữ làm bối cảnh và đầu mối cho nhóm; NOT RUN ở các module đó không phải tồn đọng của TV2 trong phạm vi người dùng chốt.
 
-Repository tham khảo main đã đọc tại 92fbbb2; gói TV2 chưa tạo branch/PR/commit hoặc review riêng trên repository đó. Dấu “chờ owner” không phải PASS. Công nghệ hiện hành là SQL Server/.NET 10 theo TECHNOLOGY-UPDATE; kết quả thực thi lấy từ TEST-REPORT và evidence, không suy ra từ việc có code.
+Repository tham khảo main đã đọc tại 92fbbb2; source hiện có nhánh TV2 và commit bàn giao, xem GITHUB-HANDOVER.md; PR/review độc lập vẫn chờ nhóm. Dấu “chờ owner” không phải PASS. Công nghệ hiện hành là SQL Server/.NET 10 theo TECHNOLOGY-UPDATE; kết quả thực thi lấy từ TEST-REPORT và evidence, không suy ra từ việc có code.
 
 | Yêu cầu | Owner | Issue/task đề xuất | Code / contract | Test | Actual / PR/SHA |
 | --- | --- | --- | --- | --- | --- |
 | F01 auth/allowlist/JWT/revoke | TV1 | M1.1–M1.4 | Chờ M1 | TC01/16, QA01–03 | NOT RUN; chờ owner |
-| F02 profile/skills/prefs/identity | TV2 | M2.1 | StudentsService.SaveProfileAsync, StudentProfileValidator, Catalogs.Normalize, ProfilePage | Create_read_update, Invalid_profile, Student_code_in_payload, Null_required_profile_field, Concurrent_profile_creation | Xem báo cáo; PR/SHA chờ nhóm |
+| F02 profile/skills/prefs/identity | TV2 | M2.1 | StudentsService.SaveProfileAsync, StudentProfileValidator, Catalogs.Normalize, ProfilePage | Create_read_update, Invalid_profile, Student_code_in_payload, Null_required_profile_field, Concurrent_profile_creation | Xem báo cáo và nhánh TV2; PR/review chờ nhóm |
 | F02 stale atomic collections | TV2 | M2.4 | version token + transaction | Stale_profile_preserves_collections, Concurrent_profile_updates | QA04; xem báo cáo |
 | F02 PDF validation và5MiB | TV2 | M2.2/M2.4 | PrivateCvStorage.StageAsync, upload endpoint, FileUpload | Invalid_PDF, Above_5MiB, UI validation | TC05, QA06; xem báo cáo |
 | F02 3active/50MiB tổng | TV2 | M2.2/M2.4 | UploadAsync lock account/profile | Two_uploads_at_active_limit, Total_quota_includes_archived | QA05; xem báo cáo |
