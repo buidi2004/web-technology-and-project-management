@@ -1,0 +1,12 @@
+
+> internship-m2-students@1.0.0 build
+> tsc -b && vite build
+
+failed to load config from D:\BTL TV2\web\vite.config.ts
+error during build:
+Error: Release build refuses VITE_ENABLE_DEV_AUTH=true. Integrate with M1.
+    at file:///D:/BTL%20TV2/web/node_modules/.vite-temp/vite.config.ts.timestamp-1797176803405-e6bd8626f77518.mjs:7:107
+    at loadConfigFromFile (file:///D:/BTL%20TV2/web/node_modules/vite/dist/node/chunks/config.js:36023:64)
+    at async resolveConfig (file:///D:/BTL%20TV2/web/node_modules/vite/dist/node/chunks/config.js:35670:22)
+    at async createBuilder (file:///D:/BTL%20TV2/web/node_modules/vite/dist/node/chunks/config.js:34125:19)
+    at async CAC.<anonymous> (file:///D:/BTL%20TV2/web/node_modules/vite/dist/node/cli.js:629:10)

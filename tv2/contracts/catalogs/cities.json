@@ -1,0 +1,467 @@
+[
+  {
+    "code": "HN_TRUNG_TAM_HA_NOI",
+    "label": "Trung tâm Hà Nội",
+    "provinceCode": "HN"
+  },
+  {
+    "code": "HN_HA_DONG",
+    "label": "Hà Đông",
+    "provinceCode": "HN"
+  },
+  {
+    "code": "HN_SON_TAY",
+    "label": "Sơn Tây",
+    "provinceCode": "HN"
+  },
+  {
+    "code": "HCM_TRUNG_TAM_TP_HO_CHI_MINH",
+    "label": "Trung tâm TP. Hồ Chí Minh",
+    "provinceCode": "HCM"
+  },
+  {
+    "code": "HCM_THU_DUC",
+    "label": "Thủ Đức",
+    "provinceCode": "HCM"
+  },
+  {
+    "code": "HCM_THU_DAU_MOT",
+    "label": "Thủ Dầu Một",
+    "provinceCode": "HCM"
+  },
+  {
+    "code": "HCM_DI_AN",
+    "label": "Dĩ An",
+    "provinceCode": "HCM"
+  },
+  {
+    "code": "HCM_THUAN_AN",
+    "label": "Thuận An",
+    "provinceCode": "HCM"
+  },
+  {
+    "code": "HCM_VUNG_TAU",
+    "label": "Vũng Tàu",
+    "provinceCode": "HCM"
+  },
+  {
+    "code": "HCM_BA_RIA",
+    "label": "Bà Rịa",
+    "provinceCode": "HCM"
+  },
+  {
+    "code": "DN_TRUNG_TAM_DA_NANG",
+    "label": "Trung tâm Đà Nẵng",
+    "provinceCode": "DN"
+  },
+  {
+    "code": "DN_HOI_AN",
+    "label": "Hội An",
+    "provinceCode": "DN"
+  },
+  {
+    "code": "DN_TAM_KY",
+    "label": "Tam Kỳ",
+    "provinceCode": "DN"
+  },
+  {
+    "code": "HP_TRUNG_TAM_HAI_PHONG",
+    "label": "Trung tâm Hải Phòng",
+    "provinceCode": "HP"
+  },
+  {
+    "code": "HP_HAI_DUONG",
+    "label": "Hải Dương",
+    "provinceCode": "HP"
+  },
+  {
+    "code": "HP_CHI_LINH",
+    "label": "Chí Linh",
+    "provinceCode": "HP"
+  },
+  {
+    "code": "CT_TRUNG_TAM_CAN_THO",
+    "label": "Trung tâm Cần Thơ",
+    "provinceCode": "CT"
+  },
+  {
+    "code": "CT_VI_THANH",
+    "label": "Vị Thanh",
+    "provinceCode": "CT"
+  },
+  {
+    "code": "CT_NGA_BAY",
+    "label": "Ngã Bảy",
+    "provinceCode": "CT"
+  },
+  {
+    "code": "CT_SOC_TRANG",
+    "label": "Sóc Trăng",
+    "provinceCode": "CT"
+  },
+  {
+    "code": "HUE_PHU_XUAN",
+    "label": "Phú Xuân",
+    "provinceCode": "HUE"
+  },
+  {
+    "code": "HUE_THUAN_HOA",
+    "label": "Thuận Hóa",
+    "provinceCode": "HUE"
+  },
+  {
+    "code": "BN_BAC_NINH",
+    "label": "Bắc Ninh",
+    "provinceCode": "BN"
+  },
+  {
+    "code": "BN_TU_SON",
+    "label": "Từ Sơn",
+    "provinceCode": "BN"
+  },
+  {
+    "code": "BN_BAC_GIANG",
+    "label": "Bắc Giang",
+    "provinceCode": "BN"
+  },
+  {
+    "code": "DNI_BIEN_HOA",
+    "label": "Biên Hòa",
+    "provinceCode": "DNI"
+  },
+  {
+    "code": "DNI_LONG_KHANH",
+    "label": "Long Khánh",
+    "provinceCode": "DNI"
+  },
+  {
+    "code": "DNI_DONG_XOAI",
+    "label": "Đồng Xoài",
+    "provinceCode": "DNI"
+  },
+  {
+    "code": "DT_CAO_LANH",
+    "label": "Cao Lãnh",
+    "provinceCode": "DT"
+  },
+  {
+    "code": "DT_SA_DEC",
+    "label": "Sa Đéc",
+    "provinceCode": "DT"
+  },
+  {
+    "code": "DT_HONG_NGU",
+    "label": "Hồng Ngự",
+    "provinceCode": "DT"
+  },
+  {
+    "code": "DT_MY_THO",
+    "label": "Mỹ Tho",
+    "provinceCode": "DT"
+  },
+  {
+    "code": "DT_GO_CONG",
+    "label": "Gò Công",
+    "provinceCode": "DT"
+  },
+  {
+    "code": "KH_NHA_TRANG",
+    "label": "Nha Trang",
+    "provinceCode": "KH"
+  },
+  {
+    "code": "KH_CAM_RANH",
+    "label": "Cam Ranh",
+    "provinceCode": "KH"
+  },
+  {
+    "code": "KH_PHAN_RANG_THAP_CHAM",
+    "label": "Phan Rang–Tháp Chàm",
+    "provinceCode": "KH"
+  },
+  {
+    "code": "AG_LONG_XUYEN",
+    "label": "Long Xuyên",
+    "provinceCode": "AG"
+  },
+  {
+    "code": "AG_CHAU_DOC",
+    "label": "Châu Đốc",
+    "provinceCode": "AG"
+  },
+  {
+    "code": "AG_RACH_GIA",
+    "label": "Rạch Giá",
+    "provinceCode": "AG"
+  },
+  {
+    "code": "AG_HA_TIEN",
+    "label": "Hà Tiên",
+    "provinceCode": "AG"
+  },
+  {
+    "code": "AG_PHU_QUOC",
+    "label": "Phú Quốc",
+    "provinceCode": "AG"
+  },
+  {
+    "code": "CB_CAO_BANG",
+    "label": "Cao Bằng",
+    "provinceCode": "CB"
+  },
+  {
+    "code": "CM_CA_MAU",
+    "label": "Cà Mau",
+    "provinceCode": "CM"
+  },
+  {
+    "code": "CM_BAC_LIEU",
+    "label": "Bạc Liêu",
+    "provinceCode": "CM"
+  },
+  {
+    "code": "DB_DIEN_BIEN_PHU",
+    "label": "Điện Biên Phủ",
+    "provinceCode": "DB"
+  },
+  {
+    "code": "DL_BUON_MA_THUOT",
+    "label": "Buôn Ma Thuột",
+    "provinceCode": "DL"
+  },
+  {
+    "code": "DL_TUY_HOA",
+    "label": "Tuy Hòa",
+    "provinceCode": "DL"
+  },
+  {
+    "code": "GL_PLEIKU",
+    "label": "Pleiku",
+    "provinceCode": "GL"
+  },
+  {
+    "code": "GL_QUY_NHON",
+    "label": "Quy Nhơn",
+    "provinceCode": "GL"
+  },
+  {
+    "code": "GL_AN_NHON",
+    "label": "An Nhơn",
+    "provinceCode": "GL"
+  },
+  {
+    "code": "HT_HA_TINH",
+    "label": "Hà Tĩnh",
+    "provinceCode": "HT"
+  },
+  {
+    "code": "HY_HUNG_YEN",
+    "label": "Hưng Yên",
+    "provinceCode": "HY"
+  },
+  {
+    "code": "HY_THAI_BINH",
+    "label": "Thái Bình",
+    "provinceCode": "HY"
+  },
+  {
+    "code": "LC_LAO_CAI",
+    "label": "Lào Cai",
+    "provinceCode": "LC"
+  },
+  {
+    "code": "LC_YEN_BAI",
+    "label": "Yên Bái",
+    "provinceCode": "LC"
+  },
+  {
+    "code": "LCH_LAI_CHAU",
+    "label": "Lai Châu",
+    "provinceCode": "LCH"
+  },
+  {
+    "code": "LD_DA_LAT",
+    "label": "Đà Lạt",
+    "provinceCode": "LD"
+  },
+  {
+    "code": "LD_BAO_LOC",
+    "label": "Bảo Lộc",
+    "provinceCode": "LD"
+  },
+  {
+    "code": "LD_PHAN_THIET",
+    "label": "Phan Thiết",
+    "provinceCode": "LD"
+  },
+  {
+    "code": "LD_GIA_NGHIA",
+    "label": "Gia Nghĩa",
+    "provinceCode": "LD"
+  },
+  {
+    "code": "LS_LANG_SON",
+    "label": "Lạng Sơn",
+    "provinceCode": "LS"
+  },
+  {
+    "code": "NA_VINH",
+    "label": "Vinh",
+    "provinceCode": "NA"
+  },
+  {
+    "code": "NB_HOA_LU",
+    "label": "Hoa Lư",
+    "provinceCode": "NB"
+  },
+  {
+    "code": "NB_TAM_DIEP",
+    "label": "Tam Điệp",
+    "provinceCode": "NB"
+  },
+  {
+    "code": "NB_NAM_DINH",
+    "label": "Nam Định",
+    "provinceCode": "NB"
+  },
+  {
+    "code": "NB_PHU_LY",
+    "label": "Phủ Lý",
+    "provinceCode": "NB"
+  },
+  {
+    "code": "PT_VIET_TRI",
+    "label": "Việt Trì",
+    "provinceCode": "PT"
+  },
+  {
+    "code": "PT_PHU_THO",
+    "label": "Phú Thọ",
+    "provinceCode": "PT"
+  },
+  {
+    "code": "PT_VINH_YEN",
+    "label": "Vĩnh Yên",
+    "provinceCode": "PT"
+  },
+  {
+    "code": "PT_PHUC_YEN",
+    "label": "Phúc Yên",
+    "provinceCode": "PT"
+  },
+  {
+    "code": "PT_HOA_BINH",
+    "label": "Hòa Bình",
+    "provinceCode": "PT"
+  },
+  {
+    "code": "QT_DONG_HA",
+    "label": "Đông Hà",
+    "provinceCode": "QT"
+  },
+  {
+    "code": "QT_DONG_HOI",
+    "label": "Đồng Hới",
+    "provinceCode": "QT"
+  },
+  {
+    "code": "QNG_QUANG_NGAI",
+    "label": "Quảng Ngãi",
+    "provinceCode": "QNG"
+  },
+  {
+    "code": "QNG_KON_TUM",
+    "label": "Kon Tum",
+    "provinceCode": "QNG"
+  },
+  {
+    "code": "QNI_HA_LONG",
+    "label": "Hạ Long",
+    "provinceCode": "QNI"
+  },
+  {
+    "code": "QNI_CAM_PHA",
+    "label": "Cẩm Phả",
+    "provinceCode": "QNI"
+  },
+  {
+    "code": "QNI_UONG_BI",
+    "label": "Uông Bí",
+    "provinceCode": "QNI"
+  },
+  {
+    "code": "QNI_MONG_CAI",
+    "label": "Móng Cái",
+    "provinceCode": "QNI"
+  },
+  {
+    "code": "SL_SON_LA",
+    "label": "Sơn La",
+    "provinceCode": "SL"
+  },
+  {
+    "code": "TH_THANH_HOA",
+    "label": "Thanh Hóa",
+    "provinceCode": "TH"
+  },
+  {
+    "code": "TH_SAM_SON",
+    "label": "Sầm Sơn",
+    "provinceCode": "TH"
+  },
+  {
+    "code": "TN_THAI_NGUYEN",
+    "label": "Thái Nguyên",
+    "provinceCode": "TN"
+  },
+  {
+    "code": "TN_SONG_CONG",
+    "label": "Sông Công",
+    "provinceCode": "TN"
+  },
+  {
+    "code": "TN_PHO_YEN",
+    "label": "Phổ Yên",
+    "provinceCode": "TN"
+  },
+  {
+    "code": "TN_BAC_KAN",
+    "label": "Bắc Kạn",
+    "provinceCode": "TN"
+  },
+  {
+    "code": "TNI_TAY_NINH",
+    "label": "Tây Ninh",
+    "provinceCode": "TNI"
+  },
+  {
+    "code": "TNI_TAN_AN",
+    "label": "Tân An",
+    "provinceCode": "TNI"
+  },
+  {
+    "code": "TQ_TUYEN_QUANG",
+    "label": "Tuyên Quang",
+    "provinceCode": "TQ"
+  },
+  {
+    "code": "TQ_HA_GIANG",
+    "label": "Hà Giang",
+    "provinceCode": "TQ"
+  },
+  {
+    "code": "VL_VINH_LONG",
+    "label": "Vĩnh Long",
+    "provinceCode": "VL"
+  },
+  {
+    "code": "VL_BEN_TRE",
+    "label": "Bến Tre",
+    "provinceCode": "VL"
+  },
+  {
+    "code": "VL_TRA_VINH",
+    "label": "Trà Vinh",
+    "provinceCode": "VL"
+  }
+]

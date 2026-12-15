@@ -1,0 +1,16 @@
+/* DTHU token bridge for the M2 shell; feature page layout stays local to M2. */
+.sidebar{background:var(--sidebar);border-color:var(--sidebar-border)}
+.sidebar .brand{color:#fff}.sidebar .brand-dot{color:#8fb8d6}
+.sidebar .brand-icon{background:#ffffff1f;color:#fff}
+.sidebar .workspace-label,.sidebar .nav-group-label{color:#9eb9cc}
+.sidebar nav a{color:var(--sidebar-foreground)}
+.sidebar nav a:hover,.sidebar nav a.active{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground)}
+.sidebar nav a.active:before{background:#8fb8d6}
+.sidebar .nav-unavailable{color:#a7becf}.sidebar .nav-label{background:#ffffff14;color:#d6e4ef}
+.sidebar .journey-card{background:#ffffff0a;border-color:#ffffff1f;color:#fff}
+.sidebar .journey-card p,.sidebar .journey-card a,.sidebar .private-label{color:#b9cede}
+.sidebar .orbit{background:#ffffff14;border-color:#ffffff1f;color:#d6e4ef}
+.sidebar .mobile-close{color:#d6e4ef}
+.m2-dialog-content{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:81;max-width:calc(100vw - 30px)}
+.m2-dialog-content:focus{outline:none}
+@media(prefers-reduced-motion:no-preference){.m2-dialog-content{animation:m2-dialog-enter .14s ease-out}@keyframes m2-dialog-enter{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}}

@@ -1,0 +1,16 @@
+time="2026-12-15T20:24:31+07:00" level=warning msg="Found orphan containers (internship-tv2-mysql-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container internship-tv2-test-run-fb3c7e91500b Creating 
+ Container internship-tv2-test-run-fb3c7e91500b Created 
+  Determining projects to restore...
+  Restored /clean/api/Students.csproj (in 1.22 sec).
+  Restored /clean/host/Students.DevHost.csproj (in 2.48 sec).
+  Restored /clean/tests/Students.Tests/Students.Tests.csproj (in 4.93 sec).
+  Students -> /artifacts/fresh-sqlserver-v2-2-github-review/bin/Students/debug/Students.dll
+  Students.DevHost -> /artifacts/fresh-sqlserver-v2-2-github-review/bin/Students.DevHost/debug/Students.DevHost.dll
+  Students.Tests -> /artifacts/fresh-sqlserver-v2-2-github-review/bin/Students.Tests/debug/Students.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:26.42

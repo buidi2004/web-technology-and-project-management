@@ -1,0 +1,55 @@
+name: internship-tv2
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${M2_SQL_SA_PASSWORD:?Run scripts/setup-dev.ps1 first}
+      MSSQL_MEMORY_LIMIT_MB: "1536"
+      MSSQL_COLLATION: Latin1_General_100_CI_AS_SC
+    ports: ["127.0.0.1:33433:1433"]
+    mem_limit: 2500m
+    volumes: ["m2_sqlserver:/var/opt/mssql"]
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=$$MSSQL_SA_PASSWORD /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
+  api:
+    profiles: ["dev"]
+    image: mcr.microsoft.com/dotnet/sdk:10.0.405
+    working_dir: /work
+    volumes: [".:/work", "${M2_RUNTIME_ROOT:-./.local/runtime}/nuget:/root/.nuget/packages", "${M2_RUNTIME_ROOT:-./.local/runtime}/artifacts:/artifacts"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:5082
+      ConnectionStrings__SqlServer: Server=sqlserver,1433;Database=m2_development;User ID=sa;Password=${M2_SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
+      Dev__Initialize: "true"
+      Students__StorageRoot: /work/.local/cvs-sqlserver
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_CLI_HOME: /artifacts/home
+      HOME: /artifacts/home
+      NUGET_PACKAGES: /root/.nuget/packages
+      Logging__LogLevel__Default: Warning
+    ports: ["127.0.0.1:5082:5082"]
+    depends_on:
+      sqlserver: {condition: service_healthy}
+    command: ["dotnet", "run", "--project", "host/Students.DevHost.csproj", "--no-launch-profile", "--artifacts-path", "/artifacts/dev"]
+  test:
+    profiles: ["test"]
+    image: mcr.microsoft.com/dotnet/sdk:10.0.405
+    working_dir: /work
+    volumes: [".:/work", "${M2_RUNTIME_ROOT:-./.local/runtime}/nuget:/root/.nuget/packages", "${M2_RUNTIME_ROOT:-./.local/runtime}/artifacts:/artifacts"]
+    environment:
+      M2_TEST_CONNECTION: Server=sqlserver,1433;User ID=sa;Password=${M2_SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_CLI_HOME: /artifacts/home
+      HOME: /artifacts/home
+      NUGET_PACKAGES: /root/.nuget/packages
+    depends_on:
+      sqlserver: {condition: service_healthy}
+    command: ["dotnet", "test", "tests/Students.Tests/Students.Tests.csproj", "--artifacts-path", "/artifacts/test-sqlserver", "--collect", "XPlat Code Coverage", "--settings", "tests/Students.Tests/coverage.runsettings", "--logger", "trx;LogFileName=m2-api.trx", "--results-directory", "/work/docs/evidence/sqlserver"]
+volumes:
+  m2_sqlserver:

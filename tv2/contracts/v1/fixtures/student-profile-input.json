@@ -1,0 +1,27 @@
+{
+  "fullName": "Nguyễn Minh An (hư cấu)",
+  "majorCode": "IT",
+  "yearOfStudy": 0,
+  "bio": "Sinh viên demo, dữ liệu hoàn toàn hư cấu.",
+  "skillCodes": [
+    "PYTHON",
+    "SQL",
+    "GIT"
+  ],
+  "preferredProvinceCodes": [
+    "HN"
+  ],
+  "preferredWorkModes": [
+    "HYBRID"
+  ],
+  "preferredStartDate": "2027-01-01",
+  "preferredDurationWeeks": 12,
+  "expectedVersion": 0,
+  "yearOfStudyOther": null,
+  "preferredLocations": [
+    {
+      "provinceCode": "HN",
+      "cityCodes": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-12-15T13:11:31.396Z",
+  "result": "PASS",
+  "operations": 12,
+  "fixtures": 7,
+  "catalogs": 4,
+  "provinces": 34,
+  "cities": 93,
+  "scope": "OpenAPI internal references/response structure + JSON Schema validation of fixtures + catalog/parent integrity (not full OAS meta-schema lint)"
+}

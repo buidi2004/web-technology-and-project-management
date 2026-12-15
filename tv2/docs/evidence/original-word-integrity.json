@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-12-15T13:24:02.351Z",
+  "result": "PASS",
+  "files": [
+    {
+      "file": "BTL_THUC_TAP_BASELINE_3_1_FINAL.docx",
+      "sha256": "64c2ae8e5b32eff05c48450cc8490023ecab76866ddd4e277e6d5ad6910499cb"
+    },
+    {
+      "file": "Phan_cong_va_ban_giao.docx",
+      "sha256": "d94f43dc96de01588ed3ea5f4e6f32cea859e256d9962bd56a9cd4a39a72a851"
+    }
+  ]
+}

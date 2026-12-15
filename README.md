@@ -164,3 +164,14 @@ docker compose down -v              # Tắt + xóa volume (seed lại dữ liệ
 - **UI**: tái sử dụng component trong `frontend/src/components/ui` và `blocks` (`dthu-ui`).
 - **Migration**: tạo migration mới bằng `dotnet ef` (không sửa các file migration đã commit).
 - **Bảo mật cấu hình**: `appsettings.json` chỉ dùng cho môi trường dev; production cấu hình qua biến môi trường (`ConnectionStrings__Default`, `Jwt__Key`, `Blockchain__PrivateKey`).
+
+
+## TV2 — Hồ sơ sinh viên và CV
+
+Toàn bộ project TV2 chạy độc lập nằm trong [tv2/](tv2/README.md), gồm backend .NET 10/EF Core 10 + SQL Server, frontend React 19, contracts, Word gốc, kiểm thử và tài liệu bàn giao. Bắt đầu bằng `cd tv2` rồi làm theo hướng dẫn trong README của module.
+
+- [Bàn giao và phạm vi ghép](tv2/docs/HANDOVER.md)
+- [Hướng dẫn tích hợp](tv2/docs/INTEGRATION.md)
+- [Báo cáo kiểm thử thực tế](tv2/docs/TEST-REPORT.md)
+
+TV2 được bổ sung trên nhánh này từ TV4; mã nghiệp vụ TV4 hiện có được giữ nguyên. Workflow [TV2 M2 build and tests](.github/workflows/tv2-m2.yml) chỉ kiểm project trong tv2/.

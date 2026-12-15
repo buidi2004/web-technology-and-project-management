@@ -1,0 +1,8 @@
+import {writeFile,mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const out=resolve(import.meta.dirname,'../contracts/v1/fixtures');await mkdir(out,{recursive:true});
+for(const [file,name,role] of [['cv-demo-frontend.pdf','Nguyen Minh An (fictional)','Frontend Intern - React / TypeScript'],['cv-demo-data.pdf','Tran Gia Bao (fictional)','Data Intern - Python / SQL / Git']]) {
+ const stream=`0.20 0.36 0.66 rg\n48 710 499 80 re f\nBT /F1 24 Tf 1 1 1 rg 64 755 Td (${name}) Tj ET\nBT /F1 12 Tf 64 732 Td (${role}) Tj ET\nBT /F1 14 Tf 0.13 0.19 0.29 rg 48 665 Td (DEMO CV - FICTIONAL DATA ONLY) Tj ET\nBT /F1 11 Tf 48 630 Td (Education: Demo University, Year 4) Tj 0 -24 Td (Projects: Internship portal, personal portfolio.) Tj 0 -24 Td (Skills are self-declared for demonstration.) Tj 0 -40 Td (This PDF is a module fixture, not a real person.) Tj ET\n`;
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',`<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream`];
+ let pdf='%PDF-1.7\n';const offsets=[0];objects.forEach((o,i)=>{offsets.push(Buffer.byteLength(pdf));pdf+=`${i+1} 0 obj\n${o}\nendobj\n`;});const start=Buffer.byteLength(pdf);pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`+offsets.slice(1).map(x=>`${String(x).padStart(10,'0')} 00000 n \n`).join('')+`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;await writeFile(resolve(out,file),pdf);
+}

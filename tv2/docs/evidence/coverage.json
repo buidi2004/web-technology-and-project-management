@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-15T13:24:02.341Z",
+  "sourceRun": "sqlserver/m2-api.trx",
+  "attachment": "sqlserver/_e9450917b884_2026-12-15_13_11_38/In/e9450917b884/coverage.cobertura.xml",
+  "scope": "Students.dll (M2 library); async state machines included; test/DevHost assemblies excluded",
+  "lineRate": 0.9266,
+  "branchRate": 0.7275,
+  "linesCovered": 493,
+  "linesValid": 532,
+  "branchesCovered": 211,
+  "branchesValid": 290
+}

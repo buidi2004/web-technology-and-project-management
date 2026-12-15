@@ -1,0 +1,11 @@
+{
+  "checkedAt": "2026-12-15T13:24:02.347Z",
+  "result": "PASS",
+  "advisories": 0,
+  "includeTransitive": true,
+  "mode": "NuGet audit all dependencies; warnings-as-errors",
+  "sdk": "10.0.405",
+  "runtime": "10.0.16",
+  "provider": "Microsoft.EntityFrameworkCore.SqlServer 10.0.16",
+  "pkcsOverride": "10.0.16"
+}

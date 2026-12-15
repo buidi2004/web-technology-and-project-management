@@ -1,0 +1,88 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="7458c5b8-6b1f-46f8-9b8f-bad4290e7660" name="@6d8239d21da1 2026-12-12 05:51:55" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-12T05:51:55.7815409+00:00" queuing="2026-12-12T05:51:55.7815409+00:00" start="2026-12-12T05:51:52.2539585+00:00" finish="2026-12-12T05:51:55.7859748+00:00" />
+  <TestSettings name="default" id="b6097c7a-2ac8-4cc8-b5af-2a72d1f5a2c1">
+    <Deployment runDeploymentRoot="_6d8239d21da1_2026-12-12_05_51_55" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="50af3943-25e8-4975-9f3c-3b2cfea7d381" testId="5f79b6f0-7d52-731a-cd38-5b0fe0978374" testName="Students.Tests.StudentsApiTests.Stale_profile_preserves_collections" computerName="6d8239d21da1" duration="00:00:00.4347331" startTime="2026-12-12T05:51:55.1000403+00:00" endTime="2026-12-12T05:51:55.5376084+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="50af3943-25e8-4975-9f3c-3b2cfea7d381">
+      <Output>
+        <ErrorInfo>
+          <Message>System.Net.Http.HttpRequestException : Response status code does not indicate success: 500 (Internal Server Error).</Message>
+          <StackTrace>   at System.Net.Http.HttpResponseMessage.EnsureSuccessStatusCode()
+   at Students.Tests.StudentsApiTests.Stale_profile_preserves_collections() in /work/tests/Students.Tests/StudentsApiTests.cs:line 43
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Students.Tests.StudentsApiTests.Stale_profile_preserves_collections" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="5f79b6f0-7d52-731a-cd38-5b0fe0978374">
+      <Execution id="50af3943-25e8-4975-9f3c-3b2cfea7d381" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Stale_profile_preserves_collections" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="5f79b6f0-7d52-731a-cd38-5b0fe0978374" executionId="50af3943-25e8-4975-9f3c-3b2cfea7d381" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="1" executed="1" passed="0" failed="1" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.1+bf6400fd51 (64-bit .NET 10.0.2)
+[xUnit.net 00:00:00.16]   Discovering: Students.Tests
+[xUnit.net 00:00:00.21]   Discovered:  Students.Tests
+[xUnit.net 00:00:00.23]   Starting:    Students.Tests
+warn: Microsoft.EntityFrameworkCore.Query[20504]
+      Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w =&gt; w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+fail: Microsoft.EntityFrameworkCore.Query[10100]
+      An exception occurred while iterating over the results of a query for context type 'Internship.DevHost.AppDbContext'.
+      System.InvalidCastException: Unable to cast object of type 'System.DateTime' to type 'System.DateOnly'.
+         at System.Data.Common.DbDataReader.GetFieldValue[T](Int32 ordinal)
+         at MySql.Data.MySqlClient.MySqlDataReader.GetFieldValue[T](Int32 ordinal)
+         at lambda_method127(Closure, QueryContext, DbDataReader, Int32[])
+         at Microsoft.EntityFrameworkCore.Query.Internal.FromSqlQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+      System.InvalidCastException: Unable to cast object of type 'System.DateTime' to type 'System.DateOnly'.
+         at System.Data.Common.DbDataReader.GetFieldValue[T](Int32 ordinal)
+         at MySql.Data.MySqlClient.MySqlDataReader.GetFieldValue[T](Int32 ordinal)
+         at lambda_method127(Closure, QueryContext, DbDataReader, Int32[])
+         at Microsoft.EntityFrameworkCore.Query.Internal.FromSqlQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+fail: StudentsErrors[0]
+      Unhandled students request failure: InvalidCastException; trace 0HNQO2G3G74AU; stack    at System.Data.Common.DbDataReader.GetFieldValue[T](Int32 ordinal)
+         at MySql.Data.MySqlClient.MySqlDataReader.GetFieldValue[T](Int32 ordinal)
+         at lambda_method127(Closure, QueryContext, DbDataReader, Int32[])
+         at Microsoft.EntityFrameworkCore.Query.Internal.FromSqlQueryingEnumerable`1.AsyncEnumerator.MoveNextAsync()
+         at Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync[TSource](IQueryable`1 source, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync[TSource](IQueryable`1 source, CancellationToken cancellationToken)
+         at Internship.Modules.Students.StudentsService.LockProfile(Guid id, CancellationToken ct) in /work/api/Modules/Students/StudentsService.cs:line 24
+         at Internship.Modules.Students.StudentsService.Begin(Guid id, CancellationToken ct) in /work/api/Modules/Students/StudentsService.cs:line 28
+         at Internship.Modules.Students.StudentsService.Begin(Guid id, CancellationToken ct) in /work/api/Modules/Students/StudentsService.cs:line 29
+         at Internship.Modules.Students.StudentsService.SaveProfileAsync(Guid id, StudentProfileInput input, CancellationToken ct) in /work/api/Modules/Students/StudentsService.cs:line 48
+         at Internship.Modules.Students.StudentsModule.&lt;&gt;c.&lt;&lt;MapStudentsModule&gt;b__2_2&gt;d.MoveNext() in /work/api/Modules/Students/StudentsModule.cs:line 51
+      --- End of stack trace from previous location ---
+         at Microsoft.AspNetCore.Http.RequestDelegateFactory.ExecuteTaskResult[T](Task`1 task, HttpContext httpContext)
+         at Microsoft.AspNetCore.Http.RequestDelegateFactory.&lt;&gt;c__DisplayClass102_2.&lt;&lt;HandleRequestBodyAndCompileRequestDelegateForJson&gt;b__2&gt;d.MoveNext()
+      --- End of stack trace from previous location ---
+         at Program.&lt;&gt;c.&lt;&lt;&lt;Main&gt;$&gt;b__0_5&gt;d.MoveNext() in /work/host/Program.cs:line 23
+      --- End of stack trace from previous location ---
+         at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+         at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+         at Internship.Modules.Students.StudentsModule.&lt;&gt;c.&lt;&lt;UseStudentsErrors&gt;b__3_0&gt;d.MoveNext() in /work/api/Modules/Students/StudentsModule.cs:line 88
+[xUnit.net 00:00:02.76]       System.Net.Http.HttpRequestException : Response status code does not indicate success: 500 (Internal Server Error).
+[xUnit.net 00:00:02.76]       Stack Trace:
+[xUnit.net 00:00:02.76]            at System.Net.Http.HttpResponseMessage.EnsureSuccessStatusCode()
+[xUnit.net 00:00:02.76]         /work/tests/Students.Tests/StudentsApiTests.cs(43,0): at Students.Tests.StudentsApiTests.Stale_profile_preserves_collections()
+[xUnit.net 00:00:02.76]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:02.92]   Finished:    Students.Tests
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="6d8239d21da1" outcome="Error" timestamp="2026-12-12T05:51:55.5400858+00:00">
+        <Text>[xUnit.net 00:00:02.76]     Students.Tests.StudentsApiTests.Stale_profile_preserves_collections [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

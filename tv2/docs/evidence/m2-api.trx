@@ -1,0 +1,413 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="ac933925-49d7-483d-9e46-453a3e43b8e9" name="@76f83427c110 2026-12-12 07:23:25" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-12T07:23:25.8933398+00:00" queuing="2026-12-12T07:23:25.8933398+00:00" start="2026-12-12T07:23:22.6409751+00:00" finish="2026-12-12T07:23:29.0692298+00:00" />
+  <TestSettings name="default" id="e440094b-1216-4f1c-9304-cd3508f462ef">
+    <Deployment runDeploymentRoot="_76f83427c110_2026-12-12_07_23_25" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="ec8c129e-b11e-42ab-ac9d-498dbe14f15d" testId="023e26de-1a26-98ee-ac0e-e8acc3ce204f" testName="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;bio&quot;)" computerName="76f83427c110" duration="00:00:00.0234028" startTime="2026-12-12T07:23:26.8859003+00:00" endTime="2026-12-12T07:23:26.9096382+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ec8c129e-b11e-42ab-ac9d-498dbe14f15d" />
+    <UnitTestResult executionId="8aa03196-aad3-40b8-be35-511041e5941c" testId="4d1d4626-a691-acd5-3f9d-9eff585a7e98" testName="Students.Tests.StudentsApiTests.Cv_usage_hides_another_students_cv" computerName="76f83427c110" duration="00:00:00.0753244" startTime="2026-12-12T07:23:27.8265035+00:00" endTime="2026-12-12T07:23:27.9021091+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8aa03196-aad3-40b8-be35-511041e5941c" />
+    <UnitTestResult executionId="852b59c3-23c6-48e6-95e5-e484fb0f85c4" testId="9632f979-6765-c4e8-2abc-3e0612c378b7" testName="Students.Tests.StudentsApiTests.Development_harness_refuses_release_environments(environment: &quot;Production&quot;)" computerName="76f83427c110" duration="00:00:00.0084729" startTime="2026-12-12T07:23:27.6432601+00:00" endTime="2026-12-12T07:23:27.6518300+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="852b59c3-23c6-48e6-95e5-e484fb0f85c4" />
+    <UnitTestResult executionId="404b72b5-8edc-4b3d-a6e9-2593bc57f4fd" testId="5f79b6f0-7d52-731a-cd38-5b0fe0978374" testName="Students.Tests.StudentsApiTests.Stale_profile_preserves_collections" computerName="76f83427c110" duration="00:00:00.3056070" startTime="2026-12-12T07:23:25.4802049+00:00" endTime="2026-12-12T07:23:25.7861622+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="404b72b5-8edc-4b3d-a6e9-2593bc57f4fd" />
+    <UnitTestResult executionId="cb162044-ae60-4b94-80da-975ebdad2afa" testId="9e86a781-02b6-47a3-db73-7d54e897264b" testName="Students.Tests.StudentsApiTests.Invalid_paging_is_400(query: &quot;page=0&quot;)" computerName="76f83427c110" duration="00:00:00.0226989" startTime="2026-12-12T07:23:25.8119986+00:00" endTime="2026-12-12T07:23:25.8349661+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cb162044-ae60-4b94-80da-975ebdad2afa" />
+    <UnitTestResult executionId="bd86fd56-f7ea-4b60-a85b-01395a2d4257" testId="898f3e70-dc2c-c4d5-7b20-7a6bced14345" testName="Students.Tests.StudentsApiTests.Two_uploads_at_active_limit_only_one_commits" computerName="76f83427c110" duration="00:00:00.2150185" startTime="2026-12-12T07:23:27.0200901+00:00" endTime="2026-12-12T07:23:27.2355725+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bd86fd56-f7ea-4b60-a85b-01395a2d4257" />
+    <UnitTestResult executionId="15b34788-c819-4aef-96f9-7a2b6b2dbac4" testId="e3829e7e-5059-dce6-c8f2-25bd98c221a9" testName="Students.Tests.StudentsApiTests.Interrupted_upload_removes_staging_and_never_inserts_metadata(cancel: False)" computerName="76f83427c110" duration="00:00:00.0406146" startTime="2026-12-12T07:23:26.1239946+00:00" endTime="2026-12-12T07:23:26.1650208+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="15b34788-c819-4aef-96f9-7a2b6b2dbac4" />
+    <UnitTestResult executionId="c02fce2e-f9e6-4261-ae56-a18ed8344f1e" testId="d39ddf20-0d56-ae90-12f3-8d7dcff32f3a" testName="Students.Tests.StudentsApiTests.Changing_default_does_not_change_referenced_cv" computerName="76f83427c110" duration="00:00:00.1108831" startTime="2026-12-12T07:23:28.5085214+00:00" endTime="2026-12-12T07:23:28.6199638+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c02fce2e-f9e6-4261-ae56-a18ed8344f1e" />
+    <UnitTestResult executionId="22f2e7ed-c9eb-4b60-a865-8d18dc09b974" testId="412d8b3a-ecab-2e0d-3525-a8881aaff6f1" testName="Students.Tests.StudentsApiTests.Cv_usage_requires_student_role(role: &quot;SYSTEM_ADMIN&quot;)" computerName="76f83427c110" duration="00:00:00.0094202" startTime="2026-12-12T07:23:25.4396845+00:00" endTime="2026-12-12T07:23:25.4488739+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="22f2e7ed-c9eb-4b60-a865-8d18dc09b974" />
+    <UnitTestResult executionId="50f2d306-b3ac-482f-9b5b-531426bce788" testId="8259a7d1-a229-7c30-cea7-b48416c5d28d" testName="Students.Tests.StudentsApiTests.Cv_usage_requires_authentication" computerName="76f83427c110" duration="00:00:00.0024071" startTime="2026-12-12T07:23:27.7063659+00:00" endTime="2026-12-12T07:23:27.7090909+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="50f2d306-b3ac-482f-9b5b-531426bce788" />
+    <UnitTestResult executionId="2eb5378c-04ae-46c9-bc45-29e802b0c722" testId="6ea3efeb-bd5c-6d18-24c0-25c444660539" testName="Students.Tests.StudentsApiTests.Valid_pdf_download_is_private_and_identical" computerName="76f83427c110" duration="00:00:00.0585615" startTime="2026-12-12T07:23:27.7092688+00:00" endTime="2026-12-12T07:23:27.7680944+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2eb5378c-04ae-46c9-bc45-29e802b0c722" />
+    <UnitTestResult executionId="abc0cfb5-2e8e-461f-8752-9978c9dfe909" testId="14b222a5-780d-c9aa-edd2-cbd899579d91" testName="Students.Tests.StudentsApiTests.Student_code_in_payload_is_rejected" computerName="76f83427c110" duration="00:00:00.0213466" startTime="2026-12-12T07:23:27.7708519+00:00" endTime="2026-12-12T07:23:27.7924866+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="abc0cfb5-2e8e-461f-8752-9978c9dfe909" />
+    <UnitTestResult executionId="4c30926e-74d1-4f5d-b868-241f0f520335" testId="50f8c482-0b9c-2e63-69b8-009220d69fa3" testName="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;name&quot;)" computerName="76f83427c110" duration="00:00:00.0237697" startTime="2026-12-12T07:23:26.8115814+00:00" endTime="2026-12-12T07:23:26.8356492+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4c30926e-74d1-4f5d-b868-241f0f520335" />
+    <UnitTestResult executionId="cd24241a-4121-4dd4-b4a5-493b45a69b23" testId="daa8781f-7f38-6f3f-3bf1-3afde03573d1" testName="Students.Tests.StudentsApiTests.Cv_usage_requires_student_role(role: &quot;SCHOOL_ADMIN&quot;)" computerName="76f83427c110" duration="00:00:00.0140767" startTime="2026-12-12T07:23:25.4322675+00:00" endTime="2026-12-12T07:23:25.4390003+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cd24241a-4121-4dd4-b4a5-493b45a69b23" />
+    <UnitTestResult executionId="aeeed397-10a8-4c71-86f1-3e629fde01f3" testId="5f529596-c68d-fc14-91dc-10d09e58dfb0" testName="Students.Tests.StudentsApiTests.Invalid_paging_is_400(query: &quot;page=abc&quot;)" computerName="76f83427c110" duration="00:00:00.0249369" startTime="2026-12-12T07:23:25.7863347+00:00" endTime="2026-12-12T07:23:25.8118119+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aeeed397-10a8-4c71-86f1-3e629fde01f3" />
+    <UnitTestResult executionId="4acc891e-5e03-4afd-9a1c-0ff9e3ad826a" testId="0c945549-d244-4252-f838-f520dd239553" testName="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;mime&quot;)" computerName="76f83427c110" duration="00:00:00.0257467" startTime="2026-12-12T07:23:26.0023165+00:00" endTime="2026-12-12T07:23:26.0285744+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4acc891e-5e03-4afd-9a1c-0ff9e3ad826a" />
+    <UnitTestResult executionId="f458d9e3-01dd-40ec-af5e-5a7ac4dceb40" testId="ee66555b-c997-367c-357c-6ac7c6927900" testName="Students.Tests.StudentsApiTests.Upload_without_profile_leaves_no_staged_file_or_metadata" computerName="76f83427c110" duration="00:00:00.0333643" startTime="2026-12-12T07:23:27.7926320+00:00" endTime="2026-12-12T07:23:27.8263344+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f458d9e3-01dd-40ec-af5e-5a7ac4dceb40" />
+    <UnitTestResult executionId="90669055-b78b-4760-ab29-c8cffb38bbb3" testId="56b4b132-427e-9b3f-9984-b190cd4014d5" testName="Students.Tests.StudentsApiTests.Delete_unused_default_clears_FK_and_removes_metadata" computerName="76f83427c110" duration="00:00:00.1001630" startTime="2026-12-12T07:23:28.4079301+00:00" endTime="2026-12-12T07:23:28.5083787+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="90669055-b78b-4760-ab29-c8cffb38bbb3" />
+    <UnitTestResult executionId="ed4230e5-303b-4760-8f22-1fedb0085738" testId="fff6347e-bf87-5740-02b8-c5f2eb432a3e" testName="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;empty&quot;)" computerName="76f83427c110" duration="00:00:00.0352263" startTime="2026-12-12T07:23:26.0882398+00:00" endTime="2026-12-12T07:23:26.1238407+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ed4230e5-303b-4760-8f22-1fedb0085738" />
+    <UnitTestResult executionId="000db360-e8fe-477c-aa90-a9b20d2fc1c4" testId="c29715f9-7b17-7d17-fb6e-5cd314257f49" testName="Students.Tests.StudentsApiTests.Create_read_update_deduplicates_and_increments_version" computerName="76f83427c110" duration="00:00:00.0303568" startTime="2026-12-12T07:23:28.8257779+00:00" endTime="2026-12-12T07:23:28.8562608+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="000db360-e8fe-477c-aa90-a9b20d2fc1c4" />
+    <UnitTestResult executionId="aa0aa0cf-fd0b-4201-bd25-b6c6243f24f4" testId="7ab3a2b9-ca9f-0fed-e0a5-93e1449dded7" testName="Students.Tests.StudentsApiTests.Module_preserves_clock_registered_by_the_shared_host" computerName="76f83427c110" duration="00:00:00.0005919" startTime="2026-12-12T07:23:27.6693491+00:00" endTime="2026-12-12T07:23:27.6698623+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aa0aa0cf-fd0b-4201-bd25-b6c6243f24f4" />
+    <UnitTestResult executionId="445c9dda-60eb-4f39-9559-95ab1942b359" testId="ed785cf8-45c7-817b-aaa1-7de7692172fa" testName="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;skill&quot;)" computerName="76f83427c110" duration="00:00:00.0250888" startTime="2026-12-12T07:23:26.7389533+00:00" endTime="2026-12-12T07:23:26.7643111+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="445c9dda-60eb-4f39-9559-95ab1942b359" />
+    <UnitTestResult executionId="254d8bd6-328c-4603-887f-3a2e86b9dcbc" testId="cfa52709-1f57-41ba-e5c9-e07a264647c6" testName="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;year&quot;)" computerName="76f83427c110" duration="00:00:00.0234149" startTime="2026-12-12T07:23:26.7876358+00:00" endTime="2026-12-12T07:23:26.8114505+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="254d8bd6-328c-4603-887f-3a2e86b9dcbc" />
+    <UnitTestResult executionId="4a2b193e-d754-4a25-a703-84a0ae401b3b" testId="df46eede-5e08-460f-7d2e-61637e7d5ede" testName="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;extension&quot;)" computerName="76f83427c110" duration="00:00:00.0281718" startTime="2026-12-12T07:23:26.0594453+00:00" endTime="2026-12-12T07:23:26.0880978+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4a2b193e-d754-4a25-a703-84a0ae401b3b" />
+    <UnitTestResult executionId="db4654cc-45ed-477d-9319-a5c5a80e4b86" testId="56ff8f70-8e16-c009-e60c-2df1734cd4e0" testName="Students.Tests.StudentsApiTests.Cv_usage_requires_student_role(role: &quot;EMPLOYER&quot;)" computerName="76f83427c110" duration="00:00:00.1464192" startTime="2026-12-12T07:23:25.2899135+00:00" endTime="2026-12-12T07:23:25.4241491+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="db4654cc-45ed-477d-9319-a5c5a80e4b86" />
+    <UnitTestResult executionId="a2ab044f-658e-45d4-aafe-ea3f97a2770d" testId="b439b7a9-2ed2-6d75-b72a-e271268d955b" testName="Students.Tests.StudentsApiTests.Wrong_role_403(role: &quot;SCHOOL_ADMIN&quot;)" computerName="76f83427c110" duration="00:00:00.0097528" startTime="2026-12-12T07:23:25.8807684+00:00" endTime="2026-12-12T07:23:25.8840906+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a2ab044f-658e-45d4-aafe-ea3f97a2770d" />
+    <UnitTestResult executionId="51313c58-5220-4cf1-a0d7-cfacb34c6d14" testId="852ea4d5-24c3-a82c-09b0-93223e4a4ecf" testName="Students.Tests.StudentsApiTests.Ownership_hidden_for_download_default_archive_delete" computerName="76f83427c110" duration="00:00:00.0811201" startTime="2026-12-12T07:23:28.0931621+00:00" endTime="2026-12-12T07:23:28.1746876+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="51313c58-5220-4cf1-a0d7-cfacb34c6d14" />
+    <UnitTestResult executionId="814493db-b956-4d05-92a1-81cd9921158e" testId="7c3a4d45-a0e6-4df6-65fe-c6501e0c74e2" testName="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;province&quot;)" computerName="76f83427c110" duration="00:00:00.0223190" startTime="2026-12-12T07:23:26.8358014+00:00" endTime="2026-12-12T07:23:26.8583925+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="814493db-b956-4d05-92a1-81cd9921158e" />
+    <UnitTestResult executionId="76b2e4a4-5151-4fbe-aa22-b45227b5ea0e" testId="0fbd961b-5b8e-1255-32a1-dc2a7d64f612" testName="Students.Tests.StudentsApiTests.Ports_missing_is_null_and_lock_requires_transaction" computerName="76f83427c110" duration="00:00:00.0376100" startTime="2026-12-12T07:23:27.6052672+00:00" endTime="2026-12-12T07:23:27.6430893+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="76b2e4a4-5151-4fbe-aa22-b45227b5ea0e" />
+    <UnitTestResult executionId="33544276-2da5-49ed-aa42-8d869fc17bf5" testId="5e89880f-67af-0834-5b20-db132e0fa132" testName="Students.Tests.StudentsApiTests.Exactly_5MiB_valid_pdf_is_accepted" computerName="76f83427c110" duration="00:00:00.2326759" startTime="2026-12-12T07:23:28.1748263+00:00" endTime="2026-12-12T07:23:28.4077755+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="33544276-2da5-49ed-aa42-8d869fc17bf5" />
+    <UnitTestResult executionId="ccc1a27e-4a03-4ab7-8361-95ccc973a59f" testId="27b37649-19b8-4a0b-ce62-55fcf0015f93" testName="Students.Tests.StudentsApiTests.Anonymous_401" computerName="76f83427c110" duration="00:00:00.0022256" startTime="2026-12-12T07:23:27.7682401+00:00" endTime="2026-12-12T07:23:27.7706959+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ccc1a27e-4a03-4ab7-8361-95ccc973a59f" />
+    <UnitTestResult executionId="070ae56c-5e1e-4428-a5ce-af9efcd8a084" testId="fd558f02-627a-4bfa-a9d1-16bdb8b8cf3e" testName="Students.Tests.StudentsApiTests.Cv_usage_reports_reference_and_does_not_mutate_profile_or_file" computerName="76f83427c110" duration="00:00:00.0955194" startTime="2026-12-12T07:23:27.5099022+00:00" endTime="2026-12-12T07:23:27.6050787+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="070ae56c-5e1e-4428-a5ce-af9efcd8a084" />
+    <UnitTestResult executionId="201ab92d-b2b4-4ab4-a174-7a75aa3b281a" testId="fce4219c-018b-0e03-8a4a-252b748bcfa1" testName="Students.Tests.StudentsApiTests.Missing_expected_version_is_400_even_on_create" computerName="76f83427c110" duration="00:00:00.0295918" startTime="2026-12-12T07:23:25.4501577+00:00" endTime="2026-12-12T07:23:25.4799743+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="201ab92d-b2b4-4ab4-a174-7a75aa3b281a" />
+    <UnitTestResult executionId="b113a26c-7740-42ae-9aaa-293ab6865d81" testId="414a5952-320c-0e52-48e0-d327fa6ec93d" testName="Students.Tests.StudentsApiTests.Cleanup_retries_IO_failure_without_starving_other_jobs" computerName="76f83427c110" duration="00:00:00.1098155" startTime="2026-12-12T07:23:26.9103151+00:00" endTime="2026-12-12T07:23:27.0199295+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b113a26c-7740-42ae-9aaa-293ab6865d81" />
+    <UnitTestResult executionId="4473feda-8a3d-4aea-8d15-0e16af4466df" testId="f7d48140-0de2-3958-efd4-6fcd9f86815c" testName="Students.Tests.StudentsApiTests.Invalid_paging_is_400(query: &quot;pageSize=101&quot;)" computerName="76f83427c110" duration="00:00:00.0189983" startTime="2026-12-12T07:23:25.8544060+00:00" endTime="2026-12-12T07:23:25.8738814+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4473feda-8a3d-4aea-8d15-0e16af4466df" />
+    <UnitTestResult executionId="16aab530-8acb-4ff9-876e-634bde74e6fd" testId="3df73259-df00-a42b-2e23-2785bc79f107" testName="Students.Tests.StudentsApiTests.Concurrent_profile_updates_exactly_one_succeeds" computerName="76f83427c110" duration="00:00:00.0359284" startTime="2026-12-12T07:23:27.6699873+00:00" endTime="2026-12-12T07:23:27.7062193+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="16aab530-8acb-4ff9-876e-634bde74e6fd" />
+    <UnitTestResult executionId="feb439ba-4f1a-4949-9026-ba4827d8f91b" testId="fc0ed1a5-88dc-c758-c53b-0728cfe4c397" testName="Students.Tests.StudentsApiTests.Locked_account_401" computerName="76f83427c110" duration="00:00:00.0103484" startTime="2026-12-12T07:23:27.6588077+00:00" endTime="2026-12-12T07:23:27.6691999+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="feb439ba-4f1a-4949-9026-ba4827d8f91b" />
+    <UnitTestResult executionId="a47abfb6-07c8-49cf-a851-2b1f6106f554" testId="0d8df14a-84e8-945c-f524-e53fe58871a9" testName="Students.Tests.StudentsApiTests.Stale_cv_operations_do_not_change_metadata" computerName="76f83427c110" duration="00:00:00.0653897" startTime="2026-12-12T07:23:27.3871520+00:00" endTime="2026-12-12T07:23:27.4528576+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a47abfb6-07c8-49cf-a851-2b1f6106f554" />
+    <UnitTestResult executionId="a3d259d3-de4e-461e-a927-75168b6afde7" testId="26c0e25d-59d1-9eb7-34ae-815e3584ee7a" testName="Students.Tests.StudentsApiTests.Interrupted_upload_removes_staging_and_never_inserts_metadata(cancel: True)" computerName="76f83427c110" duration="00:00:00.0312707" startTime="2026-12-12T07:23:26.1667450+00:00" endTime="2026-12-12T07:23:26.1967723+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a3d259d3-de4e-461e-a927-75168b6afde7" />
+    <UnitTestResult executionId="1d000743-e818-4a23-a494-5e9c4c4bd5d1" testId="83147aea-ad24-ede3-e9ad-32bc55c9e371" testName="Students.Tests.StudentsApiTests.Archive_referenced_default_preserves_bytes_and_blocks_apply_delete" computerName="76f83427c110" duration="00:00:00.1510439" startTime="2026-12-12T07:23:27.2357294+00:00" endTime="2026-12-12T07:23:27.3869996+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1d000743-e818-4a23-a494-5e9c4c4bd5d1" />
+    <UnitTestResult executionId="42d72b6e-0736-4578-9c57-fe27deeb7bdc" testId="7218f5a2-5b73-fb7a-6b4f-103e68f59237" testName="Students.Tests.StudentsApiTests.Above_5MiB_is_413" computerName="76f83427c110" duration="00:00:00.0554601" startTime="2026-12-12T07:23:27.4530128+00:00" endTime="2026-12-12T07:23:27.5092510+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="42d72b6e-0736-4578-9c57-fe27deeb7bdc" />
+    <UnitTestResult executionId="2ad9beb4-03e5-4943-8500-eff5cbf8304f" testId="9d4bfafd-90bc-5df9-41e8-ebc3f670664f" testName="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;major&quot;)" computerName="76f83427c110" duration="00:00:00.0227845" startTime="2026-12-12T07:23:26.7644305+00:00" endTime="2026-12-12T07:23:26.7875132+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2ad9beb4-03e5-4943-8500-eff5cbf8304f" />
+    <UnitTestResult executionId="2a0a5e2b-c234-4944-ba40-a24eac350bad" testId="a0a20a50-e396-e106-5077-5ba84cbed37d" testName="Students.Tests.StudentsApiTests.Development_harness_refuses_release_environments(environment: &quot;Integration&quot;)" computerName="76f83427c110" duration="00:00:00.0062313" startTime="2026-12-12T07:23:27.6519657+00:00" endTime="2026-12-12T07:23:27.6581138+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2a0a5e2b-c234-4944-ba40-a24eac350bad" />
+    <UnitTestResult executionId="1109e0ef-d1c4-41b1-8e03-4154ec8a43aa" testId="482f26df-90b8-50f2-18df-1f6de9010030" testName="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;parser&quot;)" computerName="76f83427c110" duration="00:00:00.0922130" startTime="2026-12-12T07:23:25.9096301+00:00" endTime="2026-12-12T07:23:26.0021934+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1109e0ef-d1c4-41b1-8e03-4154ec8a43aa" />
+    <UnitTestResult executionId="47940b6f-7b7b-48b3-a4fb-836dde1bb527" testId="6af3bb8a-fd0c-24a8-672b-69f79d43822d" testName="Students.Tests.StudentsApiTests.Wrong_role_403(role: &quot;SYSTEM_ADMIN&quot;)" computerName="76f83427c110" duration="00:00:00.0088756" startTime="2026-12-12T07:23:25.8842136+00:00" endTime="2026-12-12T07:23:25.8934304+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="47940b6f-7b7b-48b3-a4fb-836dde1bb527" />
+    <UnitTestResult executionId="ad85052d-a115-458b-8f90-04ba5cb0df25" testId="9c33aad1-28e8-4bf4-657b-94deef2df85b" testName="Students.Tests.StudentsApiTests.Total_quota_includes_archived_and_serializes_uploads" computerName="76f83427c110" duration="00:00:00.1228140" startTime="2026-12-12T07:23:28.6201191+00:00" endTime="2026-12-12T07:23:28.7432004+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ad85052d-a115-458b-8f90-04ba5cb0df25" />
+    <UnitTestResult executionId="72a86bfe-2efc-459c-9b84-7257a7de1315" testId="53e7563e-6d42-158e-e398-3b5299069354" testName="Students.Tests.StudentsApiTests.Cleanup_preserves_existing_metadata_then_deletes_after_commit" computerName="76f83427c110" duration="00:00:00.1903029" startTime="2026-12-12T07:23:27.9028967+00:00" endTime="2026-12-12T07:23:28.0930163+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="72a86bfe-2efc-459c-9b84-7257a7de1315" />
+    <UnitTestResult executionId="4bebc650-a185-4101-8b4c-b73736869d89" testId="8e6f4719-0603-0df8-af39-bd13f82c8a27" testName="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;signature&quot;)" computerName="76f83427c110" duration="00:00:00.0303001" startTime="2026-12-12T07:23:26.0287266+00:00" endTime="2026-12-12T07:23:26.0593213+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4bebc650-a185-4101-8b4c-b73736869d89" />
+    <UnitTestResult executionId="e2cbfb9c-4688-48b8-a62e-6b55ff834959" testId="563a10e7-1010-8d90-4721-5e890af8f2b1" testName="Students.Tests.StudentsApiTests.Invalid_paging_is_400(query: &quot;includeArchived=oops&quot;)" computerName="76f83427c110" duration="00:00:00.0188189" startTime="2026-12-12T07:23:25.8350975+00:00" endTime="2026-12-12T07:23:25.8542489+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e2cbfb9c-4688-48b8-a62e-6b55ff834959" />
+    <UnitTestResult executionId="aee2e5e8-3a61-457d-8312-faa9a52f455e" testId="1122326f-184f-6973-d8ab-9c690bf593ce" testName="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;duration&quot;)" computerName="76f83427c110" duration="00:00:00.0269482" startTime="2026-12-12T07:23:26.8585125+00:00" endTime="2026-12-12T07:23:26.8857745+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aee2e5e8-3a61-457d-8312-faa9a52f455e" />
+    <UnitTestResult executionId="540cab39-62fc-4605-bc5e-0854f98bbaca" testId="e2302427-6b61-76b8-0293-1974591fd773" testName="Students.Tests.StudentsApiTests.Foreign_key_RESTRICT_rolls_back_even_if_reference_port_is_wrong" computerName="76f83427c110" duration="00:00:00.5413012" startTime="2026-12-12T07:23:26.1970296+00:00" endTime="2026-12-12T07:23:26.7387823+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="540cab39-62fc-4605-bc5e-0854f98bbaca" />
+    <UnitTestResult executionId="10a667e7-e48e-42c5-a287-6f1400690a4e" testId="74c1e389-a27e-44e5-82f5-0567988ed3f9" testName="Students.Tests.StudentsApiTests.Wrong_role_403(role: &quot;EMPLOYER&quot;)" computerName="76f83427c110" duration="00:00:00.0155701" startTime="2026-12-12T07:23:25.8935649+00:00" endTime="2026-12-12T07:23:25.9094786+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="10a667e7-e48e-42c5-a287-6f1400690a4e" />
+    <UnitTestResult executionId="6ab7f84a-3121-4673-8625-327145a8d784" testId="d60f863f-c452-cc43-b20a-8a12ada71074" testName="Students.Tests.StudentsApiTests.Archive_racing_with_apply_consumer_ports_preserves_a_valid_serial_order" computerName="76f83427c110" duration="00:00:00.0818382" startTime="2026-12-12T07:23:28.7433510+00:00" endTime="2026-12-12T07:23:28.8254807+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6ab7f84a-3121-4673-8625-327145a8d784" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Students.Tests.StudentsApiTests.Upload_without_profile_leaves_no_staged_file_or_metadata" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="ee66555b-c997-367c-357c-6ac7c6927900">
+      <Execution id="f458d9e3-01dd-40ec-af5e-5a7ac4dceb40" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Upload_without_profile_leaves_no_staged_file_or_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Create_read_update_deduplicates_and_increments_version" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="c29715f9-7b17-7d17-fb6e-5cd314257f49">
+      <Execution id="000db360-e8fe-477c-aa90-a9b20d2fc1c4" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Create_read_update_deduplicates_and_increments_version" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Student_code_in_payload_is_rejected" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="14b222a5-780d-c9aa-edd2-cbd899579d91">
+      <Execution id="abc0cfb5-2e8e-461f-8752-9978c9dfe909" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Student_code_in_payload_is_rejected" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Development_harness_refuses_release_environments(environment: &quot;Integration&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="a0a20a50-e396-e106-5077-5ba84cbed37d">
+      <Execution id="2a0a5e2b-c234-4944-ba40-a24eac350bad" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Development_harness_refuses_release_environments" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Module_preserves_clock_registered_by_the_shared_host" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="7ab3a2b9-ca9f-0fed-e0a5-93e1449dded7">
+      <Execution id="aa0aa0cf-fd0b-4201-bd25-b6c6243f24f4" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Module_preserves_clock_registered_by_the_shared_host" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Development_harness_refuses_release_environments(environment: &quot;Production&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="9632f979-6765-c4e8-2abc-3e0612c378b7">
+      <Execution id="852b59c3-23c6-48e6-95e5-e484fb0f85c4" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Development_harness_refuses_release_environments" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Cv_usage_requires_student_role(role: &quot;SYSTEM_ADMIN&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="412d8b3a-ecab-2e0d-3525-a8881aaff6f1">
+      <Execution id="22f2e7ed-c9eb-4b60-a865-8d18dc09b974" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Cv_usage_requires_student_role" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Stale_cv_operations_do_not_change_metadata" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="0d8df14a-84e8-945c-f524-e53fe58871a9">
+      <Execution id="a47abfb6-07c8-49cf-a851-2b1f6106f554" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Stale_cv_operations_do_not_change_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Ports_missing_is_null_and_lock_requires_transaction" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="0fbd961b-5b8e-1255-32a1-dc2a7d64f612">
+      <Execution id="76b2e4a4-5151-4fbe-aa22-b45227b5ea0e" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Ports_missing_is_null_and_lock_requires_transaction" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Wrong_role_403(role: &quot;SYSTEM_ADMIN&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="6af3bb8a-fd0c-24a8-672b-69f79d43822d">
+      <Execution id="47940b6f-7b7b-48b3-a4fb-836dde1bb527" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Wrong_role_403" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_paging_is_400(query: &quot;page=abc&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="5f529596-c68d-fc14-91dc-10d09e58dfb0">
+      <Execution id="aeeed397-10a8-4c71-86f1-3e629fde01f3" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_paging_is_400" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Missing_expected_version_is_400_even_on_create" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="fce4219c-018b-0e03-8a4a-252b748bcfa1">
+      <Execution id="201ab92d-b2b4-4ab4-a174-7a75aa3b281a" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Missing_expected_version_is_400_even_on_create" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;signature&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="8e6f4719-0603-0df8-af39-bd13f82c8a27">
+      <Execution id="4bebc650-a185-4101-8b4c-b73736869d89" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_PDF_has_no_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;extension&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="df46eede-5e08-460f-7d2e-61637e7d5ede">
+      <Execution id="4a2b193e-d754-4a25-a703-84a0ae401b3b" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_PDF_has_no_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Stale_profile_preserves_collections" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="5f79b6f0-7d52-731a-cd38-5b0fe0978374">
+      <Execution id="404b72b5-8edc-4b3d-a6e9-2593bc57f4fd" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Stale_profile_preserves_collections" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Exactly_5MiB_valid_pdf_is_accepted" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="5e89880f-67af-0834-5b20-db132e0fa132">
+      <Execution id="33544276-2da5-49ed-aa42-8d869fc17bf5" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Exactly_5MiB_valid_pdf_is_accepted" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Above_5MiB_is_413" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="7218f5a2-5b73-fb7a-6b4f-103e68f59237">
+      <Execution id="42d72b6e-0736-4578-9c57-fe27deeb7bdc" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Above_5MiB_is_413" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;skill&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="ed785cf8-45c7-817b-aaa1-7de7692172fa">
+      <Execution id="445c9dda-60eb-4f39-9559-95ab1942b359" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_profile_does_not_change_state" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Interrupted_upload_removes_staging_and_never_inserts_metadata(cancel: True)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="26c0e25d-59d1-9eb7-34ae-815e3584ee7a">
+      <Execution id="a3d259d3-de4e-461e-a927-75168b6afde7" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Interrupted_upload_removes_staging_and_never_inserts_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Cv_usage_reports_reference_and_does_not_mutate_profile_or_file" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="fd558f02-627a-4bfa-a9d1-16bdb8b8cf3e">
+      <Execution id="070ae56c-5e1e-4428-a5ce-af9efcd8a084" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Cv_usage_reports_reference_and_does_not_mutate_profile_or_file" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Valid_pdf_download_is_private_and_identical" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="6ea3efeb-bd5c-6d18-24c0-25c444660539">
+      <Execution id="2eb5378c-04ae-46c9-bc45-29e802b0c722" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Valid_pdf_download_is_private_and_identical" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Cleanup_retries_IO_failure_without_starving_other_jobs" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="414a5952-320c-0e52-48e0-d327fa6ec93d">
+      <Execution id="b113a26c-7740-42ae-9aaa-293ab6865d81" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Cleanup_retries_IO_failure_without_starving_other_jobs" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;major&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="9d4bfafd-90bc-5df9-41e8-ebc3f670664f">
+      <Execution id="2ad9beb4-03e5-4943-8500-eff5cbf8304f" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_profile_does_not_change_state" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_paging_is_400(query: &quot;page=0&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="9e86a781-02b6-47a3-db73-7d54e897264b">
+      <Execution id="cb162044-ae60-4b94-80da-975ebdad2afa" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_paging_is_400" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;name&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="50f8c482-0b9c-2e63-69b8-009220d69fa3">
+      <Execution id="4c30926e-74d1-4f5d-b868-241f0f520335" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_profile_does_not_change_state" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Ownership_hidden_for_download_default_archive_delete" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="852ea4d5-24c3-a82c-09b0-93223e4a4ecf">
+      <Execution id="51313c58-5220-4cf1-a0d7-cfacb34c6d14" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Ownership_hidden_for_download_default_archive_delete" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Wrong_role_403(role: &quot;EMPLOYER&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="74c1e389-a27e-44e5-82f5-0567988ed3f9">
+      <Execution id="10a667e7-e48e-42c5-a287-6f1400690a4e" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Wrong_role_403" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Archive_referenced_default_preserves_bytes_and_blocks_apply_delete" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="83147aea-ad24-ede3-e9ad-32bc55c9e371">
+      <Execution id="1d000743-e818-4a23-a494-5e9c4c4bd5d1" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Archive_referenced_default_preserves_bytes_and_blocks_apply_delete" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;year&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="cfa52709-1f57-41ba-e5c9-e07a264647c6">
+      <Execution id="254d8bd6-328c-4603-887f-3a2e86b9dcbc" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_profile_does_not_change_state" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;empty&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="fff6347e-bf87-5740-02b8-c5f2eb432a3e">
+      <Execution id="ed4230e5-303b-4760-8f22-1fedb0085738" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_PDF_has_no_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;province&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="7c3a4d45-a0e6-4df6-65fe-c6501e0c74e2">
+      <Execution id="814493db-b956-4d05-92a1-81cd9921158e" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_profile_does_not_change_state" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Archive_racing_with_apply_consumer_ports_preserves_a_valid_serial_order" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="d60f863f-c452-cc43-b20a-8a12ada71074">
+      <Execution id="6ab7f84a-3121-4673-8625-327145a8d784" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Archive_racing_with_apply_consumer_ports_preserves_a_valid_serial_order" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;mime&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="0c945549-d244-4252-f838-f520dd239553">
+      <Execution id="4acc891e-5e03-4afd-9a1c-0ff9e3ad826a" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_PDF_has_no_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_PDF_has_no_metadata(kind: &quot;parser&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="482f26df-90b8-50f2-18df-1f6de9010030">
+      <Execution id="1109e0ef-d1c4-41b1-8e03-4154ec8a43aa" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_PDF_has_no_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Total_quota_includes_archived_and_serializes_uploads" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="9c33aad1-28e8-4bf4-657b-94deef2df85b">
+      <Execution id="ad85052d-a115-458b-8f90-04ba5cb0df25" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Total_quota_includes_archived_and_serializes_uploads" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Cv_usage_requires_student_role(role: &quot;EMPLOYER&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="56ff8f70-8e16-c009-e60c-2df1734cd4e0">
+      <Execution id="db4654cc-45ed-477d-9319-a5c5a80e4b86" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Cv_usage_requires_student_role" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Cv_usage_requires_authentication" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="8259a7d1-a229-7c30-cea7-b48416c5d28d">
+      <Execution id="50f2d306-b3ac-482f-9b5b-531426bce788" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Cv_usage_requires_authentication" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Foreign_key_RESTRICT_rolls_back_even_if_reference_port_is_wrong" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="e2302427-6b61-76b8-0293-1974591fd773">
+      <Execution id="540cab39-62fc-4605-bc5e-0854f98bbaca" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Foreign_key_RESTRICT_rolls_back_even_if_reference_port_is_wrong" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Wrong_role_403(role: &quot;SCHOOL_ADMIN&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="b439b7a9-2ed2-6d75-b72a-e271268d955b">
+      <Execution id="a2ab044f-658e-45d4-aafe-ea3f97a2770d" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Wrong_role_403" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;bio&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="023e26de-1a26-98ee-ac0e-e8acc3ce204f">
+      <Execution id="ec8c129e-b11e-42ab-ac9d-498dbe14f15d" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_profile_does_not_change_state" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_profile_does_not_change_state(field: &quot;duration&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="1122326f-184f-6973-d8ab-9c690bf593ce">
+      <Execution id="aee2e5e8-3a61-457d-8312-faa9a52f455e" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_profile_does_not_change_state" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_paging_is_400(query: &quot;pageSize=101&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="f7d48140-0de2-3958-efd4-6fcd9f86815c">
+      <Execution id="4473feda-8a3d-4aea-8d15-0e16af4466df" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_paging_is_400" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Cleanup_preserves_existing_metadata_then_deletes_after_commit" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="53e7563e-6d42-158e-e398-3b5299069354">
+      <Execution id="72a86bfe-2efc-459c-9b84-7257a7de1315" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Cleanup_preserves_existing_metadata_then_deletes_after_commit" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Locked_account_401" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="fc0ed1a5-88dc-c758-c53b-0728cfe4c397">
+      <Execution id="feb439ba-4f1a-4949-9026-ba4827d8f91b" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Locked_account_401" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Delete_unused_default_clears_FK_and_removes_metadata" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="56b4b132-427e-9b3f-9984-b190cd4014d5">
+      <Execution id="90669055-b78b-4760-ab29-c8cffb38bbb3" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Delete_unused_default_clears_FK_and_removes_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Interrupted_upload_removes_staging_and_never_inserts_metadata(cancel: False)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="e3829e7e-5059-dce6-c8f2-25bd98c221a9">
+      <Execution id="15b34788-c819-4aef-96f9-7a2b6b2dbac4" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Interrupted_upload_removes_staging_and_never_inserts_metadata" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Concurrent_profile_updates_exactly_one_succeeds" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="3df73259-df00-a42b-2e23-2785bc79f107">
+      <Execution id="16aab530-8acb-4ff9-876e-634bde74e6fd" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Concurrent_profile_updates_exactly_one_succeeds" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Changing_default_does_not_change_referenced_cv" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="d39ddf20-0d56-ae90-12f3-8d7dcff32f3a">
+      <Execution id="c02fce2e-f9e6-4261-ae56-a18ed8344f1e" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Changing_default_does_not_change_referenced_cv" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Invalid_paging_is_400(query: &quot;includeArchived=oops&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="563a10e7-1010-8d90-4721-5e890af8f2b1">
+      <Execution id="e2cbfb9c-4688-48b8-a62e-6b55ff834959" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Invalid_paging_is_400" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Cv_usage_hides_another_students_cv" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="4d1d4626-a691-acd5-3f9d-9eff585a7e98">
+      <Execution id="8aa03196-aad3-40b8-be35-511041e5941c" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Cv_usage_hides_another_students_cv" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Two_uploads_at_active_limit_only_one_commits" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="898f3e70-dc2c-c4d5-7b20-7a6bced14345">
+      <Execution id="bd86fd56-f7ea-4b60-a85b-01395a2d4257" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Two_uploads_at_active_limit_only_one_commits" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Anonymous_401" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="27b37649-19b8-4a0b-ce62-55fcf0015f93">
+      <Execution id="ccc1a27e-4a03-4ab7-8361-95ccc973a59f" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Anonymous_401" />
+    </UnitTest>
+    <UnitTest name="Students.Tests.StudentsApiTests.Cv_usage_requires_student_role(role: &quot;SCHOOL_ADMIN&quot;)" storage="/artifacts/test/bin/students.tests/debug/students.tests.dll" id="daa8781f-7f38-6f3f-3bf1-3afde03573d1">
+      <Execution id="cd24241a-4121-4dd4-b4a5-493b45a69b23" />
+      <TestMethod codeBase="/artifacts/test/bin/Students.Tests/debug/Students.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Students.Tests.StudentsApiTests" name="Cv_usage_requires_student_role" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="023e26de-1a26-98ee-ac0e-e8acc3ce204f" executionId="ec8c129e-b11e-42ab-ac9d-498dbe14f15d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4d1d4626-a691-acd5-3f9d-9eff585a7e98" executionId="8aa03196-aad3-40b8-be35-511041e5941c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9632f979-6765-c4e8-2abc-3e0612c378b7" executionId="852b59c3-23c6-48e6-95e5-e484fb0f85c4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5f79b6f0-7d52-731a-cd38-5b0fe0978374" executionId="404b72b5-8edc-4b3d-a6e9-2593bc57f4fd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9e86a781-02b6-47a3-db73-7d54e897264b" executionId="cb162044-ae60-4b94-80da-975ebdad2afa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="898f3e70-dc2c-c4d5-7b20-7a6bced14345" executionId="bd86fd56-f7ea-4b60-a85b-01395a2d4257" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e3829e7e-5059-dce6-c8f2-25bd98c221a9" executionId="15b34788-c819-4aef-96f9-7a2b6b2dbac4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d39ddf20-0d56-ae90-12f3-8d7dcff32f3a" executionId="c02fce2e-f9e6-4261-ae56-a18ed8344f1e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="412d8b3a-ecab-2e0d-3525-a8881aaff6f1" executionId="22f2e7ed-c9eb-4b60-a865-8d18dc09b974" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8259a7d1-a229-7c30-cea7-b48416c5d28d" executionId="50f2d306-b3ac-482f-9b5b-531426bce788" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ea3efeb-bd5c-6d18-24c0-25c444660539" executionId="2eb5378c-04ae-46c9-bc45-29e802b0c722" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="14b222a5-780d-c9aa-edd2-cbd899579d91" executionId="abc0cfb5-2e8e-461f-8752-9978c9dfe909" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="50f8c482-0b9c-2e63-69b8-009220d69fa3" executionId="4c30926e-74d1-4f5d-b868-241f0f520335" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="daa8781f-7f38-6f3f-3bf1-3afde03573d1" executionId="cd24241a-4121-4dd4-b4a5-493b45a69b23" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5f529596-c68d-fc14-91dc-10d09e58dfb0" executionId="aeeed397-10a8-4c71-86f1-3e629fde01f3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0c945549-d244-4252-f838-f520dd239553" executionId="4acc891e-5e03-4afd-9a1c-0ff9e3ad826a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ee66555b-c997-367c-357c-6ac7c6927900" executionId="f458d9e3-01dd-40ec-af5e-5a7ac4dceb40" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="56b4b132-427e-9b3f-9984-b190cd4014d5" executionId="90669055-b78b-4760-ab29-c8cffb38bbb3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fff6347e-bf87-5740-02b8-c5f2eb432a3e" executionId="ed4230e5-303b-4760-8f22-1fedb0085738" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c29715f9-7b17-7d17-fb6e-5cd314257f49" executionId="000db360-e8fe-477c-aa90-a9b20d2fc1c4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7ab3a2b9-ca9f-0fed-e0a5-93e1449dded7" executionId="aa0aa0cf-fd0b-4201-bd25-b6c6243f24f4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ed785cf8-45c7-817b-aaa1-7de7692172fa" executionId="445c9dda-60eb-4f39-9559-95ab1942b359" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cfa52709-1f57-41ba-e5c9-e07a264647c6" executionId="254d8bd6-328c-4603-887f-3a2e86b9dcbc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="df46eede-5e08-460f-7d2e-61637e7d5ede" executionId="4a2b193e-d754-4a25-a703-84a0ae401b3b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="56ff8f70-8e16-c009-e60c-2df1734cd4e0" executionId="db4654cc-45ed-477d-9319-a5c5a80e4b86" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b439b7a9-2ed2-6d75-b72a-e271268d955b" executionId="a2ab044f-658e-45d4-aafe-ea3f97a2770d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="852ea4d5-24c3-a82c-09b0-93223e4a4ecf" executionId="51313c58-5220-4cf1-a0d7-cfacb34c6d14" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7c3a4d45-a0e6-4df6-65fe-c6501e0c74e2" executionId="814493db-b956-4d05-92a1-81cd9921158e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0fbd961b-5b8e-1255-32a1-dc2a7d64f612" executionId="76b2e4a4-5151-4fbe-aa22-b45227b5ea0e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5e89880f-67af-0834-5b20-db132e0fa132" executionId="33544276-2da5-49ed-aa42-8d869fc17bf5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="27b37649-19b8-4a0b-ce62-55fcf0015f93" executionId="ccc1a27e-4a03-4ab7-8361-95ccc973a59f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fd558f02-627a-4bfa-a9d1-16bdb8b8cf3e" executionId="070ae56c-5e1e-4428-a5ce-af9efcd8a084" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fce4219c-018b-0e03-8a4a-252b748bcfa1" executionId="201ab92d-b2b4-4ab4-a174-7a75aa3b281a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="414a5952-320c-0e52-48e0-d327fa6ec93d" executionId="b113a26c-7740-42ae-9aaa-293ab6865d81" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f7d48140-0de2-3958-efd4-6fcd9f86815c" executionId="4473feda-8a3d-4aea-8d15-0e16af4466df" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3df73259-df00-a42b-2e23-2785bc79f107" executionId="16aab530-8acb-4ff9-876e-634bde74e6fd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fc0ed1a5-88dc-c758-c53b-0728cfe4c397" executionId="feb439ba-4f1a-4949-9026-ba4827d8f91b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d8df14a-84e8-945c-f524-e53fe58871a9" executionId="a47abfb6-07c8-49cf-a851-2b1f6106f554" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="26c0e25d-59d1-9eb7-34ae-815e3584ee7a" executionId="a3d259d3-de4e-461e-a927-75168b6afde7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="83147aea-ad24-ede3-e9ad-32bc55c9e371" executionId="1d000743-e818-4a23-a494-5e9c4c4bd5d1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7218f5a2-5b73-fb7a-6b4f-103e68f59237" executionId="42d72b6e-0736-4578-9c57-fe27deeb7bdc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9d4bfafd-90bc-5df9-41e8-ebc3f670664f" executionId="2ad9beb4-03e5-4943-8500-eff5cbf8304f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a0a20a50-e396-e106-5077-5ba84cbed37d" executionId="2a0a5e2b-c234-4944-ba40-a24eac350bad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="482f26df-90b8-50f2-18df-1f6de9010030" executionId="1109e0ef-d1c4-41b1-8e03-4154ec8a43aa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6af3bb8a-fd0c-24a8-672b-69f79d43822d" executionId="47940b6f-7b7b-48b3-a4fb-836dde1bb527" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9c33aad1-28e8-4bf4-657b-94deef2df85b" executionId="ad85052d-a115-458b-8f90-04ba5cb0df25" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="53e7563e-6d42-158e-e398-3b5299069354" executionId="72a86bfe-2efc-459c-9b84-7257a7de1315" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8e6f4719-0603-0df8-af39-bd13f82c8a27" executionId="4bebc650-a185-4101-8b4c-b73736869d89" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="563a10e7-1010-8d90-4721-5e890af8f2b1" executionId="e2cbfb9c-4688-48b8-a62e-6b55ff834959" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1122326f-184f-6973-d8ab-9c690bf593ce" executionId="aee2e5e8-3a61-457d-8312-faa9a52f455e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e2302427-6b61-76b8-0293-1974591fd773" executionId="540cab39-62fc-4605-bc5e-0854f98bbaca" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="74c1e389-a27e-44e5-82f5-0567988ed3f9" executionId="10a667e7-e48e-42c5-a287-6f1400690a4e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d60f863f-c452-cc43-b20a-8a12ada71074" executionId="6ab7f84a-3121-4673-8625-327145a8d784" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="53" executed="53" passed="53" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.1+bf6400fd51 (64-bit .NET 10.0.2)
+[xUnit.net 00:00:00.12]   Discovering: Students.Tests
+[xUnit.net 00:00:00.17]   Discovered:  Students.Tests
+[xUnit.net 00:00:00.20]   Starting:    Students.Tests
+warn: Microsoft.EntityFrameworkCore.Query[20504]
+      Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w =&gt; w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+warn: Microsoft.EntityFrameworkCore.Query[20504]
+      Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w =&gt; w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (9ms) [Parameters=[@p0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      DELETE FROM `student_cvs`
+      WHERE `id` = @p0;
+      SELECT ROW_COUNT();
+fail: Microsoft.EntityFrameworkCore.Update[10000]
+      An exception occurred in the database while saving changes for context type 'Internship.DevHost.AppDbContext'.
+      Microsoft.EntityFrameworkCore.DbUpdateException: Could not save changes. Please configure your entity type accordingly.
+       ---&gt; MySql.Data.MySqlClient.MySqlException (0x80004005): Cannot delete or update a parent row: a foreign key constraint fails (`m2_test_f29a24429a244f50ad42301299e8b19a`.`dev_cv_references`, CONSTRAINT `FK_dev_cv_references_student_cvs_CvId` FOREIGN KEY (`CvId`) REFERENCES `student_cvs` (`id`) ON DELETE RESTRICT)
+         at MySql.Data.MySqlClient.MySqlStream.CheckForServerError()
+         at MySql.Data.MySqlClient.MySqlStream.ReadPacketAsync()
+         at MySql.Data.MySqlClient.NativeDriver.GetResultAsync(Int32 affectedRow, Int64 insertedId)
+         at MySql.Data.MySqlClient.Driver.GetResultAsync(Int32 statementId, Int32 affectedRows, Int64 insertedId)
+         at MySql.Data.MySqlClient.Driver.NextResultAsync(Int32 statementId, Boolean force)
+         at MySql.Data.MySqlClient.MySqlDataReader.NextResultInternalAsync(CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlDataReader.NextResultInternalAsync(CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderInternalAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderInternalAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderInternalAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+         --- End of inner exception stack trace ---
+         at MySql.EntityFrameworkCore.Update.MySQLModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+         at MySql.EntityFrameworkCore.Storage.Internal.MySQLExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+      Microsoft.EntityFrameworkCore.DbUpdateException: Could not save changes. Please configure your entity type accordingly.
+       ---&gt; MySql.Data.MySqlClient.MySqlException (0x80004005): Cannot delete or update a parent row: a foreign key constraint fails (`m2_test_f29a24429a244f50ad42301299e8b19a`.`dev_cv_references`, CONSTRAINT `FK_dev_cv_references_student_cvs_CvId` FOREIGN KEY (`CvId`) REFERENCES `student_cvs` (`id`) ON DELETE RESTRICT)
+         at MySql.Data.MySqlClient.MySqlStream.CheckForServerError()
+         at MySql.Data.MySqlClient.MySqlStream.ReadPacketAsync()
+         at MySql.Data.MySqlClient.NativeDriver.GetResultAsync(Int32 affectedRow, Int64 insertedId)
+         at MySql.Data.MySqlClient.Driver.GetResultAsync(Int32 statementId, Int32 affectedRows, Int64 insertedId)
+         at MySql.Data.MySqlClient.Driver.NextResultAsync(Int32 statementId, Boolean force)
+         at MySql.Data.MySqlClient.MySqlDataReader.NextResultInternalAsync(CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlDataReader.NextResultInternalAsync(CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderInternalAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderInternalAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderInternalAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+         at MySql.Data.MySqlClient.MySqlCommand.ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+         --- End of inner exception stack trace ---
+         at MySql.EntityFrameworkCore.Update.MySQLModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+         at MySql.EntityFrameworkCore.Storage.Internal.MySQLExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
+         at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+warn: Internship.Modules.Students.CvCleanupService[0]
+      One CV cleanup deferred; durable job retained (UnauthorizedAccessException).
+warn: Microsoft.EntityFrameworkCore.Query[20504]
+      Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w =&gt; w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+[xUnit.net 00:00:05.85]   Finished:    Students.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

@@ -1,0 +1,5 @@
+# Keep the delivery manifest and original Word/fixture hashes identical across clones.
+* -text
+*.docx binary
+*.pdf binary
+*.png binary

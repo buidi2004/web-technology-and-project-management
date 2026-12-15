@@ -1,0 +1,56 @@
+name: M2 build and tests
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+        env:
+          # Disposable CI-only fixture credential, never used by a deployed service.
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: 'CiM2sql!Fixture2026'
+          MSSQL_MEMORY_LIMIT_MB: '1536'
+        ports: ['33433:1433']
+        options: >-
+          --health-cmd="/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'CiM2sql!Fixture2026' -C -Q 'SELECT 1' -b -o /dev/null"
+          --health-interval=3s --health-timeout=3s --health-retries=60 --health-start-period=20s
+    env:
+      M2_TEST_CONNECTION: Server=127.0.0.1,33433;User ID=sa;Password=CiM2sql!Fixture2026;Encrypt=True;TrustServerCertificate=True
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '10.0.405'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24.14.0', cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: npm --prefix web ci
+      - run: npm --prefix web audit --json > docs/evidence/npm-audit.json
+      - run: npm --prefix web run build
+      - run: npm --prefix web run lint
+      - run: npm --prefix web run test -- --reporter=default --reporter=json --outputFile=../docs/evidence/vitest.json
+      - run: node scripts/verify-contract.mjs
+      - run: dotnet restore tests/Students.Tests/Students.Tests.csproj --locked-mode -p:NuGetAuditMode=all -p:NuGetAuditLevel=low | tee docs/evidence/nuget-sqlserver-audit.log
+      - run: dotnet list tests/Students.Tests/Students.Tests.csproj package --no-restore --vulnerable --include-transitive --format json > docs/evidence/nuget-audit.json
+      - run: dotnet test tests/Students.Tests/Students.Tests.csproj --no-restore --collect 'XPlat Code Coverage' --settings tests/Students.Tests/coverage.runsettings --logger 'trx;LogFileName=m2-api.trx' --results-directory docs/evidence/sqlserver
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Real M2 API and UI
+        shell: bash
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://127.0.0.1:5082
+          ConnectionStrings__SqlServer: Server=127.0.0.1,33433;Database=m2_development;User ID=sa;Password=CiM2sql!Fixture2026;Encrypt=True;TrustServerCertificate=True
+          Dev__Initialize: 'true'
+          VITE_ENABLE_DEV_AUTH: 'true'
+          PW_CHANNEL: chromium
+          M2_LIVE: 'true'
+        run: |
+          dotnet run --project host/Students.DevHost.csproj --no-launch-profile > /tmp/m2-api.log 2>&1 &
+          npm --prefix web run dev > /tmp/m2-web.log 2>&1 &
+          for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:5082/health && curl -fsS http://127.0.0.1:5173 > /dev/null; then break; fi; sleep 1; done
+          npm --prefix web run test:e2e
+      - run: node scripts/collect-sqlserver-evidence.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: m2-test-evidence, path: docs/evidence}

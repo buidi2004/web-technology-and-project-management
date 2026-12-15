@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><UseAppHost>false</UseAppHost></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../api/Students.csproj" /><PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" /><PackageReference Include="Scalar.AspNetCore" Version="2.21.0" /></ItemGroup>
+  <ItemGroup><Content Include="../contracts/v1/openapi.m2.json" Link="contracts/openapi.m2.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><Content Include="../contracts/sqlserver/20261214-profile-preferences.sql" Link="contracts/20261214-profile-preferences.sql" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><Content Include="../contracts/sqlserver/20261215-cv-metadata.sql" Link="contracts/20261215-cv-metadata.sql" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <!-- SqlClient's minimum transitive PKCS version is vulnerable; pin the serviced .NET 10 package. -->
+  <ItemGroup><PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" /></ItemGroup>
+</Project>

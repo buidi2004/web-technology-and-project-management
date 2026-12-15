@@ -1,0 +1,22 @@
+time="2026-12-15T20:11:13+07:00" level=warning msg="Found orphan containers (internship-tv2-mysql-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container internship-tv2-sqlserver-1 Running 
+ Container internship-tv2-sqlserver-1 Waiting 
+ Container internship-tv2-sqlserver-1 Healthy 
+ Container internship-tv2-test-run-8f2a48d7a9ea Creating 
+ Container internship-tv2-test-run-8f2a48d7a9ea Created 
+  Determining projects to restore...
+  Restored /work/api/Students.csproj (in 569 ms).
+  Restored /work/host/Students.DevHost.csproj (in 749 ms).
+  Restored /work/tests/Students.Tests/Students.Tests.csproj (in 945 ms).
+  Students -> /artifacts/test-sqlserver/bin/Students/debug/Students.dll
+  Students.DevHost -> /artifacts/test-sqlserver/bin/Students.DevHost/debug/Students.DevHost.dll
+  Students.Tests -> /artifacts/test-sqlserver/bin/Students.Tests/debug/Students.Tests.dll
+Test run for /artifacts/test-sqlserver/bin/Students.Tests/debug/Students.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+WARNING: Overwriting results file: /work/docs/evidence/sqlserver/m2-api.trx
+Results File: /work/docs/evidence/sqlserver/m2-api.trx
+
+Passed!  - Failed:     0, Passed:    91, Skipped:     0, Total:    91, Duration: 6 s - Students.Tests.dll (net10.0)
+
+Attachments:
+  /work/docs/evidence/sqlserver/62af6e3c-0ee1-474b-995e-0000b9df407a/coverage.cobertura.xml

@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-15",
+  "updatedAt": "2026-12-15T13:25:46.591Z",
+  "technology": "M2 2.2.1 SQL Server / Tailwind / Radix / FluentValidation / Scalar",
+  "backend": {
+    "passed": 91,
+    "failed": 0,
+    "total": 91
+  },
+  "frontend": {
+    "passed": 67,
+    "failed": 0,
+    "total": 67
+  },
+  "browser": {
+    "startTime": "2026-12-15T13:14:33.278Z",
+    "duration": 99083.512,
+    "expected": 38,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "contract": {
+    "checkedAt": "2026-12-15T13:11:31.396Z",
+    "result": "PASS",
+    "operations": 12,
+    "fixtures": 7,
+    "catalogs": 4,
+    "provinces": 34,
+    "cities": 93,
+    "scope": "OpenAPI internal references/response structure + JSON Schema validation of fixtures + catalog/parent integrity (not full OAS meta-schema lint)"
+  },
+  "coverage": {
+    "checkedAt": "2026-12-15T13:24:02.341Z",
+    "sourceRun": "sqlserver/m2-api.trx",
+    "attachment": "sqlserver/_e9450917b884_2026-12-15_13_11_38/In/e9450917b884/coverage.cobertura.xml",
+    "scope": "Students.dll (M2 library); async state machines included; test/DevHost assemblies excluded",
+    "lineRate": 0.9266,
+    "branchRate": 0.7275,
+    "linesCovered": 493,
+    "linesValid": 532,
+    "branchesCovered": 211,
+    "branchesValid": 290
+  },
+  "npmVulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "nugetAudit": {
+    "checkedAt": "2026-12-15T13:24:02.347Z",
+    "result": "PASS",
+    "advisories": 0,
+    "includeTransitive": true,
+    "mode": "NuGet audit all dependencies; warnings-as-errors",
+    "sdk": "10.0.405",
+    "runtime": "10.0.16",
+    "provider": "Microsoft.EntityFrameworkCore.SqlServer 10.0.16",
+    "pkcsOverride": "10.0.16"
+  },
+  "releaseFrontendGuard": true,
+  "originalWordIntegrity": {
+    "checkedAt": "2026-12-15T13:24:02.351Z",
+    "result": "PASS",
+    "files": [
+      {
+        "file": "BTL_THUC_TAP_BASELINE_3_1_FINAL.docx",
+        "sha256": "64c2ae8e5b32eff05c48450cc8490023ecab76866ddd4e277e6d5ad6910499cb"
+      },
+      {
+        "file": "Phan_cong_va_ban_giao.docx",
+        "sha256": "d94f43dc96de01588ed3ea5f4e6f32cea859e256d9962bd56a9cd4a39a72a851"
+      }
+    ]
+  },
+  "freshPackage": {
+    "CheckedAt": "2026-12-15T13:24:58.8718197Z",
+    "Result": "PASS",
+    "Technology": "M2 2.2.1 SQL Server / SDK 10.0.405 / EF 10.0.16",
+    "SourceZipSha256": "5AB42EAD0667884BC3D816E28488B83B6F45FA2FED8F83854D968BF905D45B3D",
+    "ApplicationSourceFingerprint": {
+      "files": 110,
+      "sha256": "a6a1127c709778dda3f8972aeb5e9188a7091ea8c44b6a2fd520cc413cab983b"
+    },
+    "SameMachine": true,
+    "CleanExtraction": true,
+    "NpmCi": "PASS",
+    "FrontendBuild": "PASS",
+    "FrontendTestsPassed": 67,
+    "BackendBuild": "PASS",
+    "Note": "Clean source ZIP extracted on D; npm ci using lockfile, production frontend build and 67 frontend tests passed; API/DevHost/test projects compiled with locked restore in official SDK Docker image. NuGet cache reused. Application source fingerprint must match final archive after documentation/evidence updates. Not a two-machine install or five-module integration."
+  },
+  "deliveryScope": "M2 implementation and merge scaffolding only",
+  "deliveryStatus": "READY_FOR_TEAM_MERGE"
+}

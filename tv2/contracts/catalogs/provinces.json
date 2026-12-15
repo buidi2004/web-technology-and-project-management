@@ -1,0 +1,138 @@
+[
+  {
+    "code": "HN",
+    "label": "Hà Nội"
+  },
+  {
+    "code": "HCM",
+    "label": "TP. Hồ Chí Minh"
+  },
+  {
+    "code": "DN",
+    "label": "Đà Nẵng"
+  },
+  {
+    "code": "HP",
+    "label": "Hải Phòng"
+  },
+  {
+    "code": "CT",
+    "label": "Cần Thơ"
+  },
+  {
+    "code": "HUE",
+    "label": "Huế"
+  },
+  {
+    "code": "BN",
+    "label": "Bắc Ninh"
+  },
+  {
+    "code": "DNI",
+    "label": "Đồng Nai"
+  },
+  {
+    "code": "DT",
+    "label": "Đồng Tháp"
+  },
+  {
+    "code": "KH",
+    "label": "Khánh Hòa"
+  },
+  {
+    "code": "AG",
+    "label": "An Giang"
+  },
+  {
+    "code": "CB",
+    "label": "Cao Bằng"
+  },
+  {
+    "code": "CM",
+    "label": "Cà Mau"
+  },
+  {
+    "code": "DB",
+    "label": "Điện Biên"
+  },
+  {
+    "code": "DL",
+    "label": "Đắk Lắk"
+  },
+  {
+    "code": "GL",
+    "label": "Gia Lai"
+  },
+  {
+    "code": "HT",
+    "label": "Hà Tĩnh"
+  },
+  {
+    "code": "HY",
+    "label": "Hưng Yên"
+  },
+  {
+    "code": "LC",
+    "label": "Lào Cai"
+  },
+  {
+    "code": "LCH",
+    "label": "Lai Châu"
+  },
+  {
+    "code": "LD",
+    "label": "Lâm Đồng"
+  },
+  {
+    "code": "LS",
+    "label": "Lạng Sơn"
+  },
+  {
+    "code": "NA",
+    "label": "Nghệ An"
+  },
+  {
+    "code": "NB",
+    "label": "Ninh Bình"
+  },
+  {
+    "code": "PT",
+    "label": "Phú Thọ"
+  },
+  {
+    "code": "QT",
+    "label": "Quảng Trị"
+  },
+  {
+    "code": "QNG",
+    "label": "Quảng Ngãi"
+  },
+  {
+    "code": "QNI",
+    "label": "Quảng Ninh"
+  },
+  {
+    "code": "SL",
+    "label": "Sơn La"
+  },
+  {
+    "code": "TH",
+    "label": "Thanh Hóa"
+  },
+  {
+    "code": "TN",
+    "label": "Thái Nguyên"
+  },
+  {
+    "code": "TNI",
+    "label": "Tây Ninh"
+  },
+  {
+    "code": "TQ",
+    "label": "Tuyên Quang"
+  },
+  {
+    "code": "VL",
+    "label": "Vĩnh Long"
+  }
+]

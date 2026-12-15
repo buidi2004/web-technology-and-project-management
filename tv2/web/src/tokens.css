@@ -1,0 +1,14 @@
+/* DTHU shared token names. Host may provide these from its existing UI kit. */
+:root {
+ --radius:0.5rem;--background:#fff;--foreground:#16202b;
+ --card:#fff;--card-foreground:#16202b;--popover:#fff;--popover-foreground:#16202b;
+ --primary:#00568c;--primary-foreground:#fff;
+ --secondary:#f5f7fa;--secondary-foreground:#16202b;
+ --muted:#edf1f5;--muted-foreground:#586573;--subtle-foreground:#667381;
+ --frame:#f8f8fa;--accent:#e8f0f7;--accent-foreground:#023f68;
+ --destructive:#c4342b;--destructive-foreground:#fff;--success:#0b7a71;
+ --border:#d7dee6;--border-strong:#bfc9d4;--input:#93a1b0;--ring:#00568c;
+ --sidebar:#003a61;--sidebar-foreground:#d6e4ef;--sidebar-accent:#295a7a;
+ --sidebar-accent-foreground:#fff;--sidebar-border:#ffffff1f;
+ --text:var(--foreground);--error:var(--destructive);--line:var(--border);color-scheme:light;
+}

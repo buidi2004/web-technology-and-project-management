@@ -1,0 +1,19 @@
+ Container internship-tv2-mysql-1 Running 
+ Container internship-tv2-mysql-1 Waiting 
+ Container internship-tv2-mysql-1 Healthy 
+ Container internship-tv2-test-run-058fec46126e Creating 
+ Container internship-tv2-test-run-058fec46126e Created 
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Students -> /artifacts/test/bin/Students/debug/Students.dll
+  Students.DevHost -> /artifacts/test/bin/Students.DevHost/debug/Students.DevHost.dll
+  Students.Tests -> /artifacts/test/bin/Students.Tests/debug/Students.Tests.dll
+Test run for /artifacts/test/bin/Students.Tests/debug/Students.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+WARNING: Overwriting results file: /work/docs/evidence/m2-api.trx
+Results File: /work/docs/evidence/m2-api.trx
+
+Passed!  - Failed:     0, Passed:    53, Skipped:     0, Total:    53, Duration: 3 s - Students.Tests.dll (net10.0)

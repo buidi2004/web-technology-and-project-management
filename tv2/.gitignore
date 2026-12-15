@@ -1,0 +1,15 @@
+node_modules/
+bin/
+obj/
+dist/
+.local/
+.env
+test-results/
+playwright-report/
+*.tsbuildinfo
+docker-compose.override.yml
+*.zip
+
+# Reviewed test evidence is delivered with the module (the parent repo ignores *.log).
+!docs/evidence/*.log
+!docs/evidence/**/*.log

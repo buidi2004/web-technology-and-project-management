@@ -1,0 +1,89 @@
+PHÂN CÔNG • 5 THÀNH VIÊN 
+Mô tả nhiệm vụ và quy trình bàn giao
+Hệ thống hỗ trợ tìm kiếm và quản lý thực tập cho sinh viên đại học
+Mô hình: TV1 điều phối chung; cụm Sinh viên (TV2 + TV4); cụm Doanh nghiệp & Khám phá (TV3 + TV5). Mỗi người dùng, một nhánh Git và một DB phát triển riêng; chung một repository. Không chờ module khác hoàn thành nếu hợp đồng đã sẵn sàng.
+1. TV1 – Chuẩn bị bộ khởi động chung
+Nội dung
+Yêu cầu / sản phẩm bàn giao
+Source code nền
+Một ASP.NET Core Web API .NET 10, một React + TypeScript + Vite, 5 module, AppDbContext, đăng ký DI và route/module stub. Chốt SDK, package và lockfile.
+Database
+MySQL 8.4, schema và entity mapping theo owner; một migration chain do TV1 quản. Seed hư cấu, ID ổn định, 4 vai trò, tin/CV/đơn mẫu; kiểm tra EF provider, migration, rollback và lock trên MySQL thật.
+Hợp đồng
+OpenAPI v1, DTO, enum, C# port, mã lỗi, expectedVersion, catalog JSON, fixtures JSON đúng kiểu; owner cung cấp, consumer xác nhận.
+Fake / stub
+DevAuth 4 vai trò, fake ports cho M1–M4, mock HTTP xét duyệt cho M5; CvPicker và ApplyDialog stub với props/export đã chốt. Có case lỗi, fake clock. Release cấm fake.
+Môi trường
+Docker Compose, .env.example, scripts setup-dev, run-dev -Module -UseFakes, test-module, run-integrated; CI build/test. Không commit bí mật.
+Giao diện
+UI tokens và wireframe do TV5 chốt; TV2 wiring shell/forms với TV1. Shared API client, route guard, loading/error/empty, danh sách route và owner.
+Tài liệu / Git
+AGENTS.md, SRS, TASK_TV1…5, contracts/v1, fixtures, hướng dẫn chạy, nhánh feature và integration, quy tắc PR và review.
+
+TV1 – Nhiệm vụ riêng sau khi bàn giao nền
+M1.1–M1.4: đăng ký theo allowlist, đăng nhập/đăng xuất, JWT + tokenVersion, phân quyền, khóa/mở tài khoản và audit; UserReadPort; kiểm thử auth, CI và migration. QLDA: Charter, WBS, capacity, change log, release plan.
+
+2. Cụm Sinh viên – TV2 + TV4
+Luồng chung: Hồ sơ sinh viên → Upload CV → Chọn CV → Ứng tuyển → Doanh nghiệp xét tuyển → Sinh viên xác nhận thực tập.
+Đầu vào đã chuẩn bị: DevAuth, identity demo, catalog JSON, Student/CV/Post/Application ports và fake, CvPicker/ApplyDialog stub, dữ liệu CV và tin đủ điều kiện. Hai Agent bắt đầu đồng thời.
+TV2 – M2: Hồ sơ sinh viên và CV
+Nội dung
+Yêu cầu / sản phẩm bàn giao
+Chức năng
+Hồ sơ, kỹ năng, ưu tiên; mã SV chỉ đọc từ M1; CV PDF tối đa 5 MiB, 3 active, 50 MiB tổng. List, default, download, archive/delete đúng quyền, không sửa CV đã nộp.
+Frontend / backend
+Trang hồ sơ và quản lý CV, CvPicker, shared form/shell; API /students/me và /students/me/cvs; entity mapping M2, protected file storage.
+Đầu vào giả lập
+IUserReadPort.GetStudentIdentityAsync; IApplicationReadPort.IsCvReferencedAsync để kiểm tra CV đã sử dụng; catalog và UI chung.
+Giao sớm N4–5
+IStudentReadPort (match/summary/lock), ICvReadPort (owned/lock/open stream), CvPicker theo contract; mẫu CV và profile để TV4/M5 dùng.
+Giao cuối N8–9
+M2 chạy thật, test quota, quyền file, stale version, archive/delete và đồng thời. QLDA: khảo sát/SRS/use case, tổng hợp RTM; vai trò phó tích hợp frontend.
+
+TV4 – M4: Ứng tuyển và xác nhận
+Nội dung
+Yêu cầu / sản phẩm bàn giao
+Chức năng
+Apply, danh sách/chi tiết đơn, xét tuyển, rút đơn, lịch sử, tải CV đúng quyền; ACCEPTED → CONFIRMED/DECLINED, hủy xác nhận có lý do; tối đa một xác nhận active/kỳ.
+Frontend / backend
+ApplyDialog, màn sinh viên và doanh nghiệp xét đơn; API /applications; mapping applications, history, confirmations; transaction, version, unique constraints.
+Đầu vào giả lập
+Fake UserReadPort, StudentReadPort, CvReadPort, PostReadPort và CvPicker stub; dùng tin mẫu từ TV3 contract, không truy vấn bảng module khác.
+Giao sớm N4–5
+IApplicationReadPort (IsCvReferencedAsync, GetCountsByPostAsync), IApplicationStatsPort, ApplyDialog và API nộp/list bản đầu.
+Giao cuối N8–9
+M4 chạy thật, test state/ownership, nộp trùng, confirm đồng thời và suspend/lock. QLDA: activity/sequence và minh chứng test.
+
+
+3. Cụm Doanh nghiệp & Khám phá – TV3 + TV5
+Luồng chung: Tạo hồ sơ doanh nghiệp → Trường duyệt → Đăng tin → Trường duyệt tin → Tìm kiếm/lọc → Gợi ý → Dashboard.
+Đầu vào đã chuẩn bị: DevAuth EMPLOYER/SCHOOL_ADMIN/STUDENT, catalog, hợp đồng M3/M5, fake post/student/application stats, mock API duyệt/đình chỉ, stub ApplyDialog/CvPicker. Hai Agent bắt đầu đồng thời.
+TV3 – M3: Doanh nghiệp và tin thực tập
+Nội dung
+Yêu cầu / sản phẩm bàn giao
+Chức năng
+Hồ sơ DN, revision và history, duyệt/đình chỉ/khôi phục; quản lý tin nháp, submit, duyệt, đóng/đình chỉ/khôi phục, deadline và cảnh báo headcount.
+Frontend / backend
+Trang doanh nghiệp và tin; API employer và school review/suspension; entity mapping M3. TV5 làm UI nhà trường, không viết lại API M3.
+Đầu vào giả lập
+Auth/owner, catalog M2, Fake ApplicationReadPort.GetCountsByPostAsync để hiển thị số đơn/chỉ tiêu.
+Giao sớm N4–5
+IPostReadPort (public query/detail, internal title, eligibility/lock/batch, matching), IEmployerStatsPort; API xét duyệt bản đầu và fixture chuẩn cho TV4/TV5.
+Giao cuối N8–9
+M3 chạy thật; test quyền, revision/history, lọc/phân trang, deadline, đóng/suspend và race với M4. QLDA: ERD, kiến trúc, business rules, seed.
+
+TV5 – M5: Tìm kiếm, gợi ý và nhà trường
+Nội dung
+Yêu cầu / sản phẩm bàn giao
+Chức năng
+Tìm/lọc/chi tiết tin, sort/paging; matching 100 điểm có breakdown và lý do; UI duyệt/đình chỉ DN, tin; dashboard 5 chỉ số. Không tạo bảng ghi nghiệp vụ riêng.
+Frontend / backend
+Trang discovery, recommendations, school review/reports; API /discovery và /school/reports/overview; gắn ApplyDialog/CvPicker, responsive và các trạng thái UI.
+Đầu vào giả lập
+Fake IPostReadPort, IStudentReadPort, IEmployerStatsPort, IApplicationStatsPort; mock API trường của M3, stub component M2/M4.
+Giao sớm N1–2 / N4–5
+N1–2 chốt tokens + 4 wireframe để TV2 dựng shell. N4–5 giao UI tìm kiếm/xét duyệt và matching bản đầu; báo kết quả consumer contract test cho TV3.
+Giao cuối N8–9
+M5 chạy thật; kiểm điểm mẫu 83, bộ lọc, paging, 5 chỉ số và needsReview; tích hợp component. QLDA: Test Plan/Report, Risk Register, QA gate, demo.
+
+

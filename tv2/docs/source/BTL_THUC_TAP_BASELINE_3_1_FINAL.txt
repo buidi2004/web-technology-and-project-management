@@ -1,0 +1,929 @@
+HỆ THỐNG HỖ TRỢ TÌM KIẾM VÀ QUẢN LÝ THỰC TẬP CHO SINH VIÊN ĐẠI HỌC
+ĐẶC TẢ NGHIỆP VỤ – KỸ THUẬT – PHÂN CÔNG – QUẢN LÝ DỰ ÁN
+BASELINE 3.1 | 02/12/2026 | BẢN ĐẶC TẢ CUỐI – CHỜ NHÓM SIGN-OFF
+Học phần: Công nghệ Web và Quản lý dự án phần mềm. Quy mô: 5 thành viên. Thời gian kế hoạch: 6 tuần sau Sprint 0.
+Nguồn xây dựng: tài liệu gốc 2.0 (24 trang), lịch sử phản biện dạng TXT người dùng cung cấp, cùng quyết định thiết kế đã được chuẩn hóa trong tài liệu này. Đây là đặc tả mục tiêu và cách nghiệm thu; không tuyên bố đã xây dựng, chạy test hoặc khảo sát.
+Cách sử dụng bản chốt
+Bản này thay thế các bản 2.0/2.1/3.0 sau sign-off; không ghép cùng tài liệu cũ làm đầu vào cho AI Agent.
+Trình tự: đọc §1–§9 để hiểu hệ thống → §10–§15 để xây và tích hợp → §16–§20 để kiểm thử, quản lý và bàn giao.
+Tất cả thay đổi từ sau khi khóa baseline phải được ghi Change Request, người phụ trách và ảnh hưởng đến schema/API/test; không để agent tự sửa hợp đồng.
+Nội dung
+Quyết định cuối
+Tên chính thức
+Hệ thống hỗ trợ tìm kiếm và quản lý thực tập cho sinh viên đại học
+Kiến trúc
+Modular monolith: một frontend React + một ASP.NET Core Web API + một MySQL
+Module
+M1 Tài khoản; M2 Sinh viên/CV; M3 Doanh nghiệp/tin; M4 Ứng tuyển/xác nhận; M5 Khám phá/báo cáo + UI trường
+Phạm vi
+F01–F06; F06 là xác nhận nơi thực tập, KHÔNG quản lý quá trình thực tập, điểm số hoặc tín chỉ
+Gợi ý
+Quy tắc giải thích được, dựa trên kỹ năng tự khai; không gọi AI học máy hay xác thực năng lực
+Bản dữ liệu
+Một trường, một kỳ thực tập demo, một tài khoản/đơn vị doanh nghiệp, 4 vai trò
+Hoàn thành
+Chỉ công nhận khi chạy hệ thống tích hợp trên MySQL thật, test và minh chứng đạt
+
+1. Mục tiêu, vấn đề và giới hạn
+Sinh viên cần tìm tin thực tập đủ tin cậy, phù hợp ngành/kỹ năng/nguyện vọng, quản lý CV và đơn ứng tuyển. Doanh nghiệp muốn đăng tin và xử lý ứng viên. Nhà trường kiểm duyệt nguồn tin và theo dõi kết quả lựa chọn nơi thực tập. Đây là một hệ thống hỗ trợ quy trình kết nối, không cam kết tuyển thành công và không xác thực pháp lý tự động.
+1.1 Chức năng bắt buộc
+ID
+Giá trị người dùng
+Owner / Đầu ra
+F01
+Đăng ký theo danh sách sinh viên demo/nhà tuyển dụng, đăng nhập, phân quyền, khóa tài khoản, audit
+M1: UI + API + DB + test
+F02
+Hồ sơ sinh viên, kỹ năng và ưu tiên, CV PDF riêng tư, chọn CV mặc định
+M2: UI + API + file + test
+F03
+Doanh nghiệp, xét duyệt, tin thực tập, đình chỉ/khôi phục tin và doanh nghiệp
+M3: API + DB + màn hình DN; M5: UI SCHOOL_ADMIN
+F04
+Nộp CV, theo dõi ứng tuyển, xét tuyển, trạng thái, lịch sử, rút đơn
+M4: UI + API + DB + test
+F05
+Tìm kiếm/lọc/chi tiết, gợi ý có giải thích, dashboard
+M5: UI + API + consumer tests
+F06
+Sinh viên xác nhận hoặc từ chối lời mời, hủy xác nhận có lý do, nhà trường xem kết quả xác nhận
+M4: API/UI/trạng thái; M5: báo cáo chỉ số
+
+1.2 Không làm trong MVP
+Không làm chatbot/AI học máy, thu thập dữ liệu tự động từ trường, chấm điểm thực tập, nhật ký tiến độ, ký hợp đồng, công nhận tín chỉ, email/thông báo, chat, thanh toán, NFT, đa trường, đa kỳ phức tạp, tuyển dụng nhiều nhân sự cùng một doanh nghiệp. Dữ liệu kỹ năng là tự khai; gợi ý chỉ mang tính tham khảo.
+1.3 Chỉ số thành công và khảo sát
+Nghiệm thu một luồng từ doanh nghiệp được duyệt → tin được duyệt → sinh viên tìm và nộp CV → doanh nghiệp ACCEPTED → sinh viên CONFIRMED → trường xem thống kê. Nhóm có thể khảo sát tự nguyện khoảng 15–30 sinh viên và 2–3 cán bộ nếu tiếp cận được; ghi đúng số người, cách hỏi và bằng chứng, không bịa dữ liệu.
+2. Tác nhân, quyền và nguyên tắc ủy quyền
+Vai trò
+Được phép
+Không được phép
+GUEST
+Xem và lọc tin APPROVED khả dụng
+Xem CV, nộp đơn
+STUDENT
+Hồ sơ/CV của mình, ứng tuyển, rút, xác nhận một nơi
+Sửa đơn/đọc hồ sơ người khác
+EMPLOYER
+Hồ sơ và tin của doanh nghiệp mình; xét đơn, tải CV thuộc đơn hợp lệ khi đủ điều kiện
+Duyệt DN/tin, xem CV DN khác
+SCHOOL_ADMIN
+Duyệt/đình chỉ/khôi phục doanh nghiệp, tin; dashboard số tổng hợp
+Mặc định đọc CV, tự tạo role admin
+SYSTEM_ADMIN
+Khóa/mở tài khoản, audit an ninh
+Mặc định duyệt tin, đọc CV
+
+Quyền luôn xác định từ JWT đã kiểm chứng và dữ liệu DB. Không tin studentUserId/ownerUserId/actorId/role gửi từ client. Dữ liệu không thuộc quyền trả 404; thiếu đăng nhập 401, sai vai trò 403. Mọi thay đổi có actor, UTC, trạng thái trước/sau và lý do khi cần.
+2.1 Danh tính sinh viên và kỳ demo
+Giới hạn minh bạch: allowlist chỉ đối chiếu cặp mã và email, không xác thực quyền sở hữu email. Chỉ seed danh tính hư cấu; không tuyên bố xác minh sinh viên thật. Không thêm OTP/SSO trong MVP. Seed danh sách cố định, không sửa kỳ hay trạng thái allowlist lúc demo; khóa tài khoản bằng M1.
+M1 chuẩn hóa email trim + lowercase; mã SV trim + uppercase. Allowlist có id PK, student_code, normalized_school_email, term_code, is_active, claimed_user_id NULL FK auth_users; UNIQUE(term_code, student_code), UNIQUE(term_code, normalized_school_email), UNIQUE(claimed_user_id). Đăng ký STUDENT: lock dòng allowlist, kiểm active/chưa claim và cặp email+mã đúng kỳ server, tạo user và claim trong cùng transaction. Trùng email → 409 EMAIL_EXISTS; thiếu/đã claim → 409 STUDENT_NOT_ELIGIBLE. Hai request chỉ một thành công. ADMIN không đăng ký công khai.
+Nguồn mã SV duy nhất là allowlist đã claim. Bỏ student_code có thể sửa khỏi student_profiles và PUT /students/me; GET profile lấy studentCode read-only qua M1. M1 cung cấp GetStudentIdentityAsync(userId,ct) → StudentIdentity? {studentUserId, studentCode, termCode}. Nếu client cố gửi mã để thay đổi: 400 VALIDATION_ERROR. Hồ sơ tạo sau đăng ký, không cần M1 tạo bảng của M2.
+3. Luồng nghiệp vụ và quy tắc thống nhất
+Doanh nghiệp đăng ký → tạo hồ sơ → gửi xét duyệt → trường VERIFIED → đăng nháp và gửi tin → trường APPROVED → sinh viên đủ điều kiện tìm/gợi ý → chọn CV và ứng tuyển → doanh nghiệp xử lý → ACCEPTED → sinh viên CONFIRMED hoặc DECLINED → trường xem thống kê. Nếu đã CONFIRMED thì sinh viên có thể CANCELLED có lý do; một sinh viên chỉ có tối đa một xác nhận đang có hiệu lực cho kỳ demo.
+3.1 Trạng thái chuẩn và cạnh hợp lệ
+Đối tượng
+Cạnh hợp lệ
+Actor
+Tài khoản
+ACTIVE ↔ LOCKED
+SYSTEM_ADMIN; audit, tăng tokenVersion khi khóa/mở; không tự khóa hoặc khóa admin khác
+Doanh nghiệp
+DRAFT/REJECTED → PENDING → VERIFIED/REJECTED; VERIFIED → PENDING khi sửa quan trọng; VERIFIED/PENDING → SUSPENDED; SUSPENDED → PENDING
+EMPLOYER submit; SCHOOL_ADMIN review/suspend/restore
+Tin
+DRAFT/REJECTED → PENDING → APPROVED/REJECTED; APPROVED → CLOSED/SUSPENDED; SUSPENDED → APPROVED nếu đủ điều kiện
+EMPLOYER submit/close; SCHOOL_ADMIN review/suspend/restore
+
+Actor
+Cạnh hợp lệ (tất cả kiểm expectedVersion)
+EMPLOYER
+SUBMITTED → VIEWED; VIEWED → SHORTLISTED/INTERVIEW/ACCEPTED; SHORTLISTED → INTERVIEW/ACCEPTED; INTERVIEW → ACCEPTED. Từ 4 trạng thái trước ACCEPTED → REJECTED; ACCEPTED → REJECTED (thu hồi lời mời trước xác nhận), cần lý do.
+STUDENT
+SUBMITTED/VIEWED/SHORTLISTED/INTERVIEW → WITHDRAWN; ACCEPTED → CONFIRMED/DECLINED; CONFIRMED → CANCELLED (lý do bắt buộc).
+Tất cả
+REJECTED/WITHDRAWN/DECLINED/CANCELLED kết thúc. Không nộp lại cùng tin. GET không đổi state; cạnh sai/same state 409 INVALID_STATE_TRANSITION. Không cho DN chuyển sang CONFIRMED.
+
+DN: VERIFIED sửa nội dung quan trọng → PENDING; SUSPENDED chỉ trường khôi phục → PENDING; DN sửa DRAFT/REJECTED. Tin: SCHOOL_ADMIN đình chỉ APPROVED → SUSPENDED, khôi phục APPROVED nếu DN VERIFIED, owner ACTIVE và hạn còn; chủ tin chỉ đóng từ APPROVED; không được đóng khi SUSPENDED để lách đình chỉ. Tin đình chỉ đã hết hạn giữ SUSPENDED; CLOSED không mở lại. PENDING hết hạn phải được trường từ chối có lý do, không duyệt. Lưu history nguyên tử mọi cạnh.
+3.2 Ma trận quyền và ngoại lệ
+Điều kiện nền: tài khoản chủ DN ACTIVE, DN VERIFIED; người thao tác ACTIVE, đúng vai trò và quyền sở hữu. Hết hạn hoặc CLOSED chỉ ngăn đơn mới; không vô hiệu lời mời hợp lệ đã có. Bảng sau giả định điều kiện nền đúng, trừ dòng nêu khác. Backend là nguồn quyết định, UI chỉ phản ánh.
+Tình trạng
+Apply mới
+DN xét / tải CV*
+SV confirm mới
+APPROVED, còn hạn
+Có
+Có
+Có
+APPROVED hết hạn / CLOSED
+Không
+Có
+Có
+Tin SUSPENDED
+Không
+Không
+Không
+DN DRAFT/PENDING/REJECTED/SUSPENDED hoặc owner LOCKED
+Không
+Không
+Không
+
+* Tải CV chỉ với đơn thuộc tin của DN, trạng thái SUBMITTED/VIEWED/SHORTLISTED/INTERVIEW/ACCEPTED/CONFIRMED. Đơn đã REJECTED/WITHDRAWN/DECLINED/CANCELLED không cấp tải mới cho DN. SV vẫn đọc đơn/CV của mình; tài khoản LOCKED không truy cập API bảo vệ. Trường và admin không tải CV. DN có thể xem danh sách/metadata tối thiểu của đơn cũ khi bị đình chỉ (nếu tài khoản ACTIVE), nhưng không thấy link tải hoặc thao tác xét. Không thể thu hồi bản CV đã tải trước đó.
+Confirm chỉ từ ACCEPTED, đúng chủ đơn, chưa có xác nhận active trong kỳ, DN/tin hợp lệ theo bảng. Khi không hợp lệ: 409 CONFIRMATION_NOT_AVAILABLE. Xác nhận có sẵn khi DN/tin bị ẩn vẫn được giữ, gắn needsReview tính động; SV được hủy hoặc từ chối lời mời dù DN bị đình chỉ. Không tự xóa/hủy đơn hàng loạt. Báo cáo ghi rõ số xác nhận cần xem xét (phần 6).
+Public search/detail/matching/apply: owner ACTIVE + DN VERIFIED + tin APPROVED + deadlineAt > now UTC. Không có EXPIRED enum. DN xét đơn/confirm mới chỉ khi tin APPROVED hoặc CLOSED và điều kiện nền đúng.
+Headcount cảnh báo khi acceptedPendingCount + confirmedCount > headcount; không chặn. ACCEPTED không phải đã xác nhận; hủy xác nhận cho phép chọn một đơn ACCEPTED khác.
+3.3 CV và revision doanh nghiệp
+Đề xuất đổi “tối đa 3 CV” thành 3 CV đang sử dụng để chọn (active), tổng bytes lưu tối đa 50 MiB/sinh viên. Mỗi PDF tối đa 5 MiB. Giữ CV đã nộp bất biến. Có thể archive CV cũ đã dùng để tạo chỗ upload mới; file lịch sử vẫn tải theo quyền của đơn. CV chưa dùng được xóa. Giới hạn lưu trữ là quyết định demo, không cam kết lưu vô hạn.
+Thao tác
+Hành vi bắt buộc
+Upload
+M2 lock student user/profile; kiểm số active + tổng bytes; nếu vượt → 409 CV_LIMIT_REACHED. Lưu file tạm, validate, finalize metadata; không để file lỗi truy cập được.
+Archive
+POST /students/me/cvs/{id}/archive {expectedVersion} (version profile). CV active → archived; nếu là mặc định thì đặt defaultCvId = null, chọn lại thủ công. Không chọn/nộp CV archived mới.
+Delete
+DELETE /students/me/cvs/{id} với expectedVersion theo query; chỉ owner, chưa tham chiếu đơn; FK RESTRICT là lớp bảo vệ cuối. Đã dùng → 409 CV_IN_USE. Reset default nếu cần; cleanup file sau commit, log và retry nếu thất bại.
+Read / apply
+List CV active mặc định, filter includeArchived nếu cần; tải cá nhân cả archived; nộp chỉ active đúng owner. M4 kiểm lại trong transaction; CV archived → 409 CV_NOT_SELECTABLE; dữ liệu cũ giữ cvId/bytes.
+
+M3 revision: lưu draft_name/website/description/contact_email và approved_* cùng tên; PENDING đọc draft cho trường, public chỉ approved khi đủ điều kiện. Mỗi lần gửi/duyệt/từ chối lưu snapshot JSON nội dung review; không ghi đè approved trước khi VERIFIED. Giữ reason và actor, UTC.
+Thời gian DB UTC; UI Asia/Ho_Chi_Minh.
+4. Kiến trúc và công nghệ
+Lớp
+Quyết định và tiêu chí
+Frontend
+React + TypeScript + Vite + React Router; một HTTP client, cùng Design System; route guard chỉ hỗ trợ UI, phân quyền thật ở API
+Backend
+ASP.NET Core .NET 10 LTS, REST JSON /api/v1, một host, module theo feature/Vertical Slice; EF Core; một AppDbContext
+CSDL
+MySQL 8.4 InnoDB utf8mb4; index FK/unique, transaction, concurrency version BIGINT; một migration chain
+File
+CV giữ ngoài webroot, key ngẫu nhiên, download qua API có quyền; không cấp static URL
+Vận hành
+Docker Compose web/api/mysql; secrets qua .env; migration/seed có lệnh rõ; CI build/test
+Kiểm thử
+xUnit nghiệp vụ/API, MySQL thật cho integration/concurrency, Vitest UI, Playwright E2E nếu đủ thời gian
+
+Điểm chặn Sprint 0: dựng project, restore và verify thực tế bộ EF Core 10 + provider MySQL đang chọn. Không cam kết tương thích chỉ bằng tên package; nếu không chạy được phải lập Change Request chốt phiên bản/provider tương thích, rồi cập nhật tài liệu và lockfile trước khi chia nhánh.
+4.1 Quy tắc sở hữu và giao tiếp
+Entity, mapping và bảng thuộc module owner; SharedContracts chứa DTO, enum, interface; Infrastructure chứa AppDbContext chung và adapter. Consumer không truy vấn DbSet của module khác và không nhận IQueryable/EF Entity từ port. Mọi port async, có CancellationToken, phải mô tả not-found là nullable hay result typed. M5 gọi DB-side QueryPublic có filter/page/sort, không lọc một trang sau khi lấy về.
+5. Cơ sở dữ liệu chuẩn và ràng buộc
+Tất cả PK/FK GUID ở dạng CHAR(36); thời điểm DATETIME(6) UTC; state lưu chuỗi enum; version BIGINT >=1 và cập nhật bằng điều kiện WHERE id AND version. Xóa FK quan trọng sử dụng RESTRICT. Dữ liệu demo không chứa thông tin thật.
+Owner / Bảng
+Các cột/ràng buộc cốt lõi
+M1 auth_users
+id PK; normalized_email UNIQUE; email; password_hash; role; status; token_version; version; created_at
+M1 auth_audit_logs
+id; actor_id; target_id; action; old/new; reason; UTC; append-only
+M1 student_eligibility_allowlist
+id PK; student_code; normalized_school_email; term_code; is_active; claimed_user_id NULL FK auth_users; UNIQUE(term_code,student_code); UNIQUE(term_code,normalized_school_email); UNIQUE(claimed_user_id)
+M2 student_profiles
+user_id PK/FK; full_name; major_code; year_of_study; bio; preferred_start_date; preferred_duration_weeks; default_cv_id NULL FK; version; studentCode từ M1
+M2 student_skills; student_preferred_provinces; student_preferred_modes
+composite PK (user_id,skill_code/province_code/work_mode tương ứng); proof_url tùy chọn trên skill; danh mục chung
+M2 student_cvs
+id PK; student_user_id FK; file_key UNIQUE; filename; content_type; size_bytes; sha256; created_at; archived_at NULL; bytes/owner bất biến
+M3 employer_profiles
+id PK; owner_user_id UNIQUE FK; draft_name/website/description/contact_email; approved_* tương ứng nullable; verification_status; version; created_at
+M3 employer_review_history
+id PK; employer_id FK; actor FK; from_status; to_status; reason; action; review_snapshot JSON; UTC
+M3 internship_posts
+id PK; employer_id FK; title; description; province_code; work_mode; start_date; duration_weeks; deadline_at; headcount; status; created_at; approved_at NULL; version
+M3 post_majors/post_required_skills
+post_id + code composite PK; empty post_majors means any major
+M3 post_review_history
+id; post_id; actor; old/new status; reason; UTC
+M4 applications
+id PK; student_user_id FK profile; post_id FK; cv_id FK; term_code NOT NULL; status; note; applied_at; updated_at; version; UNIQUE(student_user_id,post_id); cv_id bất biến
+M4 application_status_history
+id; application_id; actor; old/new status; reason; changed_at; append-only
+M4 student_confirmations
+id PK; application_id UNIQUE FK; student_user_id FK; term_code; is_active; confirmed_at; cancelled_at NULL; version; active_slot GENERATED (1 nếu active, NULL nếu inactive); UNIQUE(student_user_id,term_code,active_slot)
+M5
+Không tạo bảng ghi nghiệp vụ; tính score, tìm kiếm và aggregate từ ports
+
+Một kỳ cố định TERM_CODE do server cấu hình/seed thống nhất; không đổi kỳ ngầm khi có dữ liệu. Application lưu term_code khi nộp từ identity; confirmation lấy kỳ của đơn. Kiểm owner/kỳ của confirmation và application cùng transaction; CONFIRMED tương đương active. Default CV thuộc owner và active; FK RESTRICT bảo vệ CV đã dùng. Khóa theo §9; unique generated active_slot là lớp bảo vệ cuối.
+5.1 Index và dữ liệu thống nhất
+Index gợi ý: posts(status,deadline_at,id), posts(employer_id,status), applications(student_user_id,applied_at), applications(post_id,status,applied_at), confirmations(student_user_id,term_code,active_slot). Unique email, application pair, allowlist claimed user. Dùng EXPLAIN để kiểm tra thay vì khẳng định tốc độ chỉ theo tên index. Seed 4 vai trò; ≥2 sinh viên, ≥2 doanh nghiệp, ≥30–50 tin đủ trạng thái, ≥2 CV mẫu, lịch sử và 2 kết quả CONFIRMED/CANCELLED.
+6. Hợp đồng API chuẩn duy nhất – v1
+Prefix /api/v1; JSON camelCase; timestamp ISO-8601 UTC Z; Page<T> = {items,page,pageSize,totalItems}; page từ 1; pageSize mặc định 20, tối đa 100. Sort ổn định có id phụ. Lỗi: {code,message,details,traceId}; 400 validation; 401 unauthenticated/locked; 403 role; 404 not found/not owned; 409 conflict; 413 file size; 429 rate-limit; 500 no stack trace. UI xử lý code, không so message.
+6.1 API M1–M2
+Method + route
+Quyền / dữ liệu / kết quả
+POST /auth/register
+Public. {email,password,role,studentCode?}; chỉ STUDENT/EMPLOYER. STUDENT phải khớp allowlist theo email, mã và kỳ demo server định cấu hình; client không được chọn termCode để vượt kiểm tra. 201 UserRef; 409 EMAIL_EXISTS/STUDENT_NOT_ELIGIBLE.
+POST /auth/login
+Public {email,password}; 200 {accessToken,expiresAt,user}; lỗi 401 AUTH_FAILED.
+GET /auth/me; POST /auth/logout
+ACTIVE; /me → UserRef, logout tăng tokenVersion → 204.
+GET /admin/users
+SYSTEM_ADMIN; q/status/page; Page<UserRef>.
+PATCH /admin/users/{id}/status
+SYSTEM_ADMIN {status,reason,expectedVersion}; cấm tự khóa hoặc khóa SYSTEM_ADMIN khác; audit.
+GET /admin/audit
+SYSTEM_ADMIN; page/date/targetId; Page<AuditDto>, không lộ token.
+GET /students/me; PUT /students/me
+STUDENT; GET 404 nếu thiếu; PUT full profile + preferences + expectedVersion, create v0 → 201 hoặc 200.
+POST /students/me/cvs; GET /students/me/cvs
+STUDENT; PDF ≤5 MiB, tối đa 3 active và 50 MiB tổng; multipart file →201 CvRef; GET Page<CvRef>, includeArchived=false mặc định.
+PUT /students/me/default-cv
+STUDENT {cvId,expectedVersion}, cvId nullable để bỏ mặc định; nếu có phải thuộc mình và active.
+GET /students/me/cvs/{cvId}/file
+STUDENT sở hữu; protected PDF attachment; 404 nếu sai chủ.
+POST /students/me/cvs/{id}/archive
+STUDENT owner; {expectedVersion} của profile; 204; reset default nếu cần; 409 VERSION_CONFLICT/INVALID_STATE_TRANSITION.
+DELETE /students/me/cvs/{id}
+STUDENT owner; expectedVersion query; 204; CV đã dùng 409 CV_IN_USE; cleanup sau commit.
+
+6.2 API M3
+Method + route
+Quyền / kết quả
+GET/PUT /employers/me
+EMPLOYER; tạo/sửa DRAFT/REJECTED; nếu VERIFIED thì PUT tạo revision và đổi PENDING ngay; version required.
+POST /employers/me/verification
+EMPLOYER {expectedVersion}; chỉ gửi DRAFT/REJECTED → PENDING; chỉnh sửa VERIFIED đã đổi PENDING ở PUT; history.
+GET /school/employers
+SCHOOL_ADMIN; queue theo status, phân trang.
+PATCH /school/employers/{id}/review
+SCHOOL_ADMIN {decision: VERIFIED|REJECTED,reason?,expectedVersion}, chỉ PENDING.
+PATCH /school/employers/{id}/suspension
+SCHOOL_ADMIN {suspend:boolean,reason,expectedVersion}; suspend → SUSPENDED, unsuspend → PENDING; history.
+GET/POST /employers/me/posts
+EMPLOYER; list riêng, tạo DRAFT.
+GET/PUT /employers/me/posts/{id}
+EMPLOYER chủ tin, chỉ sửa DRAFT/REJECTED; draft validation.
+POST /employers/me/posts/{id}/submit
+EMPLOYER verified, {expectedVersion}, valid deadline; → PENDING.
+POST /employers/me/posts/{id}/close
+EMPLOYER chủ tin, {expectedVersion}, APPROVED→CLOSED; SUSPENDED không được đóng.
+GET /school/posts
+SCHOOL_ADMIN; queue theo status.
+PATCH /school/posts/{id}/review
+SCHOOL_ADMIN APPROVED|REJECTED với expectedVersion; reject reason.
+PATCH /school/posts/{id}/suspension
+SCHOOL_ADMIN suspend APPROVED→SUSPENDED; {suspend,reason,expectedVersion}; restore nếu employer VERIFIED, owner ACTIVE và deadline còn; history.
+
+6.3 API M4, F06 và M5
+Method + route
+Quyền / kết quả
+POST /applications
+STUDENT {postId,cvId,note?}; profile complete, eligible post; 201 ApplicationDto + history; UNIQUE duplicate →409.
+GET /applications/me
+STUDENT; status/postId/page; Page<ApplicationListDto>.
+GET /applications/{id}
+STUDENT chủ hoặc EMPLOYER chủ tin; detail + history; 404 nếu sai chủ.
+GET /employers/me/posts/{postId}/applications
+EMPLOYER active, own post; Page<ApplicationListDto>.
+PATCH /applications/{id}/status
+EMPLOYER owner; §3.2 eligibility + {status,reason?,expectedVersion}; cạnh §3.1, history; 200 ApplicationDetailDto.
+POST /applications/{id}/withdraw
+STUDENT chủ {expectedVersion,reason?}; valid edge → WITHDRAWN.
+GET /applications/{id}/cv
+STUDENT chủ đơn hoặc EMPLOYER active+VERIFIED chủ tin; §3.2 eligibility và trạng thái đơn; PDF attachment; trường/admin 403.
+POST /applications/{id}/confirm
+STUDENT; only ACCEPTED; {expectedVersion}; termCode lấy từ đơn; §3.2 eligibility; 409 CONFIRMATION_NOT_AVAILABLE/CONFIRMATION_EXISTS; →CONFIRMED.
+POST /applications/{id}/decline
+STUDENT; only ACCEPTED; {reason?,expectedVersion}; →DECLINED.
+POST /applications/{id}/cancel-confirmation
+STUDENT; only CONFIRMED; {reason,expectedVersion}; →CANCELLED and inactive confirmation.
+GET /students/me/confirmation
+STUDENT; active confirmation for term or null (200).
+GET /discovery/posts; GET /discovery/posts/{id}
+Public; q, majorCode, provinceCode, workMode, skillCodes[], sort, page; only eligible posts.
+GET /discovery/recommendations
+STUDENT completed profile; Page<RecommendationDto> score + reasons.
+GET /school/reports/overview
+SCHOOL_ADMIN; verifiedEmployerCount,publicPostCount,applicationCount,confirmedStudentCount,confirmationNeedsReviewCount,generatedAt.
+
+6.4 Validation và mã lỗi bắt buộc
+Nhóm
+Quy định đề xuất đưa vào SRS/OpenAPI
+Auth
+Email hợp lệ, trim/lowercase, tối đa 254 ký tự; mật khẩu 12–128 ký tự, không trim. PasswordHasher; JWT theo §9. Role chỉ STUDENT/EMPLOYER khi register; enum UserStatus ACTIVE/LOCKED.
+Profile
+fullName 1–100, majorCode hợp lệ, yearOfStudy 1–8, bio ≤2000; skillCodes loại trùng ≤50; duration 1–52 tuần hoặc null. profileComplete = tên hợp lệ + ngành hợp lệ + identity đã claim; apply còn cần CV active đúng owner. Gợi ý không đòi CV.
+Catalog
+contracts/catalogs/{skills,majors,provinces}.json; code ổn định, label Việt; mảng loại trùng; mã lạ → 400. Dữ liệu demo, không tuyên bố chính thức. M2 chủ danh mục, M3/M5 dùng chung.
+Employer
+name 1–200, description 1–10000, contactEmail hợp lệ, website http/https hoặc null. Bản draft lưu được khi đủ trường bắt buộc; review reject/suspend/restore có reason 1–1000.
+PostInput
+title 5–200, description 20–10000 plain text, majorCodes[], requiredSkillCodes[], provinceCode?, workMode, startDate?, durationWeeks?, deadlineAt, headcount 1–1000. ONSITE/HYBRID cần tỉnh; REMOTE tỉnh null. deadline > now khi tạo/submit/approve/restore; startDate ≥ ngày deadline theo giờ VN. approvedAt nullable.
+Search
+q trim ≤100, tìm title/employerName không phân biệt hoa thường; filter AND giữa nhóm; skillCodes tất cả phải có; major filter gồm tin nhận mọi ngành (majorCodes rỗng). Province khớp mã lưu, REMOTE không tỉnh không khớp. Sort newest mặc định (approvedAt desc), deadline asc; tie-break postId asc. page 1, pageSize mặc định 20, max 100; total trước paging.
+Application
+note ≤2000, lý do bắt buộc reject/thu hồi lời mời/cancel confirmation 1–1000. Các update state, submit/close/suspension, PUT profile và CV archive/delete phải có expectedVersion; create profile v0.
+
+ErrorDto {code,message,details,traceId}; 400 VALIDATION_ERROR; 401 AUTH_FAILED/UNAUTHENTICATED; 403 FORBIDDEN; 404 NOT_FOUND/CV_NOT_FOUND; 409 EMAIL_EXISTS, STUDENT_NOT_ELIGIBLE, PROFILE_INCOMPLETE, CV_LIMIT_REACHED, CV_IN_USE, CV_NOT_SELECTABLE, APPLICATION_DUPLICATE, POST_NOT_AVAILABLE, CONFIRMATION_NOT_AVAILABLE, CONFIRMATION_EXISTS, INVALID_STATE_TRANSITION, VERSION_CONFLICT; 413 FILE_TOO_LARGE; 429 RATE_LIMITED; 500 INTERNAL_ERROR; 503 RETRY_LATER cho lock timeout/deadlock không xử lý được. UI map theo code, không đoán message. Quy định ownership 404, sai role 403, thiếu/khóa token 401.
+6.5 Quy ước response và version
+GET danh sách 200 Page<T>; GET chi tiết 200 DTO hoặc 404; create 201 DTO; PUT/PATCH/POST chuyển trạng thái 200 DTO mới, riêng logout/archive/delete 204. Profile và employer tạo mới expectedVersion=0; row mới version=1; mọi update thành công tăng version. Upload tăng version profile, trả CvRef và client GET profile để lấy version mới. CV download 200 application/pdf. Trường xét duyệt DN/tin 200 EmployerReviewDto/PostOwnerDto. Các request transition dùng expectedVersion của đối tượng chính; cancel/confirm dùng application version. Mọi lỗi theo §6.4.
+7. DTO, enum và interfaces – contract bắt buộc
+enum UserStatus: ACTIVE | LOCKEDenum Role: STUDENT | EMPLOYER | SCHOOL_ADMIN | SYSTEM_ADMIN
+enum EmployerStatus: DRAFT | PENDING | VERIFIED | REJECTED | SUSPENDED
+enum PostStatus: DRAFT | PENDING | APPROVED | REJECTED | CLOSED | SUSPENDED
+enum ApplicationStatus: SUBMITTED | VIEWED | SHORTLISTED | INTERVIEW | ACCEPTED | REJECTED | WITHDRAWN | CONFIRMED | DECLINED | CANCELLED
+enum WorkMode: ONSITE | HYBRID | REMOTE
+DTO
+Trường yêu cầu
+UserRef
+userId,email,role,status,version
+StudentMatch
+studentUserId,fullName,studentCode,majorCode,skillCodes[],preferredProvinceCodes[],preferredWorkModes[],preferredStartDate?,preferredDurationWeeks?,profileComplete
+StudentSummary
+studentUserId,fullName,majorCode (for authorized employer application view only)
+CvRef
+cvId,studentUserId,originalFilename,sizeBytes,createdAt,archivedAt?
+PostSummary
+postId,employerId,employerName,title,majorCodes[],requiredSkillCodes[],provinceCode?,workMode,startDate?,durationWeeks?,deadlineAt,approvedAt?,version
+PostEligibility
+postId,employerId,employerOwnerUserId,ownerStatus,employerStatus,postStatus,deadlineAt,version
+PostInternalTitle
+postId,title,employerName (kể cả CLOSED/SUSPENDED; only internal/authorized)
+ApplicationDto
+applicationId,studentUserId,postId,cvId,status,note,appliedAt,updatedAt,version,termCode
+ApplicationListDto
+ApplicationDto + postTitle,employerName,studentFullName?,originalFilename
+ApplicationDetailDto
+ApplicationListDto + history[] + confirmation?
+RecommendationDto
+post:PostSummary,matchScore,breakdown{skills,major,province,workMode,schedule},matchedSkillCodes[],missingSkillCodes[],reasons[]
+OverviewReportDto
+verifiedEmployerCount,publicPostCount,applicationCount,confirmedStudentCount,confirmationNeedsReviewCount,generatedAt
+ProfileDto
+StudentMatch + yearOfStudy,bio,defaultCvId?,version
+StudentProfileInput
+fullName,majorCode,yearOfStudy,bio,skillCodes[],preferredProvinceCodes[],preferredWorkModes[],preferredStartDate?,preferredDurationWeeks?,expectedVersion; không studentCode
+LoginResponse
+accessToken,expiresAt,user:UserRef
+EmployerInput
+name,description,contactEmail,website?,expectedVersion
+EmployerReviewDto
+employerId,ownerUserId,draft:EmployerContent,approved?:EmployerContent,verificationStatus,version,history[]
+EmployerContent
+name,description,contactEmail,website?
+PostInput
+title,description,majorCodes[],requiredSkillCodes[],provinceCode?,workMode,startDate?,durationWeeks?,deadlineAt,headcount; update thêm expectedVersion
+PostDetail
+PostSummary + description,headcount
+PostOwnerDto
+PostDetail + status,reviewHistory[],applicationCounts:PostApplicationCounts
+PostApplicationCounts
+acceptedPendingCount,confirmedCount
+HistoryDto
+fromStatus?,toStatus,actorUserId,reason?,changedAt; review history thêm action,reviewSnapshot
+AuditDto
+id,actorUserId,targetUserId,action,fromStatus?,toStatus?,reason?,createdAt
+ConfirmationDto
+applicationId,termCode,confirmedAt,needsReview
+StudentIdentity (internal)
+studentUserId,studentCode,termCode
+ErrorDto
+code,message,details,traceId
+
+Dấu ? là nullable; tất cả DTO công khai KHÔNG có passwordHash, tokenVersion, fileKey hoặc đường dẫn lưu file. Trả StudentSummary cho employer chỉ khi thuộc đơn của tin họ sở hữu. approvedAt nullable với tin chưa APPROVED. Không dùng PostPublic để dựng lại title của đơn cũ.
+7.1 Port contracts: tên hàm, bên chịu trách nhiệm, null
+Interface
+Producer → Consumer / chữ ký theo ý nghĩa
+IUserReadPort
+M1→M4: LockAccountsAsync(ids,ct) khóa theo thứ tự id, trả IReadOnlyList<AccountStatusRef> {userId,status}; GetUserStatusAsync(id,ct) → UserStatus?
+IStudentReadPort
+M2→M4,M5: GetMatchAsync(userId,ct) → StudentMatch?; GetSummaryAsync(userId,ct) → StudentSummary?; LockStudentAsync(userId,ct) → StudentMatch?
+ICvReadPort
+M2→M4: GetOwnedAsync(cvId,userId,ct) → CvRef?; LockOwnedForApplyAsync(...)→ CvRef?; OpenContentAsync(cvId,ct) → protected stream; không public
+IPostReadPort
+M3→M4,M5: QueryPublicAsync(filter,now,ct)→Page<PostSummary>; GetPublicAsync(id,now,ct)→PostDetail?; GetInternalTitleAsync(id,ct)→PostInternalTitle?; GetEligibilityAsync(id,ct)→PostEligibility?; LockForApplyAsync(id,ct)→PostEligibility?; QueryEligibleForMatchingAsync(now,ct)→IReadOnlyList<PostSummary>
+IEmployerStatsPort
+M3→M5: CountVerifiedActiveAsync(ct); CountPublicPostsAsync(now,ct)
+IApplicationStatsPort
+M4→M5: CountAllAsync(termCode,ct); CountConfirmedStudentsAsync(termCode,ct)
+IUserReadPort (bổ sung)
+M1→M2: GetStudentIdentityAsync(userId,ct) → StudentIdentity?
+IPostReadPort (bổ sung)
+M3→M4: GetEligibilityBatchAsync(ids,ct) → IReadOnlyList<PostEligibility>; tái dùng GetEligibility/LockForApply cho xét/confirm
+IApplicationReadPort
+M4→M3: GetCountsByPostAsync(postId,ct) → PostApplicationCounts?; M4→M2: IsCvReferencedAsync(cvId,ct) → bool
+IApplicationStatsPort (bổ sung)
+M4→M5: CountConfirmationsNeedingReviewAsync(termCode,now,ct) → int
+
+Get/Lock thiếu trả null; count 0; list []; stream typed not-found; LockAccountsAsync trả cặp ID/status; không truyền EF entity/IQueryable. Adapter đọc thuần tách service điều phối tránh vòng DI. Provider/consumer ký C# interface và JSON fixture trước mở module. M5 chỉ đọc, chấm toàn bộ tập eligible, không giới hạn 50.
+8. Thuật toán tìm kiếm và gợi ý minh bạch
+Chỉ chấm tin còn công khai. Tổng điểm 100 = skill 50 + major 15 + province 15 + workMode 10 + schedule 10. Với S là kỹ năng sinh viên, R là yêu cầu tin: điểm kỹ năng 50×|S∩R|/|R|; R rỗng →50; S rỗng, R không rỗng →0. Ngành trùng hoặc tin không giới hạn →15. Tỉnh trùng/không ưu tiên/REMOTE →15. Hình thức trùng/không ưu tiên →10. Ngày bắt đầu đúng điều kiện 5, số tuần đúng điều kiện 5; không có ưu tiên thì nhận 5 tiêu chí tương ứng; có ưu tiên mà dữ liệu tin thiếu →0 và lý do.
+preferredStartDate là ngày sớm nhất sinh viên bắt đầu; yêu cầu post.startDate ≥ ngày đó. preferredDurationWeeks là số tuần tối đa; yêu cầu post.durationWeeks ≤ giới hạn. Tính điểm thô, sắp giảm dần theo điểm thô rồi deadlineAt tăng, postId tăng; làm tròn half-up một lần để hiển thị. Luôn giải thích matched/missingSkillCodes; không dùng “xác suất được tuyển” hay “AI dự đoán”.
+Bài mẫu: S={PYTHON, SQL, GIT}; tin A yêu cầu {PYTHON,GIT,EXCEL}, ngành khớp 15, tỉnh khớp 15, mode khớp 10, lịch khớp 10: score = 50×2/3 + 15+15+10+10 = 83.333… → 83. Trường hợp tin B trái ngành/địa bàn/hình thức và thiếu kỹ năng phải kiểm công thức bằng phép tính tay, không tự mặc định score 0 nếu vẫn được điểm lịch hoặc R rỗng.
+9. Transaction, đồng thời và bảo mật
+9.1 Giao dịch và thứ tự khóa toàn cục
+READ COMMITTED, cùng scoped AppDbContext và connection/transaction. Thứ tự toàn cục: allowlist (chỉ đăng ký) → auth_users theo ID → employer → post → student_profile → CV → application → confirmation; bỏ qua hàng không liên quan, không lấy khóa ngược thứ tự. M1 khóa user khi lock/logout; M3 thao tác DN/tin khóa owner rồi DN/tin; M2 update profile/CV khóa user/profile rồi CV; M4 apply, xét, confirm/decline/cancel/withdraw khóa các hàng cần theo thứ tự này. Lock read phải đọc lại version/state/owner; xác định ID bằng đọc sơ bộ rồi kiểm lại. Không giữ transaction lúc đọc bytes PDF hay gọi network. CV upload/delete và apply serialize qua student user/profile; confirm vs suspend/lock serialize qua user/DN/tin. Unique/FK và version xử lý race cuối cùng. History + thay đổi state cùng commit. Deadlock rollback, retry tối đa một lần nếu xác định transaction đã rollback và không lặp side effect; nếu không 503.
+M4 apply lấy now tại check cuối, ghi đơn và history cùng commit; unique pair phân xử duplicate. Dùng ReloadAsync/AsNoTracking tránh tracking cũ. Technical spike MySQL thật cho apply/close/suspend/confirm đồng thời.
+9.2 JWT và file CV
+JWT 30 phút, sub/role/ver/exp, issuer/audience/chữ ký hợp lệ; mỗi request có quyền truy cập kiểm user ACTIVE + tokenVersion hiện tại. Logout hoặc khóa tăng tokenVersion. Frontend giữ access token trong memory, reload phải login lại, chưa có refresh token. DevelopmentAuth chỉ bật Development và phải tự từ chối khởi động nếu cấu hình ở Production/Integration; demo cuối dùng JWT thật.
+CV: PDF tối đa 5MiB, 3 CV active và tổng 50 MiB/user; kiểm extension, content type, signature và PDF parser; ghi metadata sau khi upload file tạm thành công; lưu tên key ngẫu nhiên, ngoài webroot, không chứa URL công khai; download attachment + nosniff. Ngăn path traversal, không log CV/password/token. Kiểm file thất bại bù trừ metadata/temp. Không tuyên bố kiểm signature bảo đảm file vô hại; dữ liệu thật cần quy trình đồng ý và lưu giữ/xóa riêng.
+9.3 Báo cáo và bảo mật bổ sung
+Dashboard: verifiedEmployerCount = DN VERIFIED, owner ACTIVE; publicPostCount = tin đủ predicate public tại now; applicationCount = tất cả đơn kỳ demo (kể cả terminal); confirmedStudentCount = số SV có xác nhận active đúng kỳ. Thêm confirmationNeedsReviewCount là tập con active có DN không VERIFIED/owner LOCKED/tin SUSPENDED; CLOSED và hết hạn không bị flag nếu DN hợp lệ. Gắn nhãn “đã xác nhận” không phải “đang thực tập”. Dùng cùng now, term; đọc trong một snapshot transaction nếu cần số nhất quán. Headcount cảnh báo khi acceptedPendingCount + confirmedCount > headcount; không chặn, không đếm đơn terminal. Giữ công thức §8; lấy toàn bộ tin khả dụng với trường tối thiểu rồi chấm, sort, phân trang. 30–50 tin là quy mô seed, không cắt sai kết quả nếu số tin vượt 50.
+Giữ JWT memory 30 phút, logout/lock tăng tokenVersion, không refresh; CORS allowlist, HTTPS khi deploy (local demo ghi rõ), rate-limit login/upload, secrets .env không commit, CSP phù hợp nếu có; returnUrl chỉ path nội bộ hợp lệ. PDF ngoài webroot, parser + size + attachment/nosniff, không bảo đảm vô hại; chỉ data hư cấu.
+10. Design System và các điểm giao nhau UI
+Thành phần
+Quy chuẩn phải dùng chung
+Ngôn ngữ
+Tiếng Việt; font Inter hoặc Arial fallback; không trộn thư viện UI
+Màu
+Primary #335CA8; background #F7F9FC; text #20304A; success #168A5B; error #C24141; contrast theo WCAG khi có thể
+Spacing
+Bội số 4px, base 8px; radius 8–12px; container max 1200px
+Components
+AppShell/Header/Sidebar, Button, Input, Select, FormField, Modal, Table, Badge, Toast, Pagination, ConfirmDialog, Empty/Error/Loading
+Responsive
+Kiểm ở 360px / 768px / 1366px; bảng cuộn ngang hoặc stack trên mobile
+Tương tác
+Không dùng alert() để báo lỗi chính; spinner/disabled khi submit; lỗi hiển thị từ code có thông điệp Việt hóa
+
+Trang giao nhau
+Page owner
+Component owner / integration
+/internships/:id
+M5
+M4 ApplyDialog (nộp/trạng thái), M2 CvPicker (dữ liệu), M5 cắm component và test E2E; sau login quay lại returnUrl an toàn
+/employer/posts/:id/applications
+M4
+M3 cung cấp PostSummary/internal title; M4 chủ màn hình và test quyền
+/school/employers, /school/posts
+M5
+M3 API và state machine; M5 UI xét duyệt/đình chỉ, M3+M5 test contract
+/student/applications/:id
+M4
+M2 metadata CV, M3 internal post title; M4 page và auth
+/school/reports
+M5
+M3/M4 stats ports; M5 tự kiểm số liệu, không truy vấn bảng ngoài module
+
+M1 owner auth/admin; M2 profile/CV + shared form/shell; M3 employer; M4 application/confirmation; M5 discovery/school. M5 sở hữu /internships và /internships/:id; ApplyDialog gọi GET /applications/me?postId=…; M3 liên kết màn ứng viên của M4. M5 chốt tokens và 4 wireframe đại diện; M2 wiring shell/navigation với M1. Screen inventory: route, role, owner, action, loading/empty/error/permission. Page owner E2E; component owner component test.
+11. Repository, Sprint 0 và quy tắc AI Agent
+internship-system/
+  AGENTS.md  README.md  .env.example  docker-compose.yml
+  docs/SRS.md  docs/ARCHITECTURE.md  docs/UI-GUIDELINES.md
+  docs/WBS.md  docs/RISKS.md  docs/DECISIONS.md  docs/TRACEABILITY.md
+  docs/modules/M1.md ... M5.md
+  contracts/v1/openapi.yaml  contracts/v1/fixtures/  contracts/catalogs/
+  web/src/features/{auth,students,employers,applications,discovery,school}/
+  web/src/shared/{components,api,layout}/
+  api/Modules/{Auth,Students,Employers,Applications,Discovery}/
+  api/SharedContracts/  api/Infrastructure/
+  tests/{unit,integration,e2e}/  scripts/
+11.0 Sprint 0 – bộ khởi động thực tế
+Việc cần có
+Owner và điều kiện đạt
+Repo chung / branches
+TV1 dựng một host + React shell, module registration stubs, contract stubs; TV2 wiring UI, TV5 tokens. Các module có entry riêng, không cùng sửa Program.cs/router; central files do hai điều phối duyệt.
+Schema / runtime
+TV1 + TV3 restore/build EF provider thật, thử migration/rollback/unique và lock; pin SDK/packages. Owner scaffold entity/mapping của mình cùng TV1. Một schema, một migration chain; mỗi TV có DB local/container/volume riêng, không dùng chung DB vật lý khi phát triển.
+Contracts / fixtures
+Provider tự tạo interface, fake và fixtures cùng schema; consumer xác nhận, TV1 hợp nhất. Seed ID ổn định, 4 roles, 2 SV/DN, tin đủ trạng thái, CV hư cấu; seed chạy lại không nhân bản. Mock có case lỗi và fake clock.
+Scripts / CI
+TV1 tạo setup-dev, run-dev -Module -UseFakes, test-module, run-integrated (chọn cú pháp Windows/PowerShell thống nhất). TV2 xác minh FE. Dev fake auth/ports chỉ bật Development; integration/release fail startup nếu bật fake. Build/lint/unit/contract tests trên PR.
+Smoke / sign-off
+Mỗi TV clone baseline SHA, chạy script local, test fixture của mình. Không đợi tất cả chức năng hoàn thành: mở module khi contract/fixture/schema của module sẵn sàng; shared baseline phải build.
+
+Tag baseline-v3.1, một schema/migration chain; mỗi người DB local riêng.
+11.1 Nội dung bắt buộc trong AGENTS.md
+Chỉ sửa feature/module/paths được giao; thay đổi API/enum/schema cần issue change request và TV1 review trước.
+Tài liệu hiện hành: docs/SRS.md + contracts/v1 + docs/UI-GUIDELINES.md; nếu mâu thuẫn thì dừng và hỏi owner, không tự invent field.
+Mọi FE phải dùng shared API client, routing, component; mọi API phải kiểm quyền và trả ErrorDto.
+Không được gọi tính năng “đã xong” nếu chưa có test, build, PR review và ghép trên integration branch.
+Không đưa khóa, mật khẩu, CV thật, token và dữ liệu cá nhân vào prompt/log/screenshot.
+Agent phải giải thích các file sửa, tác động phụ thuộc và lệnh test; thành viên phải đọc hiểu code trước khi PR.
+11.2 Guardrails và quyền sáng tạo
+Có thể tự quyết trong module
+Cần phối hợp / phê duyệt
+Bố cục chi tiết, microcopy, component cục bộ, hiệu ứng nhẹ, refactor nội bộ, cấu trúc service, test bổ sung, tối ưu query giữ nguyên kết quả.
+Đổi API/DTO/enum, schema/migration, role/ownership, state machine, công thức matching, phạm vi dữ liệu, thư viện dùng chung, routing/shell, dependency/package, hoặc sửa module khác.
+Đề xuất cải tiến UX, accessibility, tối ưu, cách trình bày matching; tạo prototype/issue để chứng minh lợi ích.
+Không thêm chatbot, chat, chấm điểm, tích hợp ngoài hoặc chức năng ảnh hưởng MVP khi chưa thống nhất. Optional chỉ làm sau Must ổn định, có feature flag nếu cần.
+
+M5 chốt tokens và 4 wireframe đại diện (public/student, employer, school, admin có thể dùng shell chung); M2 hiện thực form/shared shell, mỗi owner tự thiết kế màn hình còn lại. Screen inventory ghi route, role, owner, action, loading/empty/error/permission; không bắt mockup từng pixel. Sáng tạo được khuyến khích khi giữ UX nhất quán và hành vi nghiệp vụ đúng.
+Agent đọc AGENTS.md, module brief, OpenAPI, fixture, UI guideline tại SHA; làm từng issue, báo file sửa, test thực, hạn chế và cách tái hiện. Thiếu contract thì mở issue, tiếp tục phần độc lập, không tự chế field.
+12. Phân công chính thức cho 5 thành viên
+Giữ vertical slice. TV1 Integration Lead; TV2 Integration Deputy; chỉ hai điều phối merge theo quy trình, owner tự sửa lỗi.
+Giữ vertical slice, không tách lại frontend/backend. TV1 (Integration Lead) + TV2 (Integration Deputy) là hai người điều phối; không tuyển thêm người thứ sáu. TV1 quản backend, schema/contract/merge; TV2 giữ UI shell tích hợp, kiểm tra frontend và backup merge theo quy trình. Owner module sửa lỗi của mình; hai điều phối không code lại toàn bộ sản phẩm.
+TV / owner
+Đầu ra chức năng + phần chung
+Đầu ra QLDA
+1 / M1
+Auth, allowlist, roles, admin/audit, JWT; UserReadPort; AppDbContext/migration/CI/compose/contract review; backend integration.
+Charter, WBS, capacity, change log, release plan.
+2 / M2
+Profile, catalog, CV upload/archive/delete/default, Student/CV ports, CvPicker. Shared FormField/Input/Select/FileUpload, route shell wiring; deputy kiểm frontend.
+Khảo sát/SRS/use case, RTM tổng hợp (các owner tự điền dòng của mình).
+3 / M3
+DN, revision, tin, xét duyệt/đình chỉ API; UI DN; public/internal/eligibility/stats ports; test query và race với M4.
+ERD, kiến trúc, business rules, dữ liệu seed.
+4 / M4
+ApplyDialog, đơn, xét/rút/xác nhận, history, CV qua quyền đơn, stats/counts/ref port; transaction/race.
+Activity/sequence, minh chứng test trạng thái và concurrency.
+5 / M5
+Search/detail/matching, dashboard, UI school gọi M3; định hướng UI kit, bố cục/visual tokens; smoke/E2E điều phối.
+Test plan/report, risk register, QA gate, demo.
+
+M1: auth/admin; M2: student profile/CV; M3: employer profile/posts; M4: applications/confirmation và ứng viên; M5: discovery/school. M5 gắn ApplyDialog của M4, CvPicker của M2; M3 gắn link danh sách ứng viên M4. M2 xử lý shell/navigation/returnUrl cùng M1; M5 quyết định design tokens, các owner tự dùng chung UI. Page owner chịu E2E màn hình, component owner chịu component test. Reviewer chính: vòng M1→M2→M3→M4→M5→M1 (người sau review người trước); phần concurrency M4 cần TV1/M3 review kỹ thuật, không đẩy hết sang M5.
+Không quy định công bằng bằng số API/commit. Trong Sprint 0 mỗi TV tự ước lượng thiết kế/code/review/test/tích hợp/docs; chia issue nhỏ, điều chỉnh hỗ trợ nếu quá tải. M2 deputy có quyền giảm phần tài liệu hoặc phân công RTM theo owner nếu capacity thấp.
+12.1 Gói giao việc chi tiết – có thể đưa thẳng vào issue và AI
+TV1 – Auth & tích hợp
+M1.1: Sprint 0 cùng nhóm dựng backend host, DB baseline, contracts v1, Docker + build; xét duyệt thay đổi, không tự viết cả 5 module.
+M1.2: register (allowlist students), login, me, logout, JWT/version, UI đăng nhập/đăng ký.
+M1.3: khóa/mở user, audit listing, chống tự khóa; seed admin đúng quyền.
+M1.4: test role/401/403/token revoked và PR review, ghép weekly, release tag.
+TV2 – Students & CV
+M2.1: profile + skills + prefs, validation, StudentMatch includes fullName/profileComplete; CV picker reusable.
+M2.2: upload PDF 5 MiB, quota 3 active/50 MiB, list/default/download/archive/delete, access control; file immutable.
+M2.3: StudentReadPort/CvReadPort thực + fake và fixture, studentSummary cho M4.
+M2.4: test PDF giả, CV sai chủ, đủ quota, cập nhật profile đồng thời, CV cũ không đổi.
+TV3 – Employers & Posts
+M3.1: profile DN, revision và kiểm duyệt lại, đình chỉ và history; DB owner.
+M3.2: CRUD draft, state machine tin, deadline, headcount warning, suspend/restore tin.
+M3.3: API duyệt cho trường, M5 cài UI; QueryPublic/GetInternalTitle/LockForApply đúng context.
+M3.4: MySQL tests apply-vs-close, xung đột status, seeded posts, stats port, review UI trường.
+TV4 – Applications & Confirmation
+M4.1: ApplyDialog, POST đơn + history + unique/transaction, integration Student/CV/Post ports.
+M4.2: list/chi tiết/ứng viên, download CV đúng quyền và bị chặn khi DN đình chỉ.
+M4.3: status machine + reason/version, CONFIRMED/DECLINED/CANCELLED, active confirmation unique per term.
+M4.4: concurrency tests hai apply/confirm, trạng thái cấm, rollback, report counts; sequence diagram.
+TV5 – Discovery & School UI
+M5.1: list/search/detail, filter URL, paging, sort, loading/error/empty, responsive.
+M5.2: matching 100 điểm, breakdown/reasons, consumer tests và ví dụ tay.
+M5.3: UI nhà trường review/suspend employer/posts gọi M3 API; school dashboard 5 chỉ số.
+M5.4: chốt UI guidelines/tokens, M2 hiện thực shared forms/shell, tích hợp ApplyDialog+CvPicker trên detail, smoke/E2E và test report.
+Tất cả: mỗi PR ghi issue ID, screenshots, API routes, DB changes, test pass/fail, cách verify và đoạn code đã dùng AI hỗ trợ. Không đánh giá đóng góp bằng số commit đơn thuần.
+13. Timeline sáu tuần + WBS rút gọn
+Mốc
+Bàn giao được đo
+Gate / phụ thuộc
+Sprint 0 (trước tuần 1)
+Repo, AGENTS, hợp đồng v1, MySQL migration, seed, UI kit, smoke trên 5 môi trường
+5 owner xác nhận, release baseline
+Tuần 1
+Auth/profile/DN draft + frontend shell; API fake/real contracts
+Build xanh; bắt đầu quản lý issue, planned/actual
+Tuần 2
+Duyệt DN/tin, discovery, CV và apply skeleton; ghép luồng đầu tiên
+Integration end-to-end trên DB thật
+Tuần 3
+Xét đơn, CV protected, suspend, transaction, histories
+Concurrency/security tests
+Tuần 4
+F06 xác nhận, matching, dashboard, UI school hoàn chỉnh
+Flow từ apply → CONFIRMED; test cases
+Tuần 5
+Feature freeze, UX/responsive, QA, sửa defect, số liệu demo
+Không thêm scope; bug severity gate
+Tuần 6
+Fresh install, release tag, demo, báo cáo 2 môn, đóng chứng cứ
+DoD/RTM/Test Report/PR đầy đủ
+
+13.1 WBS và tracking bắt buộc
+Tạo issue M1.1…M5.4, thêm Sprint0, integration tests, docs và release. Mỗi issue có owner, reviewer, effort dự kiến giờ, actual, deadline, dependency, acceptance criteria, link PR, trạng thái To Do/In Progress/Review/Done. Kiểm tổng effort mỗi tuần; nếu TV4 quá tải thì TV5 hỗ trợ test/ghi minh chứng, nhưng owner M4 vẫn duyệt code. Theo dõi variance planned vs actual, risk và change requests; không tự tạo số liệu hồi cứu giả.
+13.2 Capacity, tích hợp và kiểm soát tiến độ
+Sprint 0: nhóm chốt ngày bắt đầu, hạn hai môn, lịch từng TV, rubric nếu có, effort khả dụng, dự phòng 20–25% (đề xuất), dependency và mốc. WBS M1.1–M5.4 giữ, thêm work package shared UI, contract/provider, integration, test/docs/release. Mỗi task có owner/reviewer, tiêu chí đạt, planned hours, actual, due, dependency, PR/test evidence. Ước lượng dựa trên design + code + review + test + integration; AI không thay thế effort kiểm chứng.
+Mốc
+Deliverable có thể nghiệm thu
+Sprint 0
+Charter/SRS/contract baseline, schema/fixtures/UI shell, capacity và WBS; technical spike MySQL; smoke local.
+Tuần 1–2
+Auth, profile, DN/tin, discovery, apply tối thiểu; luồng thật tích hợp, issue/PR/effort log.
+Tuần 3–4
+State, suspend, CV, F06, matching, dashboard; test concurrency/ownership và QA.
+Tuần 5–6
+Freeze Must, sửa defect, demo rehearsals, fresh install, release tag và báo cáo hai môn.
+
+Họp ngắn 1–2 lần/tuần; mỗi TV cập nhật issue khi thay đổi trạng thái, báo blocker trong ngày nếu ảnh hưởng người khác. CR kỹ thuật: TV1 + provider/consumer; CR phạm vi hoặc deadline: cả nhóm thống nhất, xin GV nếu ảnh hưởng cam kết. Risk register có likelihood/impact (1–3), score, owner, trigger, mitigation, contingency và status; ưu tiên R01–R08 của bản 3.0. Chỉ ghi kết quả thực tế.
+Mỗi TV clone/worktree riêng từ cùng tag, feature branch riêng, commit nhỏ. Fake provider giúp consumer code độc lập; real provider được nối qua DI module, không copy data hoặc hardcode. Pull/rebase integration đều đặn; khi đổi contract, provider+consumer đồng ý trước, TV1 ghi CR và migration; TV2 phối hợp FE. Không tự sửa ngoài ownership khi merge conflict; mở PR nhỏ từ owner hoặc patch có review.
+Merge theo mốc: baseline → M1/M2/M3 provider sẵn → M4/M5 consumer tích hợp ngay khi có → school UI/confirmation. Cuối tuần 2 luồng tối thiểu auth/duyệt/tìm/apply trên adapter thật; tuần 3 xét/suspend/CV; tuần 4 confirm/matching/report. TV1 kiểm backend build/migration/contracts, TV2 kiểm frontend routes/UI + smoke; TV5 tổng hợp QA; lỗi giao đúng owner. Không chờ tuần 6 ghép 5 ZIP. Chỉ hai người điều phối merge, nhưng tất cả chịu sửa lỗi giao diện/contract của mình.
+Nếu contract chưa sẵn: dùng fake đã duyệt để tiếp tục phần độc lập, mở issue với input/output cần; không tạo schema hoặc API cạnh tranh. Tích hợp không thể hoàn toàn độc lập: dependencies được giảm bằng contract và fixture, không biến mất.
+14. Kiểm thử bắt buộc và tiêu chí nghiệm thu
+TC
+Luồng / dữ liệu
+Kỳ vọng
+TC01
+Student đăng ký không thuộc allowlist
+409 STUDENT_NOT_ELIGIBLE, không tạo account
+TC02
+Employer chưa VERIFIED gửi tin
+409, trạng thái không đổi
+TC03
+SCHOOL_ADMIN duyệt DN/tin
+history actor + UTC, tin hiện search khi đủ điều kiện
+TC04
+Tài khoản doanh nghiệp LOCKED/SUSPENDED
+Tin ẩn; employer không tải CV
+TC05
+Student upload PDF giả, >5MiB, CV active thứ 4 hoặc vượt 50 MiB
+400/413/quota error; không tạo metadata hỏng
+TC06
+2 yêu cầu POST /applications cùng student/post
+1 success, 1 duplicate; 1 history nộp
+TC07
+Đổi default CV sau khi nộp
+cvId đơn cũ giữ nguyên
+TC08
+Employer xem CV đơn DN khác
+404; không lộ file
+TC09
+Transition không hợp lệ/expectedVersion cũ
+409, trạng thái và history không đổi
+TC10
+Apply đồng thời với đóng/đình chỉ tin
+Không nhận đơn sai trạng thái theo thứ tự transaction
+TC11
+Sinh viên 2 lời mời ACCEPTED, confirm đồng thời
+Tối đa 1 CONFIRMED active/term
+TC12
+DECLINED hoặc CANCELLED
+Lưu history, dashboard confirmed count cập nhật
+TC13
+Chỉnh hồ sơ DN VERIFIED và gửi duyệt lại
+Tin cũ tạm ẩn khi DN PENDING; history đúng
+TC14
+Matching mẫu tay và tie-break
+83 điểm mẫu A; breakdown chính xác, stable paging
+TC15
+Fresh clone + compose + migrate + seed
+Login 4 vai trò, luồng chính chạy không manual fix
+TC16
+Mọi role truy cập API nhạy cảm
+401/403/404 thích hợp; không lộ token/stack
+TC17
+DN headcount=1 accept >1 người
+Cảnh báo chỉ tiêu dự kiến, không tự chặn
+TC18
+E2E chính: duyệt → apply → accepted → confirmed → report
+Đủ giao diện+API thật+MySQL, không mock
+
+14.0 Hồi quy Baseline 3.1
+R15 • Thay/ mở rộng §14, §16.1; giữ TC01–TC18 và bổ sung các ca hồi quy dưới đây
+Mỗi TC có owner, setup, input, expected HTTP + dữ liệu DB/UI, actual, commit SHA, log, kết quả. TC cũ vẫn chạy trừ khi quy tắc được thay đổi rõ ràng. Kiểm concurrent bằng hai connection/request thật trên MySQL; không dùng EF InMemory thay cho FK/transaction/unique. Dùng clock giả để test deadline, không chờ thời gian thật.
+ID / owner
+Tình huống và tiêu chí đạt
+QA01–03 / M1
+Đăng ký trùng đồng thời: đúng 1 user/claim; role admin 400; logout/lock/unlock token cũ 401, audit 1 dòng đúng actor; profile mã read-only.
+QA04–06 / M2
+Stale profile 409, collections không đổi; upload đồng thời không vượt 3 active/50 MiB; archive CV dùng rồi vẫn tải đơn cũ, delete CV dùng 409; upload lỗi không có metadata/file hỏng.
+QA07–09 / M3
+Revision reject lưu snapshot; pending/rejected ẩn tin; suspend một tin không ảnh hưởng tin khác; chủ tin đóng SUSPENDED bị 409; restore hết hạn 409; apply vs close/suspend có thứ tự transaction hợp lệ.
+QA10–13 / M4
+Confirm vs suspend/lock chỉ thành công nếu check trước thao tác chặn; 2 confirm khác tin chỉ 1 active, 1 history thành công; cancel rồi confirm tin khác; DN không tự confirm, SV khác 404; stale update không history; rollback history khi lỗi.
+QA14–15 / M4/M2
+DN không tải CV của DN khác, sau đình chỉ hoặc đơn terminal theo policy; SCHOOL_ADMIN/SYSTEM_ADMIN 403; CV archived không apply mới. Rút tại INTERVIEW; thu hồi ACCEPTED trước confirm; không thu hồi CONFIRMED.
+QA16–17 / M5/M3
+Search/filter AND, major rỗng, stable paging/total; matching A=83, R rỗng, lịch null, remote, điểm hòa; count theo đúng định nghĩa, needsReview là tập con active.
+QA18–20 / M1/TV2
+Fresh clone/compose/migrate/seed, seed lặp không trùng; migration từ baseline cũ khi có thay đổi thực tế không mất dữ liệu; release từ chối fake auth/ports; UI responsive và keyboard.
+
+14.1 Mục tiêu phi chức năng, không trình bày thành kết quả
+NFR mục tiêu trong môi trường demo: 360px/768px/1366px không vỡ layout; danh sách 30–50 tin phân trang ổn định; login có rate limiting; API trả lỗi chuẩn; không có CV public URL; P95 thử nghiệm nội bộ <1,5s cho GET danh sách với dữ liệu seed nếu đo được. Nếu không đo, ghi “chưa đo”, không ghi đạt. Không dùng thiết lập đo hiệu năng để đánh tráo kiểm thử nghiệp vụ.
+14.2 Definition of Done cho từng module
+Chức năng Must được giao hoạt động giao diện + API thật + DB thật; fake chỉ trong phát triển/test.
+Tuân thủ hợp đồng API, DTO, enum, UI Guidelines; không sửa module khác ngoài phạm vi.
+Có test happy path, sai quyền, boundary, state/ownership; tích hợp adapter thật trên MySQL.
+Build/lint/test chạy được, PR được review bởi người khác, không có lỗi chặn hoặc bảo mật mức nghiêm trọng.
+README cách chạy và minh chứng ảnh/video/transaction, issue, test logs; owner giải thích được code AI tạo.
+15. Nghiệm thu tích hợp, demo và release
+Must F01–F06 hoàn chỉnh; tất cả test Must đạt hoặc test không áp dụng có lý do được duyệt; zero defect chặn luồng, sai quyền, mất dữ liệu, sai xác nhận, mock release. Build/lint và contract validation xanh; fresh install trên 2 máy; E2E chính có JWT/MySQL thật; README và seed demo chạy được. Đo hiệu năng GET list với ≥100 request, 5 clients, warm-up, 30–50 tin; ghi p95 và cấu hình, mục tiêu 1,5s không phải cam kết sản xuất. Nếu chưa đo thì ghi chưa đo, không tự đánh đạt.
+Kiểm UI 360/768/1366 px, keyboard/tab/focus, label, lỗi rõ, loading/empty/disabled, màu đủ tương phản. Playwright cho luồng chính nếu khả thi; ca khác có script và minh chứng tái hiện. Defect minor có owner, lý do chấp nhận; không dùng điểm tổng để bỏ qua blocker.
+Gắn commit SHA và release tag; dashboard năm chỉ số.
+15.1 Kịch bản demo khoảng 12–15 phút
+1 phút – giải thích phạm vi và role; demo data là giả.
+2 phút – employer tạo hồ sơ, SCHOOL_ADMIN duyệt; employer đăng tin; trường duyệt.
+2 phút – student login thuộc allowlist, hoàn thiện profile và upload/chọn CV.
+2 phút – student tìm/lọc/gợi ý có breakdown, vào chi tiết và nộp đơn.
+2 phút – employer xem đơn, tải CV hợp lệ, chuyển trạng thái đến ACCEPTED.
+2 phút – student CONFIRMED; trường xem confirmedStudentCount, thử confirm lời mời thứ hai bị chặn.
+2–4 phút – tình huống bảo mật/đình chỉ doanh nghiệp, lịch sử, test đồng thời; đối chiếu dashboard và hỏi đáp.
+16. Hồ sơ bàn giao cho HAI học phần
+Công nghệ Web
+Quản lý dự án phần mềm
+Source code FE/BE/DB; sơ đồ kiến trúc, ERD và các interface
+Project Charter, Stakeholder, phạm vi, SRS/use cases
+OpenAPI, DTO, migration/seed, auth, bảo mật CV
+WBS, kế hoạch tuần, effort planned/actual, dependency
+Unit/API/Integration/E2E, kết quả chạy thực
+Risk Register, Issue/Change Log, Git PR/Review
+UI/UX responsive, Docker, README, video demo
+Quality Plan/Test Report, nghiệm thu, retrospective
+Chứng minh luồng end-to-end F01–F06
+RTM: requirement → owner → issue → code/PR → test → bằng chứng
+
+16.1 Ma trận truy vết mẫu bắt buộc cập nhật
+Yêu cầu
+Owner
+Issue ID
+Test bắt buộc
+Minh chứng thực tế
+F01
+M1
+M1.1–M1.4
+TC01, TC16
+PR + auth test log
+F02
+M2
+M2.1–M2.4
+TC05, TC07
+CV protected demo
+F03
+M3 + M5 UI
+M3.1–M3.4
+TC02–04, TC13, TC17
+Review history, PR
+F04
+M4
+M4.1–M4.4
+TC06, TC08–10
+Application/transaction log
+F05
+M5
+M5.1–M5.4
+TC14, TC18
+Matching + report screenshots
+F06
+M4 + M5 report
+M4.3,M5.3
+TC11–12, TC18
+Confirmation + report demo
+
+Bảng này mới là yêu cầu/mẫu chờ nhóm điền PR và bằng chứng thật. Không tự đánh PASS nếu chưa chạy thực tế.
+16.2 Bằng chứng và RTM mở rộng
+Môn
+Bằng chứng bắt buộc
+Công nghệ Web
+Kiến trúc/module/ERD; REST/OpenAPI, DTO, ORM/migration, JWT/authorization, middleware/error handling, transaction, UI responsive, source/README, log test, deploy/demo. Mỗi TV trình bày một luồng kỹ thuật thật.
+Quản lý dự án phần mềm
+Charter, stakeholder, scope/SRS/use case, WBS và lịch có nguồn lực, planned/actual, risk/change/issue log, review/PR, test plan/report, nghiệm thu/retrospective. Giảng viên rubric ưu tiên nếu khác đề xuất.
+RTM dùng chung
+F01–F06 → AC cụ thể → task/owner → PR/SHA → TC → kết quả + evidence. F03 có M3 API và M5 UI; F06 M4 + M5 report; owner tự điền evidence, TV2 tổng hợp, TV5 đối chiếu QA.
+
+Definition of Done: UI/API/DB thật (M5 đọc ports, không cần bảng riêng), đúng contract, test quyền và nghiệp vụ, PR review, docs/evidence, tích hợp thật. Thành viên hiểu code AI và giải thích trade-off; không đánh giá theo số commit hoặc số trang báo cáo.
+F01: QA01–03; F02: QA04–06, QA14; F03: QA07–09, QA16–17; F04: QA09–15; F05: QA16–17; F06: QA10–13, QA17; shared release: QA18–20. Mỗi dòng RTM bổ sung AC, PR/SHA, actual/result/evidence; chưa chạy ghi NOT RUN.
+17. Quản lý rủi ro, thay đổi và Git
+Risk
+Phòng ngừa / xử lý
+Owner
+R01 TV1 quá tải/Single Point of Failure
+M5 quản tokens/QA; TV2 deputy shell/frontend; TV1 duyệt contract/merge, các owner tự code module; backup merge reviewer
+TV1 + TV2
+R02 M3 phụ thuộc nhiều
+UI school chuyển M5; contract port/fixtures từ Sprint0, tích hợp tuần2
+TV3 + TV5
+R03 MySQL provider/EF incompatibility
+Spike restore/build/migrate/rollback trước chia nhánh; ghi exact version
+TV1 + TV3
+R04 DB deadlock/race
+Lock ordering, READ COMMITTED, DB integration tests, issue log
+TV4 + TV3
+R05 AI code lệch contract/UI
+AGENTS + PR checks + shared UI, không auto-merge
+Toàn nhóm
+R06 CV/privacy leak
+Tài liệu dữ liệu giả, protected download, no path, audit
+TV2 + TV4
+R07 Trễ Sprint 0/Feature creep
+Freeze Must, chuyển enhancement thành backlog, báo động khi trễ 2 ngày
+TV1
+R08 Mất chứng cứ môn quản lý dự án
+WBS/actual/PR/issues từ tuần1, không viết hồi cứu giả
+TV5
+
+Branch feature/01-auth…feature/05-discovery; main bảo vệ, integration branch để ghép định kỳ, PR có reviewer chéo. CI tối thiểu build FE+BE, unit test, OpenAPI validation; DB integration test trên CI nếu sẵn hạ tầng hoặc bắt buộc trước merge release. Change Request gồm ID, lý do, thay đổi fields/route/UI/schema, owner, ảnh hưởng test/docs, phê duyệt TV1 và owner liên quan. TV1 quản migration; TV2 chỉ backup merge theo quy trình, không tạo migration cạnh tranh. Chỉ TV1 tạo migration; mọi người đề xuất entity config qua PR.
+Risk register bổ sung likelihood 1–3, impact 1–3, score=L×I, trigger, mitigation, contingency, owner, status. Điền đánh giá thật Sprint 0. CR kỹ thuật TV1 + provider/consumer; CR scope/deadline cả nhóm duyệt và xin GV nếu ảnh hưởng cam kết.
+18. Checklist khởi động nhóm – việc thực sự làm ngay
+Bước
+Người chịu trách nhiệm
+Điều kiện xác nhận
+1. Nhóm duyệt bản 3.1, gán tên vào TV1–TV5
+Cả 5
+5 xác nhận bằng issue/sign-off
+2. Tạo repo, tài liệu AGENTS/UI Guidelines/Contracts
+TV1+TV2+TV5
+Commit SHA baseline
+3. Kiểm provider EF/Core với MySQL thật
+TV1+TV3
+Build + migrate + rollback + unique test
+4. Duyệt DTO, ports, fake fixtures và screen ownership
+Cả 5
+Contract review signed
+5. Chạy app shell + login demo trên 5 máy
+M1 + mọi người
+5 smoke logs
+6. Chia nhánh và tạo issue theo WBS
+TV1 + TV2
+M1.1–M5.4 assigned
+7. Ghép thử luồng chính cuối tuần 2
+Cả nhóm
+E2E log + issue defects
+8. Verify DoD/RTM trước demo
+Cả nhóm
+Release tag + verified artifacts
+
+19. Ma trận phản biện nguồn TXT → nơi đã xử lý
+Vấn đề phản biện
+Mục đặc tả thống nhất
+Tên & phạm vi năng lực tự khai
+§1, §8
+Xác minh sinh viên
+§2.1, §6
+Đình chỉ DN/tin, chỉnh hồ sơ verified
+§3, §6.2, §5
+Headcount, xác nhận nơi thực tập, ngoại lệ
+§3, §5, §6.3
+CV riêng tư/quota và quyền sau suspend
+§3.2, §9, §14
+DTO/port thiếu trường, title tin cũ, nullable
+§7
+M5 query toàn tập gợi ý
+§7, §8
+Giao diện giao nhau, Design System
+§10
+Khóa DB, transaction, provider spike
+§9, §11
+Cân bằng TV1/TV3/TV5
+§12, §17
+Sprint 0 và cấu trúc repo cho agents
+§11, §13
+WBS, change, quality, RTM hai học phần
+§13–§17
+Nghiệm thu thực tế, clean install
+§14–§18
+
+20. Quyết định chốt, sign-off và giới hạn
+Baseline 3.1 thay thế các bản trước sau khi 5 thành viên xác nhận. Các quy tắc chỉ dẫn được chọn làm đặc tả mục tiêu; chưa có phê duyệt thật, code, migration, runtime hoặc test. P0 khóa trước module bị ảnh hưởng; P1 chốt thiết kế Sprint 0 và hoàn tất trước release; P2 tùy thời gian.
+20.1 Changelog R01–R18 (ID theo nhóm chỉ dẫn; nhóm ID cùng phần không được nguồn tách nghĩa riêng)
+R-ID
+Vị trí sửa
+Test
+Owner
+R01–R02, R09
+§3, §6.2–6.3 quyền/cạnh trạng thái
+TC04,09–12; QA07–15
+M3/M4/M5
+R03,R10,R11
+§2.1,§3.3,§5–7,§9 danh tính/CV/revision
+TC01,05,07,13; QA01–08,14
+M1/M2/M3
+R04,R06
+§5–7,§11 schema/port
+TC06,11,15; QA01,10–13,18–20
+M1 + provider
+R05,R06
+§6.4,§7 validation/DTO/error
+TC01,05,09,16; QA01–06,16
+M1–M5
+R07,R12,R16
+§6–9 transaction/report
+TC10–12,14,17; QA09–17
+M3/M4/M5
+R08,R13
+§10–12 phân công/UI
+QA18–20; PR review
+TV1/TV2/M5
+R17
+§11,§13,§17–18 tích hợp
+TC15,18; QA18–20
+TV1/TV2
+R15
+§14–16 test/release
+TC01–18, QA01–20
+M5 + owners
+R14
+§13,§16–17 QLDA/RTM
+WBS, PR, actual, RTM
+TV1/TV2/M5
+R18
+§11.2,§20 guardrails/sign-off
+PR review, sign-off
+cả nhóm
+
+20.2 Phê duyệt trước triển khai
+Owner
+Nội dung xác nhận
+Trạng thái
+TV1/M1
+Contract/schema/backend/CI
+Chờ xác nhận
+TV2/M2
+Identity/CV/UI shell/frontend
+Chờ xác nhận
+TV3/M3
+Revision/state/lock/ERD
+Chờ xác nhận
+TV4/M4
+Application/confirmation/lock
+Chờ xác nhận
+TV5/M5
+Search/report/QA/tokens
+Chờ xác nhận
+Cả nhóm
+Scope, capacity, rubric, ngày bắt đầu
+Chờ xác nhận
+
+P1 issue Sprint 0: TV1 provider spike/OpenAPI; TV2 catalogs/RTM/shell; TV3 schema/fixtures; TV4 concurrency test design; TV5 QA/wireframes. Due: trước mở module liên quan hoặc cuối Sprint 0; thực thi/test trước release. P2 chỉ sau Must ổn định.
+Không cam kết điểm 9+, bảo mật tuyệt đối, performance hoặc test pass. Nguồn 2.0/TXT chỉ được biết qua bản 3.0 và chỉ dẫn, không trực tiếp kiểm lại trong lần này.
+Nguồn nền và tài liệu tham khảo
+[S1] CHI TIẾT PHÂN CÔNG – CƠ SỞ THỰC TẬP – BTL.docx, bản 2.0 ngày 20/11/2026 (tài liệu gốc người dùng cung cấp).
+[S2] Văn bản đã dán (1).txt – lịch sử phản biện chuyên môn (người dùng cung cấp); phần khuyến nghị được chuyển thành quyết định thiết kế ở bản 3.0.
+[T1] Microsoft Learn, EF Core Migrations in Team Environments: https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/teams
+[T2] Oracle MySQL Connector/NET + EF Core: https://dev.mysql.com/doc/connector-net/en/connector-net-entityframework-core.html
+[T3] OWASP File Upload Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+[T4] ASP.NET Core authorization documentation: https://learn.microsoft.com/en-us/aspnet/core/security/authorization/introduction
+[S3] Chỉ dẫn hoàn thiện Baseline 3.1.docx, 11 trang, nguồn trực tiếp cho các quyết định sửa R01–R18.
