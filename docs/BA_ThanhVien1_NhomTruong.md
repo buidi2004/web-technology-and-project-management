@@ -1,8 +1,8 @@
 # BA CHI TIẾT — THÀNH VIÊN 1 (NHÓM TRƯỞNG)
 ## Phân hệ Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình
 
-> Tài liệu này hợp nhất toàn bộ đặc tả nghiệp vụ và kỹ thuật của **Thành viên 1 (Nhóm trưởng)** gồm phần việc **Blockchain & RAG Chatbot** và **Phân hệ Thực tập & Theo dõi quá trình**, đối chiếu trực tiếp với [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.4) và mã nguồn đã hoàn thiện.  
-> **Trạng thái nghiệm thu:** ✅ **Đã hoàn thành 100%** (cơ cấu nhóm 4 thành viên hiện hành: **TV1 Nhóm trưởng**, **TV2**, **TV3**, **TV5**).
+> Tài liệu này hợp nhất toàn bộ đặc tả nghiệp vụ và kỹ thuật của **Thành viên 1 (Nhóm trưởng)** gồm phần việc **Blockchain & RAG Chatbot** và **Phân hệ Thực tập & Theo dõi quá trình**, đối chiếu trực tiếp với [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5) và mã nguồn đã hoàn thiện.  
+> **Trạng thái nghiệm thu:** ✅ **Đã hoàn thành 100%** (cơ cấu nhóm **5 thành viên** hiện hành: **TV1 Nhóm trưởng** ✅ Đã xong, cùng **TV2**, **TV3**, **TV4**, **TV5**).
 
 ---
 
@@ -154,8 +154,9 @@ sequenceDiagram
 
 | **Thành viên** | **Giao diện khớp nối với Nhóm trưởng (Blockchain & RAG)** |
 |---|---|
-| **TV2 (Nền tảng & Auth)** | Dùng `CurrentUser` (`user_id`, `role`), `FileService` (`/api/files`) để lưu chứng nhận & tài liệu `kb_documents` |
+| **TV2 (Nền tảng, Auth & Đợt)** | Dùng `CurrentUser` (`user_id`, `role`), `PeriodConfig` |
 | **TV3 (Doanh nghiệp & Tuyển dụng)** | RAG Chatbot đọc `JOB_POSTS` công khai (Khách/SV) hoặc theo `company_id` (NTD) |
+| **TV4 (Portal, Kho Tệp & AuditLogs)** | Dùng `FileService` (`/api/files`) để lưu chứng nhận & tài liệu `kb_documents`, ghi `AuditLogs` |
 | **Nhóm trưởng (Thực tập & Theo dõi)** | RAG Chatbot đọc `INTERNSHIPS`, `WEEKLY_LOGS`, `REPORTS` theo `student_id` / `lecturer_id` |
 | **TV5 (Điểm, Thông báo & QA)** | TV5 chốt & khóa điểm (`BR-17`) để mở cấp chứng nhận; TV1 gọi `Notifier` khi `Confirmed` / `Revoked` / `Failed` |
 
@@ -522,9 +523,10 @@ erDiagram
 
 | Thành viên | Giao diện khớp nối với Thành viên 1 (Nhóm trưởng) |
 |---|---|
-| **TV2 (Nền tảng, Auth & Đợt)** | Dùng `ICurrentUserService` (`Role`, `UserId`), `PeriodService` (`PeriodConfig`, `CheckEligibilityAsync`), `FileService` (`/api/files` cho giấy tiếp nhận, minh chứng nhật ký, đề cương, báo cáo), bảng `Students` & `Lecturers`. |
+| **TV2 (Nền tảng, Auth & Đợt)** | Dùng `ICurrentUserService` (`Role`, `UserId`), `PeriodService` (`PeriodConfig`, `CheckEligibilityAsync`), bảng `Students` & `Lecturers`. |
 | **TV3 (Doanh nghiệp & Tuyển dụng)** | Khi SV chấp nhận Offer ở `ApplicationService.AcceptOfferAsync`, TV3 tự tạo bản ghi `Internships` (`Source = SystemOffer`, `Status = Pending`, gắn `ApplicationId`, `CompanyId`, `PositionTitle`); khi TV1 (Nhóm trưởng) hủy hồ sơ từ Offer (`CancelAsync`), TV1 (Nhóm trưởng) giảm `JobPost.AcceptedCount` và mở lại `JobPostStatus.Open` (`BR-22`). |
-| **TV5 (Điểm, Thông báo & QA)** | TV1 (Nhóm trưởng) cập nhật trạng thái `Active → Grading` khi qua `ReportDeadline`, cung cấp dữ liệu tỷ lệ nhật ký (`BR-23`) và `Reports` để TV5 chấm `Evaluations`, tính `FinalScore` và chốt `Passed`/`Failed`; TV1 (Nhóm trưởng) phát 13 mã sự kiện qua `Notifier` (`InternshipPending`, `InternshipApproved`, `InternshipReviewed`, `InternshipActive`, `InternshipCancelled`, `Assigned`, `ChangeRequest`, `ChangeRequestResult`, `LogSubmitted`, `LogReviewed`, `ReportSubmitted`, `ReportReviewed`, `Meeting`) và ghi `AuditLog`. |
+| **TV4 (Portal, Kho Tệp & AuditLogs)** | Dùng `FileService` (`/api/files` cho giấy tiếp nhận, minh chứng nhật ký, đề cương, báo cáo) và ghi nhận toàn bộ biến động vào `AuditLogs`. |
+| **TV5 (Điểm, Thông báo & QA)** | TV1 (Nhóm trưởng) cập nhật trạng thái `Active → Grading` khi qua `ReportDeadline`, cung cấp dữ liệu tỷ lệ nhật ký (`BR-23`) và `Reports` để TV5 chấm `Evaluations`, tính `FinalScore` và chốt `Passed`/`Failed`; TV1 (Nhóm trưởng) phát 13 mã sự kiện qua `Notifier` (`InternshipPending`, `InternshipApproved`, `InternshipReviewed`, `InternshipActive`, `InternshipCancelled`, `Assigned`, `ChangeRequest`, `ChangeRequestResult`, `LogSubmitted`, `LogReviewed`, `ReportSubmitted`, `ReportReviewed`, `Meeting`). |
 | **Nhóm trưởng — Phân hệ Blockchain & RAG Chatbot** | RAG Chatbot đọc read-only `Internships`, `WeeklyLogs`, `Reports` lọc chặt theo `StudentId` / `LecturerId` / `CompanyId` để trả lời trạng thái hồ sơ, hạn nộp nhật ký và cảnh báo chậm tiến độ cho đúng chủ thể. |
 
 #### 8.2 Xử lý ngoại lệ và tình huống đặc biệt (BA §13)

@@ -2952,15 +2952,15 @@
     "semantic_hash": ""
   },
   "BA_He_thong_Quan_ly_Thuc_tap.md": {
-    "mtime": 1797384448.2124672,
-    "seen": 1797384482.0364997,
-    "ast_hash": "a7fc3502929d496674b1c29abf37af3b",
+    "mtime": 1797385722.149907,
+    "seen": 1797385772.8161619,
+    "ast_hash": "e833936a0f15ee327ae9aabf1be6a05d",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797384448.2148223,
-    "seen": 1797384482.0365038,
-    "ast_hash": "6baeebbae95cd781892fbe09f4f2d942",
+    "mtime": 1797385695.18384,
+    "seen": 1797385772.8161657,
+    "ast_hash": "cca54bbef207b4100829002076426cbd",
     "semantic_hash": ""
   },
   "SETUP.md": {
@@ -6426,9 +6426,9 @@
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien1_NhomTruong.md": {
-    "mtime": 1797384463.1373847,
-    "seen": 1797384482.037518,
-    "ast_hash": "3501a20f9a997e4ce63c54605d1fbdfb",
+    "mtime": 1797385695.180229,
+    "seen": 1797385772.8171659,
+    "ast_hash": "ba474e2a3d17d1c45cbcbe779dbdcd38",
     "semantic_hash": ""
   },
   "docs/BaoCao_ThanhVien1_NhomTruong.md": {
@@ -6438,21 +6438,33 @@
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien2.md": {
-    "mtime": 1797384121.009336,
-    "seen": 1797384482.037522,
-    "ast_hash": "38ee17115cfa367908578833ea22a3b8",
+    "mtime": 1797385662.8416204,
+    "seen": 1797385772.8171697,
+    "ast_hash": "d6c58ca7fb722d607661656acabd99d7",
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien3.md": {
-    "mtime": 1797384121.0423357,
-    "seen": 1797384482.0375254,
-    "ast_hash": "48c7ea63f9a4c8092de26c2e87152498",
+    "mtime": 1797385695.1823246,
+    "seen": 1797385772.817173,
+    "ast_hash": "854d21d86347eb8f214bbb92fd1d4976",
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien5.md": {
-    "mtime": 1797384149.2131693,
-    "seen": 1797384482.0375278,
-    "ast_hash": "9ea5b4ad40d2055182f7dd1bc67d3d8b",
+    "mtime": 1797385695.1835344,
+    "seen": 1797385772.817179,
+    "ast_hash": "3cf8b1317a33f76e0b1a2b75a5165e7c",
+    "semantic_hash": ""
+  },
+  ".github/workflows/ci.yml": {
+    "mtime": 1797384676.570231,
+    "seen": 1797385772.7895734,
+    "ast_hash": "f7b59f697eb5d67eab608c02ef066f75",
+    "semantic_hash": ""
+  },
+  "docs/BA_ThanhVien4.md": {
+    "mtime": 1797385662.802621,
+    "seen": 1797385772.8171759,
+    "ast_hash": "5ee4c95da4a5593b1d15b86b4daf5857",
     "semantic_hash": ""
   },
   "backend/contracts/package-lock.json": {

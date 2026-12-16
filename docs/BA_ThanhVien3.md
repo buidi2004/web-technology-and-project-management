@@ -1,7 +1,7 @@
 # BA CHI TIẾT — THÀNH VIÊN 3
 ## Phân hệ Doanh nghiệp, Sàn Tuyển dụng, Ứng tuyển & Offer 72 giờ
 
-> Tài liệu này cụ thể hóa toàn bộ phần việc của **Thành viên 3** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.4), thuộc cơ cấu nhóm **4 thành viên** (`TV1 Nhóm trưởng` đã hoàn thành 100%; `TV2`, `TV3`, `TV5` đang triển khai), đối chiếu trực tiếp với các Entity, Service và Frontend của hệ thống.
+> Tài liệu này cụ thể hóa toàn bộ phần việc của **Thành viên 3** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên** (`TV1 Nhóm trưởng` đã hoàn thành 100%; `TV2`, `TV3`, `TV4`, `TV5` đang triển khai), đối chiếu trực tiếp với các Entity, Service và Frontend của hệ thống.
 
 ---
 
@@ -153,7 +153,8 @@ stateDiagram-v2
 | Thành viên phối hợp | Điểm khớp nối chuẩn | Ràng buộc đồng bộ |
 |---|---|---|
 | **Nhóm trưởng (TV1 — ✅ Đã sẵn sàng)** | `ApplicationService.AcceptOfferAsync` ↔ `Internships` (`Source = SystemOffer`, `Status = Pending`, `ApplicationId`) & `JobPost` (`BR-22`) | Transaction tạo `Internship` đã liên thông chặt với `InternshipService`: khi Giáo vụ từ chối/hủy hồ sơ `SystemOffer`, `ReleaseJobQuotaIfOfferAsync` ở phía Nhóm trưởng tự trừ `AcceptedCount` và mở lại `JobPostStatus.Open`. Nếu TV3 thay đổi trạng thái `JobPost`/`Application`, bắt buộc chạy lại test `BR-22` và `InternshipEndToEndWorkflowTests`. |
-| **TV2 (Nền tảng, Auth & Đợt)** | `Users` (`Role.CompanyMember`), `Periods` (`Open` & `PeriodConfig`), `FileService` | DN chỉ tạo/mở tin cho đợt hợp lệ; giấy phép DN (`ProofDocumentUrl`) và CV ứng tuyển dùng chung `/api/files`. |
+| **TV2 (Nền tảng, Auth & Đợt)** | `Users` (`Role.CompanyMember`), `Periods` (`Open` & `PeriodConfig`) | DN chỉ tạo/mở tin cho đợt hợp lệ đang mở (`PeriodStatus.Open`). |
+| **TV4 (Portal, Kho Tệp & AuditLogs)** | `FileService` (`/api/files`), `AuditLogs`, `dthu_jobs_seed.json`, `HomePage` | Giấy phép ĐKKD (`company`) và CV ứng tuyển (`cv`) dùng chung `/api/files`; thao tác duyệt/khóa DN ghi `AuditLog`; tin mở hiển thị trên Portal. |
 | **TV5 (Đánh giá, Thông báo & QA)** | `Notifier` (các sự kiện `ApplicationSubmitted`, `InterviewScheduled`, `OfferSent`, `OfferAccepted`, `CompanyVerified`, `JobPostDecision`) | Dùng chung event/channel của `NotificationService`; TV3 cung cấp dữ liệu tuyển dụng cho `AdminStats` và tham gia test đồng thời (concurrent `AcceptOfferAsync` kiểm chứng `BR-08`). |
 
 ---

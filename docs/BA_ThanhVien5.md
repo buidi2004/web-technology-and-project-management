@@ -1,7 +1,7 @@
 # BA CHI TIẾT — THÀNH VIÊN 5
 ## Phân hệ Đánh giá & Chấm điểm Rubric, Trung tâm Thông báo, Thống kê & QA Hệ thống
 
-> Tài liệu này cụ thể hóa toàn bộ phần việc của **Thành viên 5** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.4), thuộc cơ cấu nhóm **4 thành viên** (`TV1 Nhóm trưởng` đã hoàn thành 100%; `TV2`, `TV3`, `TV5` đang triển khai), đối chiếu trực tiếp với các Entity, `ScoringCalculator`, Service và Frontend của hệ thống.
+> Tài liệu này cụ thể hóa toàn bộ phần việc của **Thành viên 5** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên** (`TV1 Nhóm trưởng` đã hoàn thành 100%; `TV2`, `TV3`, `TV4`, `TV5` đang triển khai), đối chiếu trực tiếp với các Entity, `ScoringCalculator`, Service và Frontend của hệ thống.
 
 ---
 
@@ -52,13 +52,13 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-    ACT["Tác nhân hệ thống (TV1, TV2, TV3, TV5)"] --> NOTIF["Notifier / NotificationService"]
+    ACT["Tác nhân hệ thống (TV1, TV2, TV3, TV4, TV5)"] --> NOTIF["Notifier / NotificationService"]
     NOTIF --> DBN[("Bảng Notifications")]
     DBN --> WEB["Badge & Trung tâm Thông báo (/app/thong-bao)"]
     NOTIF --> MAIL["Kênh Email (NotificationChannel.Email / Both)"]
 ```
 
-> **Tóm tắt luồng thông báo (Text fallback):** Toàn bộ 4 thành viên dùng chung `Notifier` / `NotificationService` để phát sinh bản ghi `Notifications` (lọc theo `UserId`, đếm `Unread`) và gửi kênh Email/Web tùy `NotificationChannel`, hỗ trợ đánh dấu đã đọc đơn lẻ/hàng loạt và gửi thông báo nhóm từ GVHD tới sinh viên mình phụ trách (`BroadcastToMyStudentsAsync`).
+> **Tóm tắt luồng thông báo (Text fallback):** Toàn bộ 5 thành viên dùng chung `Notifier` / `NotificationService` để phát sinh bản ghi `Notifications` (lọc theo `UserId`, đếm `Unread`) và gửi kênh Email/Web tùy `NotificationChannel`, hỗ trợ đánh dấu đã đọc đơn lẻ/hàng loạt và gửi thông báo nhóm từ GVHD tới sinh viên mình phụ trách (`BroadcastToMyStudentsAsync`).
 
 ---
 
@@ -111,7 +111,7 @@ flowchart LR
 | **TTTN** (`InternshipType.Tttn`) | `30%` (`0.3`) | `0%` (`0.0`) | `30%` (`0.3`) | `40%` (`0.4`) | `5.0` (không thành phần bắt buộc nào `= 0`) |
 
 ### 4.3 Nhiệm vụ Điều phối QA & Kiểm thử toàn hệ thống
-- Lập Test Plan E2E liên thông 4 thành viên: `TV2 (Mở đợt & Import SV/GV) → TV3 (Xác thực DN & Offer 72h) → Nhóm trưởng TV1 (Duyệt ĐK, Phân công, Nhật ký, Báo cáo) → TV5 (Chấm, Chốt, Công bố & Khóa điểm) → Nhóm trưởng TV1 (Cấp & Xác minh QR Blockchain trên Polygon Amoy + RAG Chatbot)`.
+- Lập Test Plan E2E liên thông 5 thành viên: `TV2 (Mở đợt & Import SV/GV) → TV3 (Xác thực DN & Offer 72h) → TV4 (Portal, Kho Tệp & AuditLogs) → Nhóm trưởng TV1 (Duyệt ĐK, Phân công, Nhật ký, Báo cáo) → TV5 (Chấm, Chốt, Công bố & Khóa điểm) → Nhóm trưởng TV1 (Cấp & Xác minh QR Blockchain trên Polygon Amoy + RAG Chatbot)`.
 - Triển khai kiểm thử tải kịch bản cao điểm ngày mở đăng ký & công bố điểm (**500 CCU** — độ trễ P95 API trọng yếu, kiểm tra lock/concurrency DB).
 - Kiểm thử bảo mật chéo 4 vai trò (`Admin`, `Lecturer`, `CompanyMember`, `Student`) + Khách công khai (không rò rỉ điểm trước `Publish`, IDOR thông báo/phiếu chấm).
 
@@ -122,8 +122,9 @@ flowchart LR
 | Thành viên phối hợp | Điểm khớp nối chuẩn | Ràng buộc đồng bộ |
 |---|---|---|
 | **Nhóm trưởng (TV1 — ✅ Đã sẵn sàng)** | `Internships` (`Grading` → `Passed`/`Failed`, `IsScorePublished`, `IsScoreLocked`), `BlockchainService.RevokeAsync` (`BR-19`) | Khi `EvaluationService.UnlockAsync` mở khóa điểm hồ sơ đã cấp chứng nhận, bắt buộc gọi thu hồi bản ghi Blockchain cũ (`BR-19`); chỉ `Passed + IsScorePublished + IsScoreLocked` mới mở nút cấp QR (`BR-17`). |
-| **TV2 (Nền tảng, Auth & Đợt)** | `PeriodConfig` (4 trọng số & `PassScore`), `PeriodService.CloseAsync`, `AuditLog` | `ScoringCalculator` đọc trọng số trực tiếp từ `PeriodConfig`; chỉ sau khi TV5 hoàn tất chấm/công bố hết hồ sơ trong đợt thì TV2 mới đóng đợt (`Closed`) được. |
+| **TV2 (Nền tảng, Auth & Đợt)** | `PeriodConfig` (4 trọng số & `PassScore`), `PeriodService.CloseAsync` | `ScoringCalculator` đọc trọng số trực tiếp từ `PeriodConfig`; chỉ sau khi TV5 hoàn tất chấm/công bố hết hồ sơ trong đợt thì TV2 mới đóng đợt (`Closed`) được. |
 | **TV3 (Doanh nghiệp & Tuyển dụng)** | `CompanyMember` (chấm điểm DN tại `/app/danh-gia`), `JobPosts`/`Applications` (số liệu cho `AdminStats`) | TV5 dùng `Notifier` gửi thông báo cho luồng Offer/Phỏng vấn của TV3 và tổng hợp số liệu tuyển dụng lên `/app/thong-ke`. |
+| **TV4 (Portal, Kho Tệp & AuditLogs)** | `FileService` (`evaluation`), `AuditLogs` (`UnlockEvaluation` `BR-15`) | Phiếu đánh giá có ký tên tải qua `/api/files`; mọi lịch sử mở khóa điểm ghi vào `AuditLogs` hiển thị trên `/app/nhat-ky-he-thong`. |
 
 ---
 
@@ -140,4 +141,4 @@ flowchart LR
 - [ ] **ScoringCalculator & EvaluationService:** Hoàn thiện Unit Test cho toàn bộ biên làm tròn `BR-27` (`half-up`), quy tắc liệt `0` điểm (`BR-14`), `TTCS`/`TTTN`, `UnlockAsync` + `BR-19` với `BlockchainService`, và `PublishPeriodAsync`.
 - [ ] **NotificationService & Notifier:** Viết Unit Test kiểm tra phân quyền đọc/đánh dấu đã đọc, `BroadcastToMyStudentsAsync` và ma trận sự kiện dùng chung cho toàn nhóm (`PeriodOpened`, `OfferSent`, `Assigned`, `LogSubmitted`, `EvaluationPublished`, `CertificateIssued`).
 - [ ] **DashboardService & Frontend (6 màn hình):** Kiểm thử số liệu khớp DB trên `MyResultsPage`, `LecturerGradingPage`, `EmployerEvaluationsPage`, `AdminGradesPage`, `AdminStatsPage`, `NotificationsPage`; đảm bảo không lỗi console và phân quyền chặt chẽ.
-- [ ] **Kế hoạch QA & Kiểm thử tải (500 CCU):** Hoàn thiện bộ Test Plan E2E liên thông 4 thành viên (`TV2 → TV3 → Nhóm trưởng TV1 → TV5 → Nhóm trưởng TV1`), chạy load test kịch bản công bố điểm / tra cứu, và xuất báo cáo `docs/BaoCao_ThanhVien5.md`.
+- [ ] **Kế hoạch QA & Kiểm thử tải (500 CCU):** Hoàn thiện bộ Test Plan E2E liên thông 5 thành viên (`TV2 → TV3 → TV4 → Nhóm trưởng TV1 → TV5 → Nhóm trưởng TV1`), chạy load test kịch bản công bố điểm / tra cứu, và xuất báo cáo `docs/BaoCao_ThanhVien5.md`.
