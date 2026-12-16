@@ -1,7 +1,7 @@
 # BA CHI TIẾT — THÀNH VIÊN 1 (NHÓM TRƯỞNG)
 ## Phân hệ Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình
 
-> Tài liệu này hợp nhất toàn bộ đặc tả nghiệp vụ và kỹ thuật của **Thành viên 1 (Nhóm trưởng)** sau khi gộp phần việc **Blockchain & RAG Chatbot** (`BA_ThanhVien1_Blockchain_RAG.md` cũ) và **Phân hệ Thực tập & Theo dõi quá trình** (`BA_ThanhVien4_ThucTap_TheoDoi.md` cũ), đối chiếu trực tiếp với [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.4) và mã nguồn đã hoàn thiện.  
+> Tài liệu này hợp nhất toàn bộ đặc tả nghiệp vụ và kỹ thuật của **Thành viên 1 (Nhóm trưởng)** gồm phần việc **Blockchain & RAG Chatbot** và **Phân hệ Thực tập & Theo dõi quá trình**, đối chiếu trực tiếp với [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.4) và mã nguồn đã hoàn thiện.  
 > **Trạng thái nghiệm thu:** ✅ **Đã hoàn thành 100%** (cơ cấu nhóm 4 thành viên hiện hành: **TV1 Nhóm trưởng**, **TV2**, **TV3**, **TV5**).
 
 ---
@@ -152,12 +152,12 @@ sequenceDiagram
 
 ### 4. Điểm khớp nối với các thành viên khác
 
-| Thành viên | Giao diện khớp nối với Thành viên 1 |
+| **Thành viên** | **Giao diện khớp nối với Nhóm trưởng (Blockchain & RAG)** |
 |---|---|
-| **TV2 (Nền tảng & Auth)** | Dùng `CurrentUser` (`user_id`, `role`), `FileService` (`attachments`) để lưu file chứng nhận & file tài liệu `kb_documents` |
-| **TV3 (Doanh nghiệp & Tuyển dụng)** | RAG Chatbot đọc `JOB_POSTS` công khai (cho Khách/SV) hoặc theo `company_id` (cho NTD) |
+| **TV2 (Nền tảng & Auth)** | Dùng `CurrentUser` (`user_id`, `role`), `FileService` (`/api/files`) để lưu chứng nhận & tài liệu `kb_documents` |
+| **TV3 (Doanh nghiệp & Tuyển dụng)** | RAG Chatbot đọc `JOB_POSTS` công khai (Khách/SV) hoặc theo `company_id` (NTD) |
 | **Nhóm trưởng (Thực tập & Theo dõi)** | RAG Chatbot đọc `INTERNSHIPS`, `WEEKLY_LOGS`, `REPORTS` theo `student_id` / `lecturer_id` |
-| **TV5 (Điểm, Thông báo & QA)** | TV5 chốt & khóa điểm (`BR-17`) để mở khóa cấp chứng nhận; TV1 gọi `Notifier` của TV5 khi `Confirmed` / `Revoked` / `Failed` (`CertificateIssued`, `CertificateRevoked`, `BlockchainFailed`); phối hợp TV5 chạy E2E |
+| **TV5 (Điểm, Thông báo & QA)** | TV5 chốt & khóa điểm (`BR-17`) để mở cấp chứng nhận; TV1 gọi `Notifier` khi `Confirmed` / `Revoked` / `Failed` |
 
 ---
 
@@ -171,8 +171,7 @@ sequenceDiagram
 - [x] **RAG Pipeline hiệu năng cao, Gemini AI & Qdrant Vector DB:** 4 bảng (`kb_documents`, `kb_chunks`, `chat_sessions`, `chat_messages`), **Qdrant v1.13.4 HNSW** (`768d` Gemini `gemini-embedding-001` / fallback `1.024d` `local-hash-v2-1024`), Hybrid Dense + Okapi BM25 + RRF (`k=60`) + Per-Document Diversity Cap (`maxPerDoc=2`) + Lazy SQL Embedding Fetching, Pre-Retrieval Prompt-Injection Guard (`0 ms`), Query Expansion (viết tắt sâu/teencode/không dấu + viết lại câu hỏi đa lượt), Pre-Retrieval Normalized Answer Cache (`1,17 ms`), **Gemini LLM (`gemini-3.5-flash-lite`)** kèm fallback `AnswerComposer` (Extractive), đề xuất công ty đa tín hiệu, seed sẵn **36 tài liệu chuẩn (`104` vector `768d`)** (`26` cốt lõi + `10` tệp Markdown nhúng `KbMarkdown/27..36_*.md`).
 - [x] **Chatbot UI & Admin KB:** widget chat (`ChatbotWidget.tsx`) hỗ trợ mở rộng cửa sổ, trích dẫn `[n]` bấm được, Markdown an toàn, nút sao chép/thử lại, gợi ý nối tiếp động, responsive mobile và nhãn model/hiệu năng trực tiếp; trang Giáo vụ (`/app/tri-thuc-chatbot`) giám sát Qdrant/Cache (`/api/admin/kb/stats`), **Báo cáo Analytics (`/api/admin/kb/analytics`)**, **Kiểm tra chuyên sâu 20 kịch bản (`/api/admin/kb/benchmark`)**, thêm/sửa/ẩn/xóa, tải tệp, đánh chỉ mục lại, thử truy xuất theo vai trò.
 - [x] **Kiểm thử & Kiểm toán chuyên sâu:** **64/64** unit test backend (`BlockchainServiceTests`: 18, `TextProcessingTests`: 12, `RagChatServiceTests`: 34) pass, **34/34** test Hardhat pass, **20/20** Admin Benchmark pass (`334,47 ms` avg trên Qdrant 768d), **30/30** Live Stress Test qua đủ 5 vai trò + bảo mật + cache (`100%`, `P50 = 1.870,3 ms`, cache hit `0,92–1,17 ms`, `0` HTTP 500), **15/15** Browser E2E (Playwright + Qdrant + Amoy) + **9/9** kiểm toán bảo mật/biên/failover Qdrant pass (0 `pageerror`, 0 `HTTP 5xx`, 0 warning `oxlint` trên các file FE đã sửa).
-- [x] **Nghiệm thu §15.9 + §16.4 của BA tổng & Báo cáo đánh giá:** **11/11 PASS trực tiếp trên Polygon Amoy Testnet + Qdrant HNSW**. Chi tiết: [Báo cáo Thành viên 1 (Nhóm trưởng)](BaoCao_ThanhVien1_NhomTruong.md) và [Báo cáo Đánh giá & Tối ưu RAG Chatbot](BaoCao_DanhGia_RAG_Chatbot.md).
-  - [ ] Phối hợp TV5 chạy diễn tập E2E toàn hệ thống trước buổi bảo vệ.
+- [x] **Nghiệm thu §15.9 + §16.4 & Báo cáo hợp nhất:** **11/11 PASS** trên Polygon Amoy + Qdrant HNSW; `20/20` Benchmark & `30/30` Live RAG PASS. Chi tiết xem [Báo cáo Thành viên 1 (Nhóm trưởng)](BaoCao_ThanhVien1_NhomTruong.md).
 
 ---
 

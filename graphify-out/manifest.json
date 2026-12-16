@@ -2952,15 +2952,15 @@
     "semantic_hash": ""
   },
   "BA_He_thong_Quan_ly_Thuc_tap.md": {
-    "mtime": 1797384071.7506301,
-    "seen": 1797384175.5773258,
-    "ast_hash": "42d19b9dd72b68e001d1c2ccecac2b41",
+    "mtime": 1797384448.2124672,
+    "seen": 1797384482.0364997,
+    "ast_hash": "a7fc3502929d496674b1c29abf37af3b",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797384149.2521691,
-    "seen": 1797384175.5773294,
-    "ast_hash": "f0ed3042c8101fe81d614721f7ff8552",
+    "mtime": 1797384448.2148223,
+    "seen": 1797384482.0365038,
+    "ast_hash": "6baeebbae95cd781892fbe09f4f2d942",
     "semantic_hash": ""
   },
   "SETUP.md": {
@@ -4503,12 +4503,6 @@
     "mtime": 1797363760.9158995,
     "seen": 1797363991.6397648,
     "ast_hash": "a2eccac54ec647d57efc5333ddd21c5d",
-    "semantic_hash": ""
-  },
-  "docs/BaoCao_DanhGia_RAG_Chatbot.md": {
-    "mtime": 1797365328.7034514,
-    "seen": 1797366750.4387522,
-    "ast_hash": "b06986045bec19a6fd74643f0bd7ee17",
     "semantic_hash": ""
   },
   "backend/src/Internship.Infrastructure/Persistence/PortalSeed/dthu_portal_seed.json": {
@@ -6432,33 +6426,33 @@
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien1_NhomTruong.md": {
-    "mtime": 1797383972.1478934,
-    "seen": 1797384175.5783916,
-    "ast_hash": "126895d43bcf35075aa1ad25e906b356",
-    "semantic_hash": ""
-  },
-  "docs/BA_ThanhVien2_NenTang_Auth_DotThucTap.md": {
-    "mtime": 1797384121.009336,
-    "seen": 1797384175.5783954,
-    "ast_hash": "38ee17115cfa367908578833ea22a3b8",
-    "semantic_hash": ""
-  },
-  "docs/BA_ThanhVien3_DoanhNghiep_TuyenDung.md": {
-    "mtime": 1797384121.0423357,
-    "seen": 1797384175.5783978,
-    "ast_hash": "48c7ea63f9a4c8092de26c2e87152498",
-    "semantic_hash": ""
-  },
-  "docs/BA_ThanhVien5_DanhGia_ThongBao_ThongKe.md": {
-    "mtime": 1797384149.2131693,
-    "seen": 1797384175.578402,
-    "ast_hash": "9ea5b4ad40d2055182f7dd1bc67d3d8b",
+    "mtime": 1797384463.1373847,
+    "seen": 1797384482.037518,
+    "ast_hash": "3501a20f9a997e4ce63c54605d1fbdfb",
     "semantic_hash": ""
   },
   "docs/BaoCao_ThanhVien1_NhomTruong.md": {
-    "mtime": 1797383972.1487508,
-    "seen": 1797384175.5784578,
-    "ast_hash": "63095d1deab2b68679559a598adf4141",
+    "mtime": 1797384433.091551,
+    "seen": 1797384482.037531,
+    "ast_hash": "98caa951379f184e042f7909d1249cd5",
+    "semantic_hash": ""
+  },
+  "docs/BA_ThanhVien2.md": {
+    "mtime": 1797384121.009336,
+    "seen": 1797384482.037522,
+    "ast_hash": "38ee17115cfa367908578833ea22a3b8",
+    "semantic_hash": ""
+  },
+  "docs/BA_ThanhVien3.md": {
+    "mtime": 1797384121.0423357,
+    "seen": 1797384482.0375254,
+    "ast_hash": "48c7ea63f9a4c8092de26c2e87152498",
+    "semantic_hash": ""
+  },
+  "docs/BA_ThanhVien5.md": {
+    "mtime": 1797384149.2131693,
+    "seen": 1797384482.0375278,
+    "ast_hash": "9ea5b4ad40d2055182f7dd1bc67d3d8b",
     "semantic_hash": ""
   },
   "backend/contracts/package-lock.json": {
