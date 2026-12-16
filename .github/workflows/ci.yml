@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test:
+    name: Backend (.NET 10 Build & Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - name: Restore
+        run: dotnet restore Internship.slnx
+      - name: Build
+        run: dotnet build Internship.slnx --configuration Release --no-restore
+      - name: Test
+        run: dotnet test Internship.slnx --configuration Release --no-build --verbosity minimal
+
+  frontend-check:
+    name: Frontend (Lint & Vite Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint (oxlint)
+        run: npx oxlint src
+      - name: Typecheck & Build
+        run: npm run build
+
+  contracts-test:
+    name: Smart Contract (Hardhat Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/contracts/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Compile & Test
+        run: npm test
+
+  docs-check:
+    name: Docs Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Markdown, Mermaid & relative links
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          root = Path(".")
+          targets = [root / "README.md", root / "BA_He_thong_Quan_ly_Thuc_tap.md"] + sorted((root / "docs").glob("*.md"))
+          OPEN_KW = ("subgraph ", "loop ", "alt ", "opt ", "par ", "rect ", "critical ", "break ")
+          SUPPORTED_MERMAID = ("flowchart ", "graph ", "sequenceDiagram", "stateDiagram-v2", "stateDiagram", "classDiagram", "erDiagram", "xychart-beta")
+
+          for f in targets:
+              txt = f.read_text(encoding="utf-8")
+              assert "\ufffd" not in txt and "\\u00" not in txt, f"Encoding issue in {f}"
+              fences = [l for l in txt.splitlines() if l.strip().startswith("```")]
+              assert len(fences) % 2 == 0, f"Unbalanced code fences in {f}: {len(fences)}"
+              in_m = False; first_m = False; opens = ends = 0
+              for i, l in enumerate(txt.splitlines(), 1):
+                  s = l.strip()
+                  if s.startswith("```mermaid"):
+                      in_m = True; first_m = True; opens = ends = 0
+                  elif in_m and s.startswith("```"):
+                      assert opens == ends, f"Mermaid block/end mismatch in {f} line {i}: {opens} vs {ends}"
+                      in_m = False
+                  elif in_m:
+                      if first_m and s:
+                          assert s.startswith(SUPPORTED_MERMAID), f"Unsupported mermaid diagram in {f} L{i}: {s}"
+                          first_m = False
+                      if s.startswith(OPEN_KW): opens += 1
+                      elif s == "end": ends += 1
+              for m in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", txt):
+                  href = m.group(1).split("#")[0]
+                  if href.startswith("http") or href.startswith("mailto:") or not href:
+                      continue
+                  resolved = (f.parent / href).resolve()
+                  assert resolved.exists(), f"Broken link {href} -> {resolved} in {f}"
+              print(f"OK: {f} ({len(txt.splitlines())} lines)")
+          PY
