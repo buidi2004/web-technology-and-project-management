@@ -3,14 +3,18 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   BadgeCheck,
+  BriefcaseBusiness,
   Building2,
   CalendarClock,
   CheckCircle2,
   Clock,
+  ExternalLink,
+  Mail,
   MapPin,
+  Phone,
   Search,
   Send,
-  Users,
+  UserRound,
   Wallet,
 } from 'lucide-react';
 import { AppPage, Field, TypeBadge } from '@/components/shared';
@@ -82,18 +86,24 @@ function CompanyLogo({
   logoUrl?: string;
   size?: 'sm' | 'md' | 'lg';
 }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const sizes = {
     sm: 'size-9 text-small',
     md: 'size-11 text-body',
     lg: 'size-14 text-lead',
   };
-  if (logoUrl) {
+  if (logoUrl && failedSrc !== logoUrl) {
     return (
       <span
         title={name}
         className={`grid ${sizes[size]} flex-none place-items-center overflow-hidden rounded-lg border bg-white p-1 shadow-xs`}
       >
-        <img src={logoUrl} alt={name ?? text} className="size-full object-contain" />
+        <img
+          src={logoUrl}
+          alt={name ?? text}
+          onError={() => setFailedSrc(logoUrl)}
+          className="size-full object-contain"
+        />
       </span>
     );
   }
@@ -177,6 +187,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
   const [field, setField] = useState('');
   const [mode, setMode] = useState<WorkMode | ''>('');
   const [sort, setSort] = useState('deadline');
+  const [visibleCount, setVisibleCount] = useState(24);
 
   const fields = useMemo(
     () => Array.from(new Set([...DTHU_MAJORS, ...state.jobs.map((j) => j.field)])).sort((a, b) => a.localeCompare(b, 'vi')),
@@ -226,22 +237,46 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
               className="pl-9"
               placeholder="Tìm theo vị trí, doanh nghiệp, ngành..."
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setVisibleCount(24);
+              }}
               aria-label="Tìm tin thực tập"
             />
           </div>
-          <NativeSelect aria-label="Loại thực tập" value={type} onChange={(e) => setType(e.target.value)}>
+          <NativeSelect
+            aria-label="Loại thực tập"
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value);
+              setVisibleCount(24);
+            }}
+          >
             <option value="">Tất cả loại</option>
             <option value="TTCS">Thực tập công sở</option>
             <option value="TTTN">Thực tập tốt nghiệp</option>
           </NativeSelect>
-          <NativeSelect aria-label="Ngành" value={field} onChange={(e) => setField(e.target.value)}>
+          <NativeSelect
+            aria-label="Ngành"
+            value={field}
+            onChange={(e) => {
+              setField(e.target.value);
+              setVisibleCount(24);
+            }}
+          >
             <option value="">Tất cả ngành</option>
             {fields.map((f) => (
               <option key={f} value={f}>{f}</option>
             ))}
           </NativeSelect>
-          <NativeSelect aria-label="Hình thức" value={mode} onChange={(e) => setMode(e.target.value as WorkMode | '')}>
+          <NativeSelect
+            aria-label="Hình thức"
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value as WorkMode | '');
+              setVisibleCount(24);
+            }}
+          >
             <option value="">Mọi hình thức</option>
             <option value="onsite">Tại văn phòng</option>
             <option value="hybrid">Hybrid</option>
@@ -252,9 +287,18 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 text-body text-muted-foreground">
-          Hiển thị <strong className="text-foreground">{jobs.length}</strong> tin đang tuyển
+          Hiển thị <strong className="text-foreground">{Math.min(visibleCount, jobs.length)}</strong> /{' '}
+          <strong className="text-foreground">{jobs.length}</strong> tin đang tuyển
         </p>
-        <NativeSelect className="w-48" aria-label="Sắp xếp" value={sort} onChange={(e) => setSort(e.target.value)}>
+        <NativeSelect
+          className="w-48"
+          aria-label="Sắp xếp"
+          value={sort}
+          onChange={(e) => {
+            setSort(e.target.value);
+            setVisibleCount(24);
+          }}
+        >
           <option value="deadline">Hạn nộp gần nhất</option>
           <option value="quota">Còn nhiều chỉ tiêu</option>
           <option value="title">Tên vị trí A–Z</option>
@@ -266,15 +310,48 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
           <EmptyState
             title="Không tìm thấy tin phù hợp"
             description="Thử bỏ bớt bộ lọc hoặc tìm với từ khóa khác."
-            action={<Button variant="outline" onClick={() => { setQ(''); setType(''); setField(''); setMode(''); }}>Xóa bộ lọc</Button>}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQ('');
+                  setType('');
+                  setField('');
+                  setMode('');
+                  setVisibleCount(24);
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            }
           />
         </Card>
       ) : (
-        <section aria-label="Danh sách tin thực tập" className="grid gap-3 md:grid-cols-2">
-          {jobs.map((job) => (
-            <JobCard key={job.id} job={job} inApp={inApp} />
-          ))}
-        </section>
+        <>
+          <section aria-label="Danh sách tin thực tập" className="grid gap-3 md:grid-cols-2">
+            {jobs.slice(0, visibleCount).map((job) => (
+              <JobCard key={job.id} job={job} inApp={inApp} />
+            ))}
+          </section>
+
+          {jobs.length > visibleCount && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => setVisibleCount((prev) => prev + 24)}
+              >
+                Xem thêm tin thực tập (còn {jobs.length - visibleCount} tin)
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setVisibleCount(jobs.length)}
+              >
+                Hiện tất cả ({jobs.length})
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </>
   );
@@ -288,6 +365,46 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
       <div className="grid gap-3">{body}</div>
     </div>
   );
+}
+
+function renderJobText(text: string) {
+  const blocks = text
+    .replace(/\r\n/g, '\n')
+    .split(/\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (blocks.length === 0) return null;
+
+  const elements: ReactNode[] = [];
+  let bulletBuffer: string[] = [];
+
+  const flushBullets = (keyPrefix: number) => {
+    if (bulletBuffer.length === 0) return;
+    elements.push(
+      <ul key={`ul-${keyPrefix}`} className="m-0 grid list-disc gap-1.5 pl-5 text-body leading-relaxed text-foreground/90">
+        {bulletBuffer.map((item, i) => (
+          <li key={i}>{item}</li>
+        ))}
+      </ul>,
+    );
+    bulletBuffer = [];
+  };
+
+  blocks.forEach((line, idx) => {
+    if (/^[-•*]\s+/.test(line)) {
+      bulletBuffer.push(line.replace(/^[-•*]\s+/, ''));
+    } else {
+      flushBullets(idx);
+      elements.push(
+        <p key={`p-${idx}`} className="m-0 text-body leading-relaxed text-foreground/90">
+          {line}
+        </p>,
+      );
+    }
+  });
+  flushBullets(blocks.length);
+
+  return <div className="grid gap-2">{elements}</div>;
 }
 
 export function JobDetailPage({ inApp }: { inApp: boolean }) {
@@ -304,6 +421,14 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
   const period = job ? state.periods.find((p) => p.id === job.periodId) : undefined;
   const student = session?.role === 'student' ? state.students.find((s) => s.id === session.userId) : null;
   const myApplication = student ? state.applications.find((a) => a.jobPostId === id && a.studentId === student.id && a.status !== 'withdrawn') : undefined;
+  const companyOpenJobs = useMemo(
+    () => (company ? state.jobs.filter((j) => j.companyId === company.id && j.status === 'open') : []),
+    [company, state.jobs],
+  );
+  const otherCompanyJobs = useMemo(
+    () => companyOpenJobs.filter((j) => j.id !== job?.id).slice(0, 4),
+    [companyOpenJobs, job?.id],
+  );
 
   if (!job || !company) {
     return (
@@ -341,8 +466,18 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
     setError('');
   }
 
+  const base = inApp ? '/app/tin-thuc-tap' : '/tin-thuc-tap';
+  const benefitItems = job.benefits
+    ? job.benefits.split('\n').map((s) => s.replace(/^[-•*]\s+/, '').trim()).filter(Boolean)
+    : [
+        `Phụ cấp thực tập: ${job.allowance || 'Thỏa thuận theo năng lực'}.`,
+        `Hình thức làm việc linh hoạt: ${modeLabels[job.mode]} tại ${job.location}.`,
+        `Được mentor doanh nghiệp tại ${company.name} và giảng viên ĐH Đồng Tháp trực tiếp hướng dẫn chuyên môn.`,
+        'Được đánh giá minh bạch theo Rubric và cấp Chứng nhận hoàn thành thực tập xác thực Blockchain.',
+      ];
+
   const content = (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="grid gap-3">
         <Card>
           <CardHeader className="items-start gap-3">
@@ -350,34 +485,44 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap gap-1.5">
                 <TypeBadge type={job.type} />
+                <Badge variant="outline">{job.field}</Badge>
+                <Badge variant="secondary">{modeLabels[job.mode]}</Badge>
                 <Badge variant={job.status === 'open' ? 'success' : 'secondary'} dot>{postStatusLabels[job.status]}</Badge>
               </div>
               <CardTitle className="mt-2 text-title">{job.title}</CardTitle>
-              <Link to={inApp ? '/app/tin-thuc-tap' : '/tin-thuc-tap'} className="mt-1 flex items-center gap-1 text-body text-muted-foreground no-underline hover:text-primary">
-                <Building2 className="size-4" /> {company.name}
-                {company.status === 'verified' && <Badge variant="success" className="ml-1">Đã xác thực</Badge>}
+              <Link to={base} className="mt-1 flex flex-wrap items-center gap-1.5 text-body text-muted-foreground no-underline hover:text-primary">
+                <Building2 className="size-4" />
+                <span className="font-medium text-foreground">{company.name}</span>
+                {company.status === 'verified' && <Badge variant="success">Đã xác thực pháp lý</Badge>}
               </Link>
             </div>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <Meta icon={<MapPin />} label="Địa điểm" value={job.location} />
-            <Meta icon={<Wallet />} label="Phụ cấp" value={job.allowance} />
+            <Meta icon={<Wallet />} label="Phụ cấp" value={job.allowance || 'Thỏa thuận'} />
             <Meta icon={<Clock />} label="Hình thức" value={modeLabels[job.mode]} />
             <Meta icon={<CalendarClock />} label="Hạn nộp" value={formatDate(job.deadline)} />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Mô tả công việc</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 text-body leading-relaxed text-foreground">
-            <p className="m-0 whitespace-pre-line">{job.description}</p>
+          <CardHeader><CardTitle>Chi tiết vị trí thực tập</CardTitle></CardHeader>
+          <CardContent className="grid gap-5 text-body leading-relaxed text-foreground">
             <div>
-              <h4 className="m-0 mb-1.5 text-emph font-semibold">Yêu cầu ứng viên</h4>
-              <p className="m-0 whitespace-pre-line text-muted-foreground">{job.requirements}</p>
+              <h4 className="m-0 mb-2 text-emph font-semibold">Mô tả công việc</h4>
+              {renderJobText(job.description)}
             </div>
             <div>
-              <h4 className="m-0 mb-1.5 text-emph font-semibold">Quyền lợi</h4>
-              <p className="m-0 whitespace-pre-line text-muted-foreground">{job.benefits}</p>
+              <h4 className="m-0 mb-2 text-emph font-semibold">Yêu cầu ứng viên</h4>
+              {renderJobText(job.requirements)}
+            </div>
+            <div>
+              <h4 className="m-0 mb-2 text-emph font-semibold">Quyền lợi &amp; chế độ thực tập</h4>
+              <ul className="m-0 grid list-disc gap-1.5 pl-5 text-body leading-relaxed text-muted-foreground">
+                {benefitItems.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
             </div>
             {period && (
               <div className="rounded-lg bg-secondary px-3 py-2.5 text-small text-muted-foreground">
@@ -389,30 +534,96 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Về doanh nghiệp</CardTitle></CardHeader>
-          <CardContent className="grid gap-2 text-body">
-            <p className="m-0 text-muted-foreground">{company.description}</p>
-            <dl className="grid gap-1.5 text-small sm:grid-cols-2">
-              <div><dt className="inline text-muted-foreground">Lĩnh vực: </dt><dd className="inline font-medium">{company.field}</dd></div>
-              <div><dt className="inline text-muted-foreground">Quy mô: </dt><dd className="inline font-medium">{company.size}</dd></div>
-              <div><dt className="inline text-muted-foreground">Mã số thuế: </dt><dd className="inline font-medium">{company.taxCode}</dd></div>
-              <div><dt className="inline text-muted-foreground">Website: </dt><dd className="inline font-medium">{company.website || '—'}</dd></div>
-              <div className="sm:col-span-2"><dt className="inline text-muted-foreground">Địa chỉ: </dt><dd className="inline font-medium">{company.address}</dd></div>
+          <CardHeader className="flex-row items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <CompanyLogo name={company.name} text={company.logoText} logoUrl={company.logoUrl} size="md" />
+              <div>
+                <CardTitle className="flex flex-wrap items-center gap-1.5">
+                  <span>Thông tin nhà tuyển dụng</span>
+                  {company.status === 'verified' && <BadgeCheck aria-label="Đã xác thực" className="size-4 text-success" />}
+                </CardTitle>
+                <p className="m-0 mt-0.5 text-small text-muted-foreground">{company.name}</p>
+              </div>
+            </div>
+            <Badge variant="secondary">{companyOpenJobs.length} vị trí đang mở</Badge>
+          </CardHeader>
+          <CardContent className="grid gap-3 text-body">
+            <p className="m-0 leading-relaxed text-muted-foreground">{company.description}</p>
+            <dl className="m-0 grid gap-2 rounded-xl border bg-secondary/35 p-3.5 text-small sm:grid-cols-2">
+              <div>
+                <dt className="inline text-muted-foreground">Lĩnh vực hoạt động: </dt>
+                <dd className="inline font-semibold text-foreground">{company.field}</dd>
+              </div>
+              <div>
+                <dt className="inline text-muted-foreground">Mã số thuế / Định danh: </dt>
+                <dd className="inline font-mono font-semibold text-foreground">{company.taxCode}</dd>
+              </div>
+              <div>
+                <dt className="inline text-muted-foreground">Người phụ trách: </dt>
+                <dd className="inline font-semibold text-foreground">{company.representative || company.contactName}</dd>
+              </div>
+              <div>
+                <dt className="inline text-muted-foreground">Quy mô / Loại hình: </dt>
+                <dd className="inline font-semibold text-foreground">{company.size || 'Doanh nghiệp đối tác'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="inline text-muted-foreground">Địa chỉ trụ sở: </dt>
+                <dd className="inline font-medium text-foreground">{company.address}</dd>
+              </div>
+              {company.website && (
+                <div className="sm:col-span-2">
+                  <dt className="inline text-muted-foreground">Trang web doanh nghiệp: </dt>
+                  <dd className="inline">
+                    <a
+                      href={company.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+                    >
+                      <span>{company.website}</span>
+                      <ExternalLink className="size-3" />
+                    </a>
+                  </dd>
+                </div>
+              )}
             </dl>
+            {otherCompanyJobs.length > 0 && (
+              <div className="grid gap-1.5 pt-1">
+                <div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">
+                  Vị trí khác tại {company.shortName}
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {otherCompanyJobs.map((oj) => (
+                    <Link
+                      key={oj.id}
+                      to={`${base}/${oj.id}`}
+                      className="flex flex-col gap-0.5 rounded-lg border bg-card px-3 py-2 text-small text-foreground no-underline transition-colors hover:border-primary/40 hover:bg-secondary/40"
+                    >
+                      <span className="line-clamp-1 font-semibold text-foreground">{oj.title}</span>
+                      <span className="text-micro text-muted-foreground">{oj.field} · {oj.allowance}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
       <div className="grid content-start gap-3">
         <Card>
-          <CardHeader><CardTitle>Ứng tuyển</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Ứng tuyển vị trí</CardTitle></CardHeader>
           <CardContent className="grid gap-3">
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between text-small">
-                <span className="text-muted-foreground">Chỉ tiêu</span>
-                <span className="font-semibold">{job.accepted}/{job.quota}</span>
+                <span className="text-muted-foreground">Chỉ tiêu tuyển</span>
+                <span className="font-semibold">{job.accepted}/{job.quota} đã nhận</span>
               </div>
               <Progress value={(job.accepted / job.quota) * 100} tone={job.accepted >= job.quota ? 'success' : 'primary'} />
+            </div>
+            <div className="flex items-center gap-1.5 text-small">
+              <BriefcaseBusiness className="size-4 text-primary" />
+              <span>Ngành: <strong>{job.field}</strong></span>
             </div>
             <div className="flex items-center gap-1.5 text-small">
               <Clock className="size-4 text-muted-foreground" />
@@ -447,14 +658,35 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Liên hệ</CardTitle></CardHeader>
-          <CardContent className="grid gap-1 text-body">
-            <span className="font-medium">{company.contactName}</span>
-            <span className="text-muted-foreground">{company.contactEmail}</span>
-            <span className="text-muted-foreground">{company.contactPhone}</span>
-            <span className="mt-1 flex items-start gap-1.5 text-small text-muted-foreground">
-              <Users className="mt-0.5 size-3.5 flex-none" /> {company.address}
-            </span>
+          <CardHeader><CardTitle>Liên hệ nhà tuyển dụng</CardTitle></CardHeader>
+          <CardContent className="grid gap-2 text-small">
+            <div className="flex items-start gap-2">
+              <UserRound className="mt-0.5 size-4 flex-none text-primary" />
+              <div>
+                <div className="font-semibold text-foreground">{company.contactName || 'Bộ phận Tuyển dụng Nhân sự'}</div>
+                <div className="text-micro text-muted-foreground">Phụ trách tuyển dụng · {company.shortName}</div>
+              </div>
+            </div>
+            {company.contactEmail && (
+              <div className="flex items-center gap-2">
+                <Mail className="size-4 flex-none text-primary" />
+                <a href={`mailto:${company.contactEmail}`} className="truncate font-medium text-primary no-underline hover:underline">
+                  {company.contactEmail}
+                </a>
+              </div>
+            )}
+            {company.contactPhone && (
+              <div className="flex items-center gap-2">
+                <Phone className="size-4 flex-none text-primary" />
+                <a href={`tel:${company.contactPhone}`} className="font-medium text-foreground no-underline hover:text-primary">
+                  {company.contactPhone}
+                </a>
+              </div>
+            )}
+            <div className="flex items-start gap-2 border-t pt-2 text-muted-foreground">
+              <MapPin className="mt-0.5 size-4 flex-none text-primary" />
+              <span>{company.address}</span>
+            </div>
           </CardContent>
         </Card>
       </div>

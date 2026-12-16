@@ -2,6 +2,8 @@ using Internship.Application.Abstractions;
 using Internship.Domain.Entities;
 using Internship.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using InternshipEntity = Internship.Domain.Entities.Internship;
+using JobApplication = Internship.Domain.Entities.Application;
 
 namespace Internship.Infrastructure.Persistence;
 
@@ -21,75 +23,150 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher)
             await db.SaveChangesAsync(ct);
         }
 
-        if (!await db.PortalNews.AnyAsync(ct))
+        var crawledPortal = LoadCrawledPortalSeed();
+
+        var coreNews = new List<PortalNews>
         {
-            db.PortalNews.AddRange(
-                new PortalNews
-                {
-                    Title = "Sinh viên CNTT Đại học Đồng Tháp tham gia dự án chuyển đổi số tại doanh nghiệp",
-                    Category = "Tin tức",
-                    Summary = "Nhiều nhóm sinh viên năm cuối Khoa Công nghệ và Kỹ thuật hoàn thành xuất sắc kỳ thực tập tốt nghiệp, trực tiếp tham gia xây dựng hệ thống điều hành và giải pháp hành chính công.",
-                    Content = "Trong học kỳ vừa qua, sinh viên ngành Công nghệ thông tin và Khoa học máy tính Trường Đại học Đồng Tháp đã tham gia thực tập tại các doanh nghiệp công nghệ trên địa bàn tỉnh Đồng Tháp và khu vực ĐBSCL. Các bạn trực tiếp tham gia phát triển phần mềm, kiểm thử, triển khai hạ tầng và nghiên cứu giải pháp AI.",
-                    ImageUrl = "/images/dthu/dthu-09.png",
-                    PublishedAt = DateTime.UtcNow.AddDays(-2),
-                    IsPublished = true,
-                    IsFeatured = true,
-                    AuthorName = "Khoa Công nghệ và Kỹ thuật"
-                },
-                new PortalNews
-                {
-                    Title = "Hội thảo định hướng thực tập và kỹ năng nghề nghiệp 2026–2027",
-                    Category = "Hội thảo",
-                    Summary = "Nhà trường phối hợp cùng 19 doanh nghiệp, ngân hàng, trường học và chuyên gia nhân sự chia sẻ lộ trình chuẩn bị CV, phỏng vấn và thích ứng môi trường làm việc thực tế.",
-                    Content = "Chương trình giúp sinh viên năm 3, năm 4 các khối ngành Sư phạm, Công nghệ - Kỹ thuật, Kinh tế - Luật, Ngoại ngữ, Nông nghiệp - Thủy sản nắm rõ quy trình đăng ký Thực tập công sở (TTCS) và Thực tập tốt nghiệp (TTTN).",
-                    ImageUrl = "/images/dthu/dthu-10.png",
-                    PublishedAt = DateTime.UtcNow.AddDays(-5),
-                    IsPublished = true,
-                    IsFeatured = true,
-                    AuthorName = "Ban Chủ nhiệm Khoa"
-                },
-                new PortalNews
-                {
-                    Title = "Thông báo mở cổng đăng ký Thực tập công sở và Thực tập tốt nghiệp HK1",
-                    Category = "Thông báo",
-                    Summary = "Sinh viên đủ điều kiện tín chỉ thực hiện đăng ký nguyện vọng, chọn cơ sở thực tập hoặc đề xuất đơn vị tự liên hệ trước hạn quy định.",
-                    Content = "Thực tập công sở (TTCS) yêu cầu tối thiểu 70 tín chỉ; Thực tập tốt nghiệp (TTTN) yêu cầu tối thiểu 110 tín chỉ và đã hoàn thành TTCS. Sinh viên đăng nhập hệ thống Thực tập số để theo dõi trạng thái duyệt hồ sơ và phân công giảng viên hướng dẫn.",
-                    ImageUrl = "/images/dthu/dthu-11.png",
-                    PublishedAt = DateTime.UtcNow.AddDays(-8),
-                    IsPublished = true,
-                    IsFeatured = true,
-                    AuthorName = "Phòng Đào tạo"
-                },
-                new PortalNews
-                {
-                    Title = "Triển khai cấp chứng nhận thực tập xác thực trên Blockchain Polygon",
-                    Category = "Sự kiện",
-                    Summary = "Mỗi chứng nhận hoàn thành thực tập được gắn mã QR và ghi nhận mã băm công khai, giúp nhà tuyển dụng xác minh nhanh trong 3 giây.",
-                    Content = "Hệ thống Thực tập số Trường Đại học Đồng Tháp tích hợp xác thực chứng nhận số bằng smart contract. Nhà tuyển dụng có thể quét QR hoặc tải file PDF tại trang Xác minh chứng nhận để kiểm tra tính hợp lệ và toàn vẹn dữ liệu.",
-                    ImageUrl = "/images/dthu/dthu-12.png",
-                    PublishedAt = DateTime.UtcNow.AddDays(-12),
-                    IsPublished = true,
-                    IsFeatured = true,
-                    AuthorName = "Tổ Chuyển đổi số"
-                }
-            );
-            await db.SaveChangesAsync(ct);
+            new()
+            {
+                Title = "Sinh viên CNTT Đại học Đồng Tháp tham gia dự án chuyển đổi số tại doanh nghiệp",
+                Category = "Tin tức",
+                Summary = "Nhiều nhóm sinh viên năm cuối Khoa Công nghệ và Kỹ thuật hoàn thành xuất sắc kỳ thực tập tốt nghiệp, trực tiếp tham gia xây dựng hệ thống điều hành và giải pháp hành chính công.",
+                Content = "Trong học kỳ vừa qua, sinh viên ngành Công nghệ thông tin và Khoa học máy tính Trường Đại học Đồng Tháp đã tham gia thực tập tại các doanh nghiệp công nghệ trên địa bàn tỉnh Đồng Tháp và khu vực ĐBSCL. Các bạn trực tiếp tham gia phát triển phần mềm, kiểm thử, triển khai hạ tầng và nghiên cứu giải pháp AI.",
+                ImageUrl = "/images/dthu/dthu-09.png",
+                PublishedAt = DateTime.UtcNow.AddDays(-2),
+                IsPublished = true,
+                IsFeatured = true,
+                AuthorName = "Khoa Công nghệ và Kỹ thuật"
+            },
+            new()
+            {
+                Title = "Hội thảo định hướng thực tập và kỹ năng nghề nghiệp 2026–2027",
+                Category = "Hội thảo",
+                Summary = "Nhà trường phối hợp cùng 19 doanh nghiệp, ngân hàng, trường học và chuyên gia nhân sự chia sẻ lộ trình chuẩn bị CV, phỏng vấn và thích ứng môi trường làm việc thực tế.",
+                Content = "Chương trình giúp sinh viên năm 3, năm 4 các khối ngành Sư phạm, Công nghệ - Kỹ thuật, Kinh tế - Luật, Ngoại ngữ, Nông nghiệp - Thủy sản nắm rõ quy trình đăng ký Thực tập công sở (TTCS) và Thực tập tốt nghiệp (TTTN).",
+                ImageUrl = "/images/dthu/dthu-10.png",
+                PublishedAt = DateTime.UtcNow.AddDays(-5),
+                IsPublished = true,
+                IsFeatured = true,
+                AuthorName = "Ban Chủ nhiệm Khoa"
+            },
+            new()
+            {
+                Title = "Thông báo mở cổng đăng ký Thực tập công sở và Thực tập tốt nghiệp HK1",
+                Category = "Thông báo",
+                Summary = "Sinh viên đủ điều kiện tín chỉ thực hiện đăng ký nguyện vọng, chọn cơ sở thực tập hoặc đề xuất đơn vị tự liên hệ trước hạn quy định.",
+                Content = "Thực tập công sở (TTCS) yêu cầu tối thiểu 70 tín chỉ; Thực tập tốt nghiệp (TTTN) yêu cầu tối thiểu 110 tín chỉ và đã hoàn thành TTCS. Sinh viên đăng nhập hệ thống Thực tập số để theo dõi trạng thái duyệt hồ sơ và phân công giảng viên hướng dẫn.",
+                ImageUrl = "/images/dthu/dthu-11.png",
+                PublishedAt = DateTime.UtcNow.AddDays(-8),
+                IsPublished = true,
+                IsFeatured = true,
+                AuthorName = "Phòng Đào tạo"
+            },
+            new()
+            {
+                Title = "Triển khai cấp chứng nhận thực tập xác thực trên Blockchain Polygon",
+                Category = "Sự kiện",
+                Summary = "Mỗi chứng nhận hoàn thành thực tập được gắn mã QR và ghi nhận mã băm công khai, giúp nhà tuyển dụng xác minh nhanh trong 3 giây.",
+                Content = "Hệ thống Thực tập số Trường Đại học Đồng Tháp tích hợp xác thực chứng nhận số bằng smart contract. Nhà tuyển dụng có thể quét QR hoặc tải file PDF tại trang Xác minh chứng nhận để kiểm tra tính hợp lệ và toàn vẹn dữ liệu.",
+                ImageUrl = "/images/dthu/dthu-12.png",
+                PublishedAt = DateTime.UtcNow.AddDays(-12),
+                IsPublished = true,
+                IsFeatured = true,
+                AuthorName = "Tổ Chuyển đổi số"
+            }
+        };
+        foreach (var n in crawledPortal.News)
+        {
+            coreNews.Add(new PortalNews
+            {
+                Title = n.Title,
+                Category = n.Category,
+                Summary = n.Summary,
+                Content = n.Content,
+                ImageUrl = n.ImageUrl,
+                PublishedAt = DateTime.SpecifyKind(n.PublishedAt, DateTimeKind.Utc),
+                IsPublished = true,
+                IsFeatured = n.IsFeatured,
+                AuthorName = n.AuthorName
+            });
         }
 
-        if (!await db.GalleryPhotos.AnyAsync(ct))
+        var existingNewsByTitle = (await db.PortalNews.ToListAsync(ct))
+            .GroupBy(n => n.Title, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var changedNews = false;
+        foreach (var item in coreNews)
         {
-            db.GalleryPhotos.AddRange(
-                new GalleryPhoto { Title = "Sinh viên DThU bảo vệ báo cáo thực tập tốt nghiệp", Category = "Sinh viên thực tập", Caption = "Buổi báo cáo kết quả thực tập trước hội đồng giảng viên và đại diện doanh nghiệp.", ImageUrl = "/images/dthu/dthu-09.png", TakenAt = "11/2026", SortOrder = 1 },
-                new GalleryPhoto { Title = "Không khí hội thảo kết nối doanh nghiệp công nghệ", Category = "Hội thảo & Doanh nghiệp", Caption = "Đại diện doanh nghiệp đối tác chia sẻ cơ hội tuyển dụng thực tập sinh tại DThU.", ImageUrl = "/images/dthu/dthu-10.png", TakenAt = "11/2026", SortOrder = 2 },
-                new GalleryPhoto { Title = "Hoạt động đào tạo và định hướng nghề nghiệp", Category = "Hoạt động khoa", Caption = "Sinh viên Khoa Công nghệ và Kỹ thuật tham gia chuyên đề kỹ năng thực chiến.", ImageUrl = "/images/dthu/dthu-11.png", TakenAt = "10/2026", SortOrder = 3 },
-                new GalleryPhoto { Title = "Khuôn viên xanh Trường Đại học Đồng Tháp", Category = "Khuôn viên DThU", Caption = "Không gian học tập và nghiên cứu tại cơ sở chính TP. Cao Lãnh.", ImageUrl = "/images/dthu/dthu-12.png", TakenAt = "10/2026", SortOrder = 4 },
-                new GalleryPhoto { Title = "Lễ ký kết hợp tác đào tạo & tiếp nhận thực tập", Category = "Hội thảo & Doanh nghiệp", Caption = "Mở rộng mạng lưới doanh nghiệp tiếp nhận sinh viên thực tập có lương.", ImageUrl = "/images/dthu/dthu-13.png", TakenAt = "10/2026", SortOrder = 5 },
-                new GalleryPhoto { Title = "Sinh viên thực tập tại phòng lab công nghệ", Category = "Sinh viên thực tập", Caption = "Thực hành phát triển sản phẩm phần mềm theo quy trình Agile/Scrum.", ImageUrl = "/images/dthu/dthu-16.jpg", TakenAt = "09/2026", SortOrder = 6 },
-                new GalleryPhoto { Title = "Trao chứng nhận hoàn thành kỳ thực tập", Category = "Sinh viên thực tập", Caption = "Ghi nhận nỗ lực của sinh viên trong suốt 8–12 tuần thực tập tại đơn vị.", ImageUrl = "/images/dthu/dthu-17.jpg", TakenAt = "09/2026", SortOrder = 7 },
-                new GalleryPhoto { Title = "Giao lưu sinh viên và mentor doanh nghiệp", Category = "Hoạt động khoa", Caption = "Kết nối trực tiếp giữa giảng viên hướng dẫn, mentor và sinh viên thực tập.", ImageUrl = "/images/dthu/dthu-18.jpg", TakenAt = "09/2026", SortOrder = 8 }
-            );
-            await db.SaveChangesAsync(ct);
+            if (string.IsNullOrWhiteSpace(item.Title))
+                continue;
+
+            if (!existingNewsByTitle.TryGetValue(item.Title, out var existing))
+            {
+                db.PortalNews.Add(item);
+                existingNewsByTitle[item.Title] = item;
+                changedNews = true;
+            }
+            else if (existing.UpdatedByUserId is null
+                     && (existing.Content != item.Content
+                         || existing.Summary != item.Summary
+                         || existing.ImageUrl != item.ImageUrl
+                         || existing.Category != item.Category))
+            {
+                existing.Category = item.Category;
+                existing.Summary = item.Summary;
+                existing.Content = item.Content;
+                existing.ImageUrl = item.ImageUrl;
+                changedNews = true;
+            }
         }
+        if (changedNews)
+            await db.SaveChangesAsync(ct);
+
+        var coreGallery = new List<GalleryPhoto>
+        {
+            new() { Title = "Sinh viên DThU bảo vệ báo cáo thực tập tốt nghiệp", Category = "Sinh viên thực tập", Caption = "Buổi báo cáo kết quả thực tập trước hội đồng giảng viên và đại diện doanh nghiệp.", ImageUrl = "/images/dthu/dthu-09.png", TakenAt = "11/2026", SortOrder = 1 },
+            new() { Title = "Không khí hội thảo kết nối doanh nghiệp công nghệ", Category = "Hội thảo & Doanh nghiệp", Caption = "Đại diện doanh nghiệp đối tác chia sẻ cơ hội tuyển dụng thực tập sinh tại DThU.", ImageUrl = "/images/dthu/dthu-10.png", TakenAt = "11/2026", SortOrder = 2 },
+            new() { Title = "Hoạt động đào tạo và định hướng nghề nghiệp", Category = "Hoạt động khoa", Caption = "Sinh viên Khoa Công nghệ và Kỹ thuật tham gia chuyên đề kỹ năng thực chiến.", ImageUrl = "/images/dthu/dthu-11.png", TakenAt = "10/2026", SortOrder = 3 },
+            new() { Title = "Khuôn viên xanh Trường Đại học Đồng Tháp", Category = "Khuôn viên DThU", Caption = "Không gian học tập và nghiên cứu tại cơ sở chính TP. Cao Lãnh.", ImageUrl = "/images/dthu/dthu-12.png", TakenAt = "10/2026", SortOrder = 4 },
+            new() { Title = "Lễ ký kết hợp tác đào tạo & tiếp nhận thực tập", Category = "Hội thảo & Doanh nghiệp", Caption = "Mở rộng mạng lưới doanh nghiệp tiếp nhận sinh viên thực tập có lương.", ImageUrl = "/images/dthu/dthu-13.png", TakenAt = "10/2026", SortOrder = 5 },
+            new() { Title = "Sinh viên thực tập tại phòng lab công nghệ", Category = "Sinh viên thực tập", Caption = "Thực hành phát triển sản phẩm phần mềm theo quy trình Agile/Scrum.", ImageUrl = "/images/dthu/dthu-16.jpg", TakenAt = "09/2026", SortOrder = 6 },
+            new() { Title = "Trao chứng nhận hoàn thành kỳ thực tập", Category = "Sinh viên thực tập", Caption = "Ghi nhận nỗ lực của sinh viên trong suốt 8–12 tuần thực tập tại đơn vị.", ImageUrl = "/images/dthu/dthu-17.jpg", TakenAt = "09/2026", SortOrder = 7 },
+            new() { Title = "Giao lưu sinh viên và mentor doanh nghiệp", Category = "Hoạt động khoa", Caption = "Kết nối trực tiếp giữa giảng viên hướng dẫn, mentor và sinh viên thực tập.", ImageUrl = "/images/dthu/dthu-18.jpg", TakenAt = "09/2026", SortOrder = 8 }
+        };
+        foreach (var g in crawledPortal.Gallery)
+        {
+            coreGallery.Add(new GalleryPhoto
+            {
+                Title = g.Title,
+                Category = g.Category,
+                Caption = g.Caption,
+                ImageUrl = g.ImageUrl,
+                TakenAt = g.TakenAt
+            });
+        }
+
+        var existingGalleryRows = await db.GalleryPhotos
+            .Select(g => new { g.Title, g.ImageUrl, g.SortOrder })
+            .ToListAsync(ct);
+        var existingGalleryTitles = existingGalleryRows.Select(g => g.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingGalleryUrls = existingGalleryRows.Select(g => g.ImageUrl).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var nextSortOrder = existingGalleryRows.Count == 0 ? 1 : existingGalleryRows.Max(g => g.SortOrder) + 1;
+        var addedGallery = false;
+        foreach (var photo in coreGallery)
+        {
+            if (string.IsNullOrWhiteSpace(photo.Title) || string.IsNullOrWhiteSpace(photo.ImageUrl))
+                continue;
+            if (existingGalleryTitles.Contains(photo.Title) || existingGalleryUrls.Contains(photo.ImageUrl))
+                continue;
+            photo.SortOrder = nextSortOrder++;
+            db.GalleryPhotos.Add(photo);
+            existingGalleryTitles.Add(photo.Title);
+            existingGalleryUrls.Add(photo.ImageUrl);
+            addedGallery = true;
+        }
+        if (addedGallery)
+            await db.SaveChangesAsync(ct);
 
         if (!await db.Users.AnyAsync(ct))
         {
@@ -430,6 +507,442 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher)
             }
             await db.SaveChangesAsync(ct);
         }
+
+        // Nạp doanh nghiệp & tin tuyển dụng thực tế đã cào đa ngành phù hợp ĐH Đồng Tháp
+        var crawledJobsSeed = LoadCrawledJobsSeed();
+        if ((ttcsPeriod ?? tttnPeriod) is { } defaultJobPeriod && crawledJobsSeed.Companies.Count > 0 && crawledJobsSeed.Jobs.Count > 0)
+        {
+            var allCompanies = await db.Companies.ToListAsync(ct);
+            var companyByTax = allCompanies
+                .GroupBy(c => c.TaxCode.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var companyByName = allCompanies
+                .GroupBy(c => c.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            var changedCompanies = false;
+            foreach (var c in crawledJobsSeed.Companies)
+            {
+                var tax = c.TaxCode.Trim();
+                if (tax.Length > 20) tax = tax[..20];
+                var name = c.Name.Trim();
+                if (string.IsNullOrWhiteSpace(tax) || string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                if (companyByTax.TryGetValue(tax, out var existingCo))
+                {
+                    if (existingCo.Name.Contains("vietnamworks", StringComparison.OrdinalIgnoreCase)
+                        || existingCo.Name.Contains("topdev", StringComparison.OrdinalIgnoreCase))
+                    {
+                        existingCo.Name = name;
+                        changedCompanies = true;
+                    }
+                    if (!string.IsNullOrWhiteSpace(c.Description)
+                        && (string.IsNullOrWhiteSpace(existingCo.Description)
+                            || existingCo.Description.Contains("nhân sự trẻ.", StringComparison.Ordinal)
+                            || existingCo.Description.Contains("vietnamworks", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        existingCo.Description = c.Description;
+                        changedCompanies = true;
+                    }
+                    if (!string.IsNullOrWhiteSpace(existingCo.Website)
+                        && (existingCo.Website.Contains("vietnamworks.com", StringComparison.OrdinalIgnoreCase)
+                            || existingCo.Website.Contains("topdev.vn", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        existingCo.Website = string.IsNullOrWhiteSpace(c.Website) ? null : c.Website.Trim();
+                        changedCompanies = true;
+                    }
+                    continue;
+                }
+                if (companyByName.TryGetValue(name, out var sameName))
+                {
+                    companyByTax[tax] = sameName;
+                    continue;
+                }
+
+                var entity = new Company
+                {
+                    TaxCode = tax,
+                    Name = name,
+                    LogoUrl = string.IsNullOrWhiteSpace(c.LogoUrl) ? null : c.LogoUrl.Trim(),
+                    Address = string.IsNullOrWhiteSpace(c.Address) ? "Việt Nam" : c.Address.Trim(),
+                    Industry = string.IsNullOrWhiteSpace(c.Industry) ? "Đa ngành nghề" : c.Industry.Trim(),
+                    Website = string.IsNullOrWhiteSpace(c.Website) ? null : c.Website.Trim(),
+                    Description = c.Description,
+                    RepresentativeName = string.IsNullOrWhiteSpace(c.RepresentativeName) ? "Bộ phận Tuyển dụng" : c.RepresentativeName.Trim(),
+                    ContactEmail = string.IsNullOrWhiteSpace(c.ContactEmail) ? $"hr.{tax.ToLowerInvariant()}@dthu-partner.vn" : c.ContactEmail.Trim(),
+                    ContactPhone = string.IsNullOrWhiteSpace(c.ContactPhone) ? "02838000000" : c.ContactPhone.Trim(),
+                    VerifyStatus = CompanyVerifyStatus.Verified,
+                    VerifiedAt = DateTime.UtcNow
+                };
+                db.Companies.Add(entity);
+                companyByTax[tax] = entity;
+                companyByName[name] = entity;
+                changedCompanies = true;
+            }
+            if (changedCompanies)
+                await db.SaveChangesAsync(ct);
+
+            var existingJobsByKey = (await db.JobPosts.ToListAsync(ct))
+                .GroupBy(j => $"{j.CompanyId:N}|{j.Title.Trim().ToLowerInvariant()}", StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+            var changedJobs = false;
+            foreach (var j in crawledJobsSeed.Jobs)
+            {
+                var tax = j.CompanyTaxCode.Trim();
+                if (tax.Length > 20) tax = tax[..20];
+                if (!companyByTax.TryGetValue(tax, out var company) || string.IsNullOrWhiteSpace(j.Title))
+                    continue;
+
+                var jobKey = $"{company.Id:N}|{j.Title.Trim().ToLowerInvariant()}";
+                if (existingJobsByKey.TryGetValue(jobKey, out var existingJob))
+                {
+                    var nextDesc = j.Description.Trim();
+                    var nextReq = j.Requirements.Trim();
+                    if (existingJob.Description != nextDesc || existingJob.Requirements != nextReq)
+                    {
+                        existingJob.Description = nextDesc;
+                        existingJob.Requirements = nextReq;
+                        changedJobs = true;
+                    }
+                    continue;
+                }
+
+                var jobType = string.Equals(j.InternshipType, "Ttcs", StringComparison.OrdinalIgnoreCase)
+                    ? InternshipType.Ttcs
+                    : InternshipType.Tttn;
+                var period = jobType == InternshipType.Ttcs ? (ttcsPeriod ?? defaultJobPeriod) : (tttnPeriod ?? defaultJobPeriod);
+                var workMode = j.WorkMode.Trim().ToLowerInvariant() switch
+                {
+                    "remote" => WorkMode.Remote,
+                    "hybrid" => WorkMode.Hybrid,
+                    _ => WorkMode.Onsite
+                };
+
+                var entity = new JobPost
+                {
+                    CompanyId = company.Id,
+                    PeriodId = period.Id,
+                    Title = j.Title.Trim(),
+                    InternshipType = jobType,
+                    Major = j.Major.Trim(),
+                    Description = j.Description.Trim(),
+                    Requirements = j.Requirements.Trim(),
+                    Location = j.Location.Trim(),
+                    WorkMode = workMode,
+                    Allowance = string.IsNullOrWhiteSpace(j.Allowance) ? "Thỏa thuận" : j.Allowance.Trim(),
+                    Quota = Math.Clamp(j.Quota, 1, 20),
+                    Deadline = period.RegisterEnd,
+                    Status = JobPostStatus.Open,
+                    ApprovedAt = DateTime.UtcNow
+                };
+                db.JobPosts.Add(entity);
+                existingJobsByKey[jobKey] = entity;
+                changedJobs = true;
+            }
+            if (changedJobs)
+                await db.SaveChangesAsync(ct);
+        }
+
+        await EnsureCompanyRecruiterAccountsAsync(ct);
+        await SeedAcademicWorkflowAsync(ttcsPeriod, tttnPeriod, ct);
+    }
+
+    /// <summary>Bảo đảm 100% doanh nghiệp trong DB đều có ít nhất 1 tài khoản HR để đăng nhập quản lý tin & ứng viên (mật khẩu mặc định: Hr@12345).</summary>
+    private async Task EnsureCompanyRecruiterAccountsAsync(CancellationToken ct)
+    {
+        var staleUsers = await db.Users
+            .Include(u => u.CompanyMember)
+            .ThenInclude(m => m!.Company)
+            .Where(u => u.Role == Role.CompanyMember && (u.FullName.Contains("vietnamworks") || u.FullName.Contains("topdev")))
+            .ToListAsync(ct);
+        if (staleUsers.Count > 0)
+        {
+            foreach (var u in staleUsers)
+            {
+                if (u.CompanyMember?.Company is { } co)
+                    u.FullName = $"HR · {co.Name.Trim()}";
+            }
+            await db.SaveChangesAsync(ct);
+        }
+
+        var companiesWithoutAccount = await db.Companies
+            .Where(c => !db.CompanyMembers.Any(m => m.CompanyId == c.Id))
+            .OrderBy(c => c.TaxCode)
+            .ToListAsync(ct);
+        if (companiesWithoutAccount.Count == 0)
+            return;
+
+        var existingEmails = (await db.Users.Select(u => u.Email).ToListAsync(ct))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingUsernames = (await db.Users.Select(u => u.Username).ToListAsync(ct))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Hash đúng 1 lần cho cả lô ~215 tài khoản mới (PBKDF2 100k vòng)
+        var defaultHrHash = hasher.Hash("Hr@12345");
+
+        foreach (var company in companiesWithoutAccount)
+        {
+            var email = company.ContactEmail?.Trim().ToLowerInvariant() ?? string.Empty;
+            var isValidEmail = email.Length is >= 5 and <= 100 && email.Contains('@');
+            if (!isValidEmail || existingEmails.Contains(email) || existingUsernames.Contains(email))
+            {
+                var taxSlug = new string(company.TaxCode.Trim().ToLowerInvariant()
+                    .Where(char.IsLetterOrDigit).ToArray());
+                if (string.IsNullOrEmpty(taxSlug))
+                    taxSlug = company.Id.ToString("N")[..10];
+                var baseLocal = $"hr.{taxSlug}";
+                if (baseLocal.Length > 75) baseLocal = baseLocal[..75];
+                email = $"{baseLocal}@dthu-partner.vn";
+                var suffix = 2;
+                while (existingEmails.Contains(email) || existingUsernames.Contains(email))
+                {
+                    email = $"{baseLocal}-{suffix++}@dthu-partner.vn";
+                }
+                company.ContactEmail = email;
+            }
+
+            existingEmails.Add(email);
+            existingUsernames.Add(email);
+
+            var rep = company.RepresentativeName?.Trim() ?? string.Empty;
+            var isGenericRep = string.IsNullOrWhiteSpace(rep)
+                || rep.Equals("Bộ phận Tuyển dụng Nhân sự", StringComparison.OrdinalIgnoreCase)
+                || rep.Equals("Global University Recruiting", StringComparison.OrdinalIgnoreCase)
+                || rep.Equals("Bộ phận Tuyển dụng", StringComparison.OrdinalIgnoreCase);
+            var fullName = isGenericRep ? $"HR · {company.Name.Trim()}" : rep;
+            if (fullName.Length > 200) fullName = fullName[..200];
+
+            var hrUser = new User
+            {
+                Email = email,
+                Username = email,
+                FullName = fullName,
+                Role = Role.CompanyMember,
+                PasswordHash = defaultHrHash,
+                Status = UserStatus.Active
+            };
+            db.Users.Add(hrUser);
+            db.CompanyMembers.Add(new CompanyMember
+            {
+                User = hrUser,
+                CompanyId = company.Id,
+                MemberRole = CompanyMemberRole.Admin,
+                Position = "Trưởng bộ phận Tuyển dụng"
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task SeedAcademicWorkflowAsync(InternshipPeriod? ttcsPeriod, InternshipPeriod? tttnPeriod, CancellationToken ct)
+    {
+        var admin = await db.Users.FirstOrDefaultAsync(u => u.Username == "admin", ct);
+        if (admin is not null && !await db.FormTemplates.AnyAsync(ct))
+        {
+            db.FormTemplates.AddRange(
+                new FormTemplate { Title = "Phiếu đăng ký Thực tập công sở (TTCS)", Category = "Đăng ký thực tập", Description = "Mẫu đơn đăng ký tham gia học phần TTCS dành cho sinh viên tích lũy từ 70 tín chỉ.", FileUrl = "/tin-tuc", UploadedByUserId = admin.Id },
+                new FormTemplate { Title = "Phiếu đăng ký Thực tập tốt nghiệp (TTTN)", Category = "Đăng ký thực tập", Description = "Mẫu đơn đăng ký thực tập tốt nghiệp đối với sinh viên đạt TTCS và tích lũy tối thiểu 110 tín chỉ.", FileUrl = "/tin-tuc", UploadedByUserId = admin.Id },
+                new FormTemplate { Title = "Sổ nhật ký thực tập theo tuần", Category = "Theo dõi tiến độ", Description = "Biểu mẫu ghi nhận công việc tuần, kết quả đạt được, khó khăn và kế hoạch tuần kế tiếp.", FileUrl = "/tin-tuc", UploadedByUserId = admin.Id },
+                new FormTemplate { Title = "Mẫu đề cương & báo cáo tổng kết thực tập", Category = "Báo cáo học thuật", Description = "Quy chuẩn trình bày đề cương chi tiết và báo cáo tổng kết cuối kỳ Trường ĐH Đồng Tháp.", FileUrl = "/tin-tuc", UploadedByUserId = admin.Id },
+                new FormTemplate { Title = "Phiếu đánh giá thực tập sinh (Doanh nghiệp & GVHD)", Category = "Đánh giá Rubric", Description = "Rubric chấm điểm thái độ, kỹ năng chuyên môn và kết quả thực tập từ doanh nghiệp và giảng viên.", FileUrl = "/tin-tuc", UploadedByUserId = admin.Id }
+            );
+            await db.SaveChangesAsync(ct);
+        }
+
+        if (await db.Internships.AnyAsync(ct))
+            return;
+
+        var primaryPeriod = tttnPeriod ?? ttcsPeriod ?? await db.Periods.FirstOrDefaultAsync(ct);
+        var officePeriod = ttcsPeriod ?? primaryPeriod;
+        if (primaryPeriod is null || officePeriod is null)
+            return;
+
+        var students = await db.Students.Include(s => s.User).ToDictionaryAsync(s => s.User.Username.ToLowerInvariant(), ct);
+        var lecturers = await db.Lecturers.Include(l => l.User).ToDictionaryAsync(l => l.User.Username.ToLowerInvariant(), ct);
+        var fpt = await db.Companies.FirstOrDefaultAsync(c => c.TaxCode == "0102100740", ct);
+        var vnpt = await db.Companies.FirstOrDefaultAsync(c => c.TaxCode == "0106869738", ct);
+        var vng = await db.Companies.FirstOrDefaultAsync(c => c.TaxCode == "0303490096", ct);
+        var tma = await db.Companies.FirstOrDefaultAsync(c => c.TaxCode == "0301451822", ct);
+
+        if (!students.TryGetValue("sv001", out var sv1)
+            || !students.TryGetValue("sv002", out var sv2)
+            || !students.TryGetValue("sv003", out var sv3)
+            || !lecturers.TryGetValue("gv001", out var gv1)
+            || !lecturers.TryGetValue("gv003", out var gv3)
+            || fpt is null || vnpt is null || vng is null)
+        {
+            return;
+        }
+
+        lecturers.TryGetValue("gv006", out var gv6);
+        gv6 ??= gv3;
+        var now = DateTime.UtcNow;
+
+        var fptPost = await db.JobPosts.FirstOrDefaultAsync(j => j.CompanyId == fpt.Id, ct);
+        var vnptPost = await db.JobPosts.FirstOrDefaultAsync(j => j.CompanyId == vnpt.Id, ct);
+        var vngPost = await db.JobPosts.FirstOrDefaultAsync(j => j.CompanyId == vng.Id, ct);
+        var tmaPost = tma is not null ? await db.JobPosts.FirstOrDefaultAsync(j => j.CompanyId == tma.Id, ct) : null;
+
+        var fptMember = await db.CompanyMembers.FirstOrDefaultAsync(m => m.CompanyId == fpt.Id, ct);
+        var app1 = fptPost is null ? null : new JobApplication
+        {
+            JobPostId = fptPost.Id, StudentId = sv1.UserId, CvUrl = "/api/files/cv-sv001.pdf",
+            CoverLetter = "Em đã tích lũy 118 tín chỉ và hoàn thành TTCS, mong muốn tham gia đội ngũ .NET/React tại FPT Software.",
+            Status = ApplicationStatus.Accepted, OfferedAt = now.AddDays(-50), OfferExpiresAt = now.AddDays(-47), RespondedAt = now.AddDays(-49)
+        };
+        var app2 = vnptPost is null ? null : new JobApplication
+        {
+            JobPostId = vnptPost.Id, StudentId = sv2.UserId, CvUrl = "/api/files/cv-sv002.pdf",
+            CoverLetter = "Em mong muốn thực tập phát triển ứng dụng Web và cơ sở dữ liệu phục vụ chuyển đổi số tại Đồng Tháp.",
+            Status = ApplicationStatus.Accepted, OfferedAt = now.AddDays(-24), OfferExpiresAt = now.AddDays(-21), RespondedAt = now.AddDays(-23)
+        };
+        var app3 = vngPost is null ? null : new JobApplication
+        {
+            JobPostId = vngPost.Id, StudentId = sv3.UserId, CvUrl = "/api/files/cv-sv003.pdf",
+            CoverLetter = "Em có kinh nghiệm TypeScript/React qua đồ án học phần và mong muốn thực tập công sở tại VNG.",
+            Status = ApplicationStatus.Accepted, OfferedAt = now.AddDays(-18), OfferExpiresAt = now.AddDays(-15), RespondedAt = now.AddDays(-17)
+        };
+        if (app1 is not null) { db.Applications.Add(app1); fptPost!.AcceptedCount += 1; }
+        if (app2 is not null) { db.Applications.Add(app2); vnptPost!.AcceptedCount += 1; }
+        if (app3 is not null) { db.Applications.Add(app3); vngPost!.AcceptedCount += 1; }
+
+        if (students.TryGetValue("sv004", out var sv4) && tmaPost is not null)
+        {
+            db.Applications.Add(new JobApplication
+            {
+                JobPostId = tmaPost.Id, StudentId = sv4.UserId, CvUrl = "/api/files/cv-sv004.pdf",
+                CoverLetter = "Em mong muốn ứng tuyển vị trí Automation QA tại TMA Solutions cho kỳ thực tập công sở.",
+                Status = ApplicationStatus.Sent
+            });
+        }
+        await db.SaveChangesAsync(ct);
+
+        // 1. SV001: Hồ sơ TTTN đã hoàn thành & công bố điểm (Passed)
+        var intern1 = new InternshipEntity
+        {
+            PeriodId = primaryPeriod.Id, StudentId = sv1.UserId, CompanyId = fpt.Id, ApplicationId = app1?.Id,
+            LecturerId = gv1.UserId, ReviewerId = gv3.UserId, MentorUserId = fptMember?.UserId,
+            Source = InternshipSource.SystemOffer, Status = InternshipStatus.Passed,
+            CompanyName = fpt.Name, CompanyTaxCode = fpt.TaxCode, WorkAddress = fpt.Address,
+            PositionTitle = fptPost?.Title ?? "Thực tập sinh Lập trình .NET / React",
+            MentorName = fpt.RepresentativeName, MentorEmail = fpt.ContactEmail, MentorPhone = fpt.ContactPhone,
+            StartDate = now.AddDays(-45), EndDate = now.AddDays(-3),
+            CompanyScore = 9.0m, ProcessScore = 8.8m, ReportScore = 8.9m, ReviewerScore = 8.7m, FinalScore = 8.87m,
+            IsScorePublished = true, ScorePublishedAt = now.AddDays(-1), IsScoreLocked = true
+        };
+
+        // 2. SV002: Hồ sơ TTTN đang thực tập tại Đồng Tháp (Active)
+        var intern2 = new InternshipEntity
+        {
+            PeriodId = primaryPeriod.Id, StudentId = sv2.UserId, CompanyId = vnpt.Id, ApplicationId = app2?.Id,
+            LecturerId = gv3.UserId, ReviewerId = gv6.UserId,
+            Source = InternshipSource.SystemOffer, Status = InternshipStatus.Active,
+            CompanyName = vnpt.Name, CompanyTaxCode = vnpt.TaxCode, WorkAddress = vnpt.Address,
+            PositionTitle = vnptPost?.Title ?? "Thực tập sinh Phát triển Web & CSDL",
+            MentorName = vnpt.RepresentativeName, MentorEmail = vnpt.ContactEmail, MentorPhone = vnpt.ContactPhone,
+            StartDate = now.AddDays(-22), EndDate = now.AddDays(62)
+        };
+
+        // 3. SV003: Hồ sơ TTCS đang thực tập tại VNG (Active)
+        var intern3 = new InternshipEntity
+        {
+            PeriodId = officePeriod.Id, StudentId = sv3.UserId, CompanyId = vng.Id, ApplicationId = app3?.Id,
+            LecturerId = gv6.UserId,
+            Source = InternshipSource.SystemOffer, Status = InternshipStatus.Active,
+            CompanyName = vng.Name, CompanyTaxCode = vng.TaxCode, WorkAddress = vng.Address,
+            PositionTitle = vngPost?.Title ?? "Thực tập sinh Frontend TypeScript / React",
+            MentorName = vng.RepresentativeName, MentorEmail = vng.ContactEmail, MentorPhone = vng.ContactPhone,
+            StartDate = now.AddDays(-16), EndDate = now.AddDays(40)
+        };
+
+        db.Internships.AddRange(intern1, intern2, intern3);
+        await db.SaveChangesAsync(ct);
+
+        for (int w = 1; w <= 6; w++)
+        {
+            db.WeeklyLogs.Add(new WeeklyLog
+            {
+                InternshipId = intern1.Id, WeekNo = w,
+                TasksDone = $"Tuần {w}: Triển khai module API & giao diện React theo sprint doanh nghiệp.",
+                Results = $"Hoàn thành 100% task tuần {w}, vượt qua code review từ mentor.",
+                NextWeekPlan = w < 6 ? $"Tiếp tục tối ưu hiệu năng và kiểm thử tuần {w + 1}." : "Tổng hợp số liệu hoàn thiện báo cáo.",
+                SubmittedAt = now.AddDays(-42 + w * 6), IsLate = false, Status = WeeklyLogStatus.Approved,
+                MentorConfirmed = true, MentorConfirmedAt = now.AddDays(-41 + w * 6), MentorNote = "Sinh viên chủ động, hoàn thành tốt.",
+                LecturerComment = "Tiến độ đạt yêu cầu.", LecturerReviewedAt = now.AddDays(-40 + w * 6)
+            });
+        }
+        for (int w = 1; w <= 4; w++)
+        {
+            db.WeeklyLogs.Add(new WeeklyLog
+            {
+                InternshipId = intern2.Id, WeekNo = w,
+                TasksDone = $"Tuần {w}: Xây dựng biểu mẫu và truy vấn dữ liệu trên hệ thống hành chính công VNPT-IT.",
+                Results = $"Hoàn tất chức năng tuần {w} và đồng bộ Git.",
+                NextWeekPlan = $"Phối hợp mentor kiểm thử tích hợp tuần {w + 1}.",
+                SubmittedAt = now.AddDays(-20 + w * 5), IsLate = false, Status = WeeklyLogStatus.Approved,
+                MentorConfirmed = true, MentorConfirmedAt = now.AddDays(-19 + w * 5),
+                LecturerComment = "Báo cáo tuần rõ ràng.", LecturerReviewedAt = now.AddDays(-18 + w * 5)
+            });
+        }
+        for (int w = 1; w <= 3; w++)
+        {
+            var isLate = w == 3;
+            db.WeeklyLogs.Add(new WeeklyLog
+            {
+                InternshipId = intern3.Id, WeekNo = w,
+                TasksDone = $"Tuần {w}: Phát triển component giao diện TypeScript và tối ưu state frontend.",
+                Results = $"Hoàn thành giao diện sprint tuần {w}.",
+                NextWeekPlan = "Bổ sung unit test cho màn hình mới.",
+                SubmittedAt = now.AddDays(-15 + w * 5), IsLate = isLate,
+                Status = isLate ? WeeklyLogStatus.Late : WeeklyLogStatus.Approved,
+                MentorConfirmed = !isLate,
+                LecturerComment = isLate ? null : "Đúng tiến độ.", LecturerReviewedAt = isLate ? null : now.AddDays(-13 + w * 5)
+            });
+        }
+
+        const string sampleSha = "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0";
+        db.Reports.AddRange(
+            new ReportSubmission { InternshipId = intern1.Id, Type = ReportType.Proposal, FileUrl = "/api/files/sv001-proposal.pdf", FileName = "DeCuong_TTTN_SV001.pdf", FileSizeBytes = 412800, FileSha256 = sampleSha, Version = 1, Status = ReportStatus.Locked, Feedback = "Đề cương đạt chuẩn Khoa CNTT.", ReviewedByUserId = gv1.UserId, ReviewedAt = now.AddDays(-38), IsLocked = true },
+            new ReportSubmission { InternshipId = intern1.Id, Type = ReportType.FinalReport, FileUrl = "/api/files/sv001-final.pdf", FileName = "BaoCao_TTTN_SV001.pdf", FileSizeBytes = 2480120, FileSha256 = sampleSha, Version = 1, Status = ReportStatus.Locked, Feedback = "Báo cáo đầy đủ số liệu và minh chứng sản phẩm.", ReviewedByUserId = gv1.UserId, ReviewedAt = now.AddDays(-4), IsLocked = true },
+            new ReportSubmission { InternshipId = intern2.Id, Type = ReportType.Proposal, FileUrl = "/api/files/sv002-proposal.pdf", FileName = "DeCuong_TTTN_SV002.pdf", FileSizeBytes = 389400, FileSha256 = sampleSha, Version = 1, Status = ReportStatus.Approved, Feedback = "Đồng ý hướng đề tài chuyển đổi số.", ReviewedByUserId = gv3.UserId, ReviewedAt = now.AddDays(-14), IsLocked = false }
+        );
+
+        const string evalCriteria = "[{\"name\":\"Ý thức kỷ luật & Tác phong\",\"weight\":0.3,\"score\":9},{\"name\":\"Năng lực chuyên môn\",\"weight\":0.4,\"score\":9},{\"name\":\"Báo cáo & Trình bày\",\"weight\":0.3,\"score\":8.7}]";
+        db.Evaluations.AddRange(
+            new Evaluation { InternshipId = intern1.Id, EvaluatorId = fptMember?.UserId ?? admin?.Id ?? gv1.UserId, EvaluatorRole = EvaluatorRole.Company, CriteriaJson = evalCriteria, Score = 9.0m, Comment = "Sinh viên tiếp thu nhanh, đáp ứng tốt tiến độ dự án.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-3) },
+            new Evaluation { InternshipId = intern1.Id, EvaluatorId = gv1.UserId, EvaluatorRole = EvaluatorRole.LecturerProcess, CriteriaJson = evalCriteria, Score = 8.85m, Comment = "Nộp nhật ký đầy đủ và bảo vệ báo cáo mạch lạc.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-2) },
+            new Evaluation { InternshipId = intern1.Id, EvaluatorId = gv3.UserId, EvaluatorRole = EvaluatorRole.Reviewer, CriteriaJson = evalCriteria, Score = 8.7m, Comment = "Sản phẩm demo chạy ổn định, kiến trúc rõ ràng.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-2) }
+        );
+
+        db.Meetings.AddRange(
+            new Meeting { InternshipId = intern1.Id, LecturerId = gv1.UserId, ScheduledAt = now.AddDays(-10), LocationOrLink = "Google Meet · Khoa CN&KT", Agenda = "Rà soát chương 3 báo cáo thực tập tốt nghiệp và sản phẩm demo", Minutes = "Sinh viên đã hoàn thiện luồng nghiệp vụ chính, thống nhất bổ sung phần kiểm thử hiệu năng trước ngày nộp bản cuối." },
+            new Meeting { InternshipId = intern2.Id, LecturerId = gv3.UserId, ScheduledAt = now.AddDays(-7), LocationOrLink = "Phòng B2.04 · ĐH Đồng Tháp", Agenda = "Duyệt đề cương và thống nhất lịch nộp nhật ký tuần", Minutes = "Đã thông qua đề cương thực tập tại VNPT Đồng Tháp." },
+            new Meeting { InternshipId = intern3.Id, LecturerId = gv6.UserId, ScheduledAt = now.AddDays(3), LocationOrLink = "https://meet.google.com/dthu-intern", Agenda = "Kiểm tra tiến độ tuần 3 và nhắc nộp nhật ký đúng hạn", Minutes = null }
+        );
+
+        db.CompanyFeedbacks.Add(new CompanyFeedback
+        {
+            InternshipId = intern1.Id, StudentId = sv1.UserId, CompanyId = fpt.Id, Rating = 5,
+            Comment = "Môi trường chuyên nghiệp, mentor hướng dẫn tận tình quy trình phát triển phần mềm thực tế."
+        });
+
+        db.Notifications.AddRange(
+            new Notification { UserId = sv2.UserId, Title = "Đề cương đã được phê duyệt", Message = "GVHD ThS. Lê Minh Thư đã duyệt đề cương thực tập của bạn.", Type = "ReportReviewed", ReferenceId = intern2.Id.ToString(), Channel = NotificationChannel.Web },
+            new Notification { UserId = gv1.UserId, Title = "Hồ sơ TTTN đã chốt điểm", Message = "Điểm tổng kết của sinh viên Nguyễn Văn An (8.87) đã được công bố.", Type = "ScorePublished", ReferenceId = intern1.Id.ToString(), Channel = NotificationChannel.Web }
+        );
+        if (admin is not null)
+        {
+            db.Notifications.Add(new Notification
+            {
+                UserId = admin.Id, Title = "Đồng bộ dữ liệu cổng thông tin & tuyển dụng",
+                Message = "Hệ thống đã đồng bộ đầy đủ tin tuyển dụng 40 ngành đào tạo và quy trình thực tập HK1 (2026–2027).",
+                Type = "System", Channel = NotificationChannel.Web
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     private User User(string email, string username, string name, Role role, string password) => new()
@@ -440,4 +953,77 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher)
         Role = role,
         PasswordHash = hasher.Hash(password)
     };
+
+    private static CrawledPortalSeedPayload LoadCrawledPortalSeed() =>
+        LoadJsonSeed(".PortalSeed.dthu_portal_seed.json", new CrawledPortalSeedPayload([], []));
+
+    private static CrawledJobsSeedPayload LoadCrawledJobsSeed() =>
+        LoadJsonSeed(".PortalSeed.dthu_jobs_seed.json", new CrawledJobsSeedPayload([], []));
+
+    private static T LoadJsonSeed<T>(string resourceSuffix, T fallback)
+    {
+        var assembly = typeof(DbSeeder).Assembly;
+        var resourceName = assembly.GetManifestResourceNames()
+            .FirstOrDefault(n => n.EndsWith(resourceSuffix, StringComparison.OrdinalIgnoreCase));
+        if (resourceName is null)
+            return fallback;
+
+        using var stream = assembly.GetManifestResourceStream(resourceName);
+        if (stream is null)
+            return fallback;
+
+        var parsed = System.Text.Json.JsonSerializer.Deserialize<T>(
+            stream,
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        return parsed ?? fallback;
+    }
+
+    private sealed record CrawledPortalSeedPayload(
+        IReadOnlyList<CrawledNewsSeed> News,
+        IReadOnlyList<CrawledGallerySeed> Gallery);
+
+    private sealed record CrawledNewsSeed(
+        string Title,
+        string Category,
+        string Summary,
+        string Content,
+        string? ImageUrl,
+        DateTime PublishedAt,
+        bool IsFeatured,
+        string AuthorName);
+
+    private sealed record CrawledGallerySeed(
+        string Title,
+        string Category,
+        string Caption,
+        string ImageUrl,
+        string? TakenAt);
+
+    private sealed record CrawledJobsSeedPayload(
+        IReadOnlyList<CrawledCompanySeed> Companies,
+        IReadOnlyList<CrawledJobSeed> Jobs);
+
+    private sealed record CrawledCompanySeed(
+        string TaxCode,
+        string Name,
+        string Address,
+        string Industry,
+        string? Website,
+        string Description,
+        string? LogoUrl,
+        string RepresentativeName,
+        string ContactEmail,
+        string ContactPhone);
+
+    private sealed record CrawledJobSeed(
+        string CompanyTaxCode,
+        string Title,
+        string InternshipType,
+        string Major,
+        string Description,
+        string Requirements,
+        string Location,
+        string WorkMode,
+        string Allowance,
+        int Quota);
 }

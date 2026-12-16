@@ -3,8 +3,8 @@
 
 | Thuộc tính | Nội dung |
 |---|---|
-| Phiên bản | 1.3 (chuẩn hóa nghiệp vụ, Blockchain, RAG Chatbot & phân công nhóm 5 thành viên) |
-| Ngày lập | 10/12/2026 (rà soát & chuẩn hóa v1.3 ngày 14/12/2026) |
+| Phiên bản | 1.4 (gộp phần việc TV1 + TV4 về Thành viên 1 — Nhóm trưởng đã hoàn thành; phân công lại cho nhóm 4 thành viên: TV1, TV2, TV3, TV5) |
+| Ngày lập | 10/12/2026 (cập nhật v1.4 ngày 16/12/2026) |
 | Loại thực tập | Thực tập công sở (TTCS), Thực tập tốt nghiệp (TTTN) |
 | 3 module chính | Sinh viên, Giảng viên, Nhà tuyển dụng |
 | Công nghệ bổ sung | Blockchain (xác thực chứng nhận) và RAG Chatbot (hỏi đáp quy chế, hồ sơ) |
@@ -30,7 +30,7 @@
 16. Trợ lý ảo RAG Chatbot
 17. Lộ trình triển khai (16 tuần song song)
 18. Quy chuẩn nghiệp vụ và cấu hình chốt cho đồ án
-19. Phân công nhóm 5 thành viên
+19. Phân công nhóm 4 thành viên (TV1 Nhóm trưởng & 3 thành viên còn lại)
 
 ---
 
@@ -1057,14 +1057,14 @@ flowchart LR
 
 ## 17. Lộ trình triển khai (16 tuần song song)
 
-Dự án được triển khai theo mô hình song song trong **16 tuần** cho nhóm 5 thành viên:
+Dự án được triển khai theo cơ cấu **4 thành viên** (`TV1 Nhóm trưởng`, `TV2`, `TV3`, `TV5`). Các phân hệ thuộc phạm vi **Thành viên 1 (Nhóm trưởng)** — gồm Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình — đã **hoàn thành 100%** và nghiệm thu; phần lộ trình còn lại tập trung hoàn thiện và kiểm thử chéo cho **TV2**, **TV3** và **TV5**:
 
 | Giai đoạn | Thời gian | Nội dung thực hiện song song | Đầu ra chính |
 |---|---|---|---|
-| **GĐ1: Khởi động & Nền tảng** | Tuần 1 – 2 | Chốt BA v1.3, thiết kế ERD/API contract, dựng repo, Docker (SQL Server/Postgres + pgvector, Redis), CI/CD, Auth JWT | Tài liệu BA v1.3, DB schema, khung Backend & Frontend |
-| **GĐ2: MVP Nghiệp vụ lõi** | Tuần 3 – 7 | **Luồng A:** Đợt thực tập, Import SV/GV, Đăng ký thực tập, Duyệt & Phân công.<br>**Luồng B:** DN, Tin tuyển dụng, Ứng tuyển, Phỏng vấn, Đề nghị (`Offers`). | Chạy trọn luồng đăng ký từ 3 nguồn và phân công GVHD/GVPB |
-| **GĐ3: Theo dõi, Điểm, Blockchain & RAG** | Tuần 8 – 12 | **Luồng C:** Đề cương, Nhật ký tuần, Báo cáo, Rubric chấm điểm.<br>**Luồng D:** Smart contract `InternshipRegistry`, Worker hàng đợi, trang `/verify`.<br>**Luồng E:** RAG Chatbot (`kb_*`, `pgvector`, phân quyền). | Hoàn chỉnh toàn bộ nghiệp vụ, cấp/xác minh chứng nhận và Chatbot |
-| **GĐ4: Tích hợp, Kiểm thử & Nghiệm thu** | Tuần 13 – 16 | Tích hợp chéo E2E, kiểm thử tải ngày mở đăng ký (500 CCU), kiểm thử bảo mật & phân quyền, sửa lỗi, hoàn thiện báo cáo đồ án | Bản release ổn định, test report, slide & demo bảo vệ |
+| **GĐ1: Khởi động & Nền tảng** | Tuần 1 – 2 | Chốt BA v1.4, thiết kế ERD/API contract, dựng repo, Docker (SQL Server + Qdrant HNSW), CI/CD, Auth JWT *(TV2 phụ trách nền tảng)* | Tài liệu BA v1.4, DB schema, khung Backend & Frontend |
+| **GĐ2: MVP Nghiệp vụ lõi** | Tuần 3 – 7 | **Luồng A (TV2):** Đợt thực tập, Import SV/GV, Portal Tin tức/Ảnh/Biểu mẫu.<br>**Luồng B (TV3):** Doanh nghiệp, Tin tuyển dụng, Ứng tuyển, Đề nghị (`Offers`), Đọc/Gửi phỏng vấn.<br>**Luồng C (TV1 Nhóm trưởng — ✅ Đã xong):** Đăng ký thực tập 3 nguồn, Duyệt & Phân công GVHD/GVPB/Mentor. | Chạy trọn luồng đăng ký từ 3 nguồn và phân công GVHD/GVPB |
+| **GĐ3: Theo dõi, Điểm, Blockchain & RAG** | Tuần 8 – 12 | **Luồng D (TV1 Nhóm trưởng — ✅ Đã xong):** Đề cương, Nhật ký tuần, Báo cáo, Đổi/Hủy nơi, Smart contract `InternshipRegistry`, Worker, `/xac-minh`, RAG Chatbot (`Qdrant` + `BM25`).<br>**Luồng E (TV5):** Rubric chấm điểm, Khóa/công bố điểm, Trung tâm thông báo, Dashboard thống kê. | Hoàn chỉnh toàn bộ nghiệp vụ, chấm điểm, cấp/xác minh chứng nhận và Chatbot |
+| **GĐ4: Tích hợp, Kiểm thử & Nghiệm thu** | Tuần 13 – 16 | Tích hợp chéo E2E giữa **TV2 – TV3 – TV5** với lõi **TV1 (Nhóm trưởng)** đã xong; kiểm thử tải (500 CCU), bảo mật & phân quyền, sửa lỗi, hoàn thiện báo cáo đồ án | Bản release ổn định, test report, slide & demo bảo vệ |
 
 ---
 
@@ -1098,25 +1098,35 @@ Tất cả các điểm nghiệp vụ trước đây cần xác nhận đã đư
 
 ---
 
-## 19. Phân công nhóm 5 thành viên
+## 19. Phân công nhóm 4 thành viên (TV1 Nhóm trưởng & 3 thành viên còn lại)
 
-### 19.1 Phân công theo module, model và màn hình
+> **Cập nhật tổ chức nhóm (v1.4 — 16/12/2026):** Phần việc **Blockchain & RAG Chatbot (TV1 cũ)** và **Thực tập & Theo dõi quá trình (TV4 cũ)** đã được hợp nhất về **Thành viên 1 (Nhóm trưởng)** và **hoàn thành 100%** (đã nghiệm thu Backend `106/106`, Hardhat `34/34`, RAG Benchmark `20/20`, E2E SQL Server `20/20`, Playwright `5` vai trò `0` lỗi). Giữ nguyên mã số các thành viên còn lại (`TV2`, `TV3`, `TV5`; không còn `TV4`) và tái cân bằng chi tiết khối lượng công việc cho 3 thành viên còn lại.
 
-| Thành viên | Vai trò chính | Model / Bảng sở hữu | Phạm vi phụ trách (Backend, Frontend, Tài liệu) | Đầu ra bàn giao & kiểm thử |
-|---|---|---|---|---|
-| **Thành viên 1 (Nhóm trưởng)** | Blockchain & RAG Chatbot (điều phối chung) | `BLOCKCHAIN_RECORDS`, `blockchain_issuers`, `kb_documents`, `kb_chunks`, `chat_sessions`, `chat_messages` | **Blockchain:** Smart contract `InternshipRegistry.sol` (Hardhat/Foundry, deploy Polygon Amoy); `BlockchainService` & Worker hàng đợi bất đồng bộ (`Queued` → `Sent` → `Confirmed`/`Failed`, `retry_count`); sinh PDF/JSON gắn mã QR; màn hình cấp/thu hồi chứng nhận, quản lý `ISSUER_ROLE` & trang `/verify`.<br>**RAG Chatbot:** `pgvector` (`top_k = 5`), phân quyền tri thức 5 vai trò, trích dẫn nguồn (`citations_json`), giao diện Chatbot & quản trị tri thức. | Contract verified trên testnet, test `issue`/`revoke`/`verify`, luồng cấp & xác minh QR đầu-cuối; Chatbot RAG đúng phân quyền & có trích dẫn; review tiến độ nhóm |
-| **Thành viên 2** | Nền tảng, Auth, Đợt thực tập & Quản trị lõi | `USERS`, `STUDENTS`, `LECTURERS`, `PERIODS`, `attachments`, `consents`, `audit_logs` | Dựng khung repo, Docker, CI/CD, DB migrations; Auth (JWT access `30 phút` + refresh `7 ngày`, đăng nhập Email/MSSV); `FileService` (`attachments` dùng chung); `consents` chia sẻ CV; `PeriodService` (đợt, `PeriodConfig`, kiểm tra điều kiện); Import SV/GV; phân công GVHD/GVPB; `AuditLog` | DB schema chuẩn §10, module Auth, Upload dùng chung & Admin Đợt/Tài khoản/Phân công, kiểm thử phân quyền API |
-| **Thành viên 3** | Module Doanh nghiệp & Sàn Tuyển dụng | `COMPANIES`, `COMPANY_MEMBERS`, `JOB_POSTS`, `APPLICATIONS`, `OFFERS`, `interviews` | `CompanyService` (đăng ký, xác thực DN, `company_role` HR/Mentor); `JobPostService` (đăng/duyệt/đóng/hoàn chỉ tiêu `BR-22`); `ApplicationService`, `Offers` (`72h` tự tạo đăng ký `Chờ duyệt`) & `interviews`; màn hình công khai tin tuyển dụng & workspace NTD | Toàn bộ luồng NTD – Ứng tuyển – Đề nghị – Tự tạo đăng ký `Chờ duyệt`, unit & integration test |
-| **Thành viên 4** | Module Thực tập & Theo dõi quá trình | `INTERNSHIPS`, `WEEKLY_LOGS`, `REPORTS`, `change_requests`, `appointments` | `InternshipService` (đăng ký tự liên hệ, Khoa phân công, yêu cầu đổi/hủy nơi thực tập `BR-13`); `TrackingService` (đề cương TTTN, nhật ký tuần `BR-23`/`BR-24`, báo cáo cuối, lịch hẹn GVHD); màn hình SV (đăng ký, đề cương, nhật ký, báo cáo, đổi/hủy) & màn hình GV (duyệt đề cương, nhận xét nhật ký) | Toàn bộ luồng từ `Pending` → `Approved` → `Active` → `Grading`, kiểm thử ràng buộc nhật ký, báo cáo & đổi nơi |
-| **Thành viên 5** | Đánh giá điểm, Thông báo, Thống kê & QA | `EVALUATIONS`, `notifications` | `EvaluationService` & `ScoringCalculator` (rubric quá trình/báo cáo/DN, `BR-27`/`BR-28`, công bố & khóa/mở khóa điểm); `Notifier` dùng chung & Trung tâm thông báo (Web/Email theo ma trận §11); Dashboard thống kê & xuất báo cáo Excel/PDF; lập test plan E2E & kiểm thử tải (500 CCU) | Toàn bộ luồng chấm & công bố điểm, unit test `ScoringCalculator`, hệ thống thông báo, báo cáo kiểm thử E2E & tải |
+### 19.1 Phân công theo module, model, API và màn hình
 
-### 19.2 Ma trận khớp nối dữ liệu & API giữa 5 thành viên
+| Thành viên | Trạng thái | Vai trò & Phạm vi module | Model / Bảng sở hữu | Khối lượng API & Màn hình Frontend | Đầu ra bàn giao & kiểm thử |
+|---|---|---|---|---|---|
+| **Thành viên 1 (Nhóm trưởng)** | ✅ **Hoàn thành 100%** | **Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình** *(hợp nhất TV1 + TV4)* | `BlockchainRecords`, `BlockchainIssuers`, `KnowledgeDocuments`, `KnowledgeChunks`, `ChatSessions`, `ChatMessages`, `Internships`, `WeeklyLogs`, `Reports`, `ChangeRequests`, `Meetings`, `CompanyFeedbacks` (12 bảng) | **60/60 API** (`14` Blockchain + `16` Chat/KB + `30` Thực tập/Theo dõi) · **17 màn hình/widget** (`/xac-minh`, `/verify`, `/app/chung-nhan`, `/app/chung-nhan-cua-toi`, `/app/tri-thuc-chatbot`, `ChatbotWidget`, 12 màn hình Thực tập & Theo dõi qua 4 vai trò) | Đã bàn giao & nghiệm thu toàn phần ([BA Nhóm trưởng](docs/BA_ThanhVien1_NhomTruong.md), [Báo cáo Nhóm trưởng](docs/BaoCao_ThanhVien1_NhomTruong.md)) |
+| **Thành viên 2** | ⏳ Đang thực hiện | **Nền tảng, Auth, Đợt thực tập, Tài khoản, Tệp & Cổng thông tin (Portal)** | `Users`, `Students`, `Lecturers`, `Periods`, `Attachments`, `PortalNews`, `GalleryPhotos`, `FormTemplates`, `AuditLogs` *(mở rộng thêm Portal Tin tức, Ảnh, Biểu mẫu từ BA v1.3 để cân bằng tải)* | **~31 API** (`/api/auth/login`, `/api/me/*`, `/api/public/periods`, `/api/public/portal`, `/api/admin/users/*`, `audit-logs`, `lecturers`, `news/*`, `gallery/*`, `/api/periods/*`, `/api/files/*`, `/api/forms/*`) · **~10 màn hình** (Trang chủ, Tin tức, Thư viện ảnh, Biểu mẫu, Đăng nhập, Đổi MK, Hồ sơ SV, QL Đợt, QL Người dùng/Import, Nhật ký hệ thống/Tin tức/Ảnh) | Chuẩn hóa Auth JWT + `FileService` + `PeriodService` + `AdminService` + `PortalService`; Unit test Auth/Period/Eligibility + RBAC API & responsive Portal ([BA TV2](docs/BA_ThanhVien2_NenTang_Auth_DotThucTap.md)) |
+| **Thành viên 3** | ⏳ Đang thực hiện | **Doanh nghiệp, Sàn Tuyển dụng, Ứng tuyển, Offer 72h & Bảng điều khiển Doanh nghiệp** | `Companies`, `CompanyMembers`, `JobPosts`, `Applications` *(cùng logic `Offer 72h`, hoàn chỉ tiêu `BR-22`, tích hợp `AcceptOfferAsync` tạo hồ sơ `SystemOffer`)* | **~28 API** (`/api/auth/register-company`, `/api/companies/*`, `/api/job-posts/*`, `/api/applications/*`, `/api/dashboard/company`) · **~8 màn hình** (Đăng ký DN, Tin tuyển dụng công khai + Chi tiết tin, Ứng tuyển của tôi SV, Bảng điều khiển DN, Hồ sơ & Thành viên DN, QL Tin tuyển dụng, Xử lý Ứng viên/Offer, Duyệt DN & Duyệt tin phía Giáo vụ) | Chạy trọn luồng Xác thực DN → Đăng/Duyệt tin → Ứng tuyển → Offer 72h → Sinh `Internship` `SystemOffer`; Unit test `CompanyService`/`JobPostService`/`ApplicationService` + E2E (`BR-05`..`BR-08`, `BR-22`) ([BA TV3](docs/BA_ThanhVien3_DoanhNghiep_TuyenDung.md)) |
+| **Thành viên 5** | ⏳ Đang thực hiện | **Đánh giá & Chấm điểm Rubric, Trung tâm Thông báo, Thống kê tổng hợp & QA toàn hệ thống** | `Evaluations`, `Notifications` *(đọc tổng hợp từ `Internships`, `Reports`, `WeeklyLogs`, `Periods` để tính điểm, thống kê & điều phối QA)* | **~14 API + QA toàn hệ thống** (`/api/evaluations/*`, `/api/periods/{id}/publish-scores`, `/api/notifications/*`, `/api/dashboard/student`, `/api/dashboard/lecturer`, `/api/admin/stats`) · **~8 màn hình & trung tâm QA** (Bảng điểm & Rubric SV, Chấm điểm GVHD/GVPB, Chấm điểm DN, Công bố & Khóa/Mở khóa điểm Giáo vụ, Trung tâm Thông báo/Broadcast, Dashboard SV/GV/Admin) | Hoàn thiện `EvaluationService`, `ScoringCalculator`, `NotificationService`, `DashboardService`; Unit test tính điểm `BR-14`/`BR-15`/`BR-27`/`BR-28`, kích hoạt `BR-19` với TV1, kiểm thử tải 500 CCU & E2E toàn nhóm ([BA TV5](docs/BA_ThanhVien5_DanhGia_ThongBao_ThongKe.md)) |
 
-| Luồng giao tiếp (Bên tạo → Bên nhận) | Điểm khớp nối chuẩn (Model / API / Event) | Ràng buộc đồng bộ |
+### 19.2 Ma trận khớp nối dữ liệu & API giữa 4 thành viên
+
+| Luồng giao tiếp (Bên tạo → Bên nhận) | Điểm khớp nối chuẩn (Model / API / Service) | Ràng buộc đồng bộ & trạng thái |
 |---|---|---|
-| **TV2 → TV3, TV4, TV5, TV1** | `USERS` (JWT + `role`), `PERIODS` (`PeriodConfig`), `STUDENTS`, `LECTURERS`, `FileService` (`attachments`) | Mọi module dùng chung `CurrentUser`, `PeriodConfig` và API upload/download file của TV2 |
-| **TV3 → TV4** | SV xác nhận `OFFERS` → tạo bản ghi `INTERNSHIPS` (`Pending`, gắn `application_id`, `company_id`, `mentor_id`, `position`, `start_date`, `end_date`) | Chạy trong cùng transaction; nếu `INTERNSHIPS` từ Offer bị `Rejected`/`Cancelled`, TV4 gọi hàm hoàn `filled_count` trên `JOB_POSTS` của TV3 (`BR-22`) |
-| **TV4 → TV5** | `INTERNSHIPS` chuyển `Grading` (đủ `>= 80%` nhật ký `BR-23`, có `REPORTS` cuối hoặc ghi nhận không nộp) | TV5 đọc `INTERNSHIPS` + `PERIODS.config_json` để chấm `EVALUATIONS`, tính `final_score` (`BR-27`) và cập nhật `Passed`/`Failed` |
-| **TV5 → TV1** | `INTERNSHIPS` đạt `status = Passed`, `is_score_published = true`, `is_score_locked = true` (`BR-17`) | TV1 chỉ cho phép cấp `BLOCKCHAIN_RECORDS` khi thỏa `BR-17`; nếu mở khóa điểm (`BR-15`) và sửa kết quả đã cấp, phải thu hồi bản ghi cũ (`BR-19`) |
-| **TV1 ↔ TV2, TV3, TV4, TV5** | RAG Chatbot đọc `kb_chunks` + truy vấn read-only dữ liệu của `PERIODS`, `JOB_POSTS`, `INTERNSHIPS`, `WEEKLY_LOGS`, `EVALUATIONS` | Lọc bắt buộc theo `role` và `user_id` của người hỏi (§16.2) |
-| **TV1, TV2, TV3, TV4 → TV5** | Gọi `Notifier` của TV5 để tạo `notifications` và gửi Email theo ma trận §11 | Dùng chung danh sách mã sự kiện chuẩn (`PeriodOpened`, `OfferSent`, `EvaluationPublished`, `CertificateIssued`...) |
+| **TV2 → TV1 (Nhóm trưởng), TV3, TV5** | `Users` (JWT + `Role`), `Periods` (`PeriodConfig`), `Students`, `Lecturers`, `FileService` (`/api/files`), `AuditLogs` | Mọi phân hệ dùng chung `CurrentUser`, `PeriodConfig`, tải tệp bảo mật (`FileService`) và kiểm tra điều kiện đợt (`PeriodService.CheckEligibilityAsync`). |
+| **TV3 ↔ TV1 (Nhóm trưởng — ✅ API đích đã sẵn sàng)** | SV xác nhận Offer (`POST /api/applications/{id}/accept`) → tạo `Internships` (`Source = SystemOffer`, `Status = Pending`, gắn `ApplicationId`, `CompanyId`, `JobPostId`) | Chạy trong cùng transaction; nếu TV1 (Nhóm trưởng) từ chối/hủy hồ sơ `SystemOffer`, `InternshipService` tự động hoàn `AcceptedCount` và mở lại `JobPostStatus.Open` (`BR-22`). |
+| **TV1 (Nhóm trưởng) → TV5** | `Internships` (`Active → Grading` khi qua `ReportDeadline`), `WeeklyLogs` (tỷ lệ chuyên cần `BR-23`), `Reports` (`FinalReport`) | TV5 đọc `Internships` + `Periods.ConfigJson` để chấm `Evaluations`, tính `FinalScore` (`BR-27`), chốt `Passed`/`Failed`, công bố & khóa điểm (`BR-14`, `BR-15`). |
+| **TV5 → TV1 (Nhóm trưởng — ✅ API đích đã sẵn sàng)** | `Internships` đạt `Status = Passed`, `IsScorePublished = true`, `IsScoreLocked = true` (`BR-17`) | TV1 (`BlockchainService`) chỉ cho phép cấp chứng nhận khi thỏa `BR-17`; khi TV5 mở khóa điểm (`POST /api/evaluations/internship/{id}/unlock` — `BR-15`/`BR-19`), hệ thống tự động thu hồi bản ghi Blockchain cũ (`RevokeAsync`). |
+| **TV1, TV2, TV3 → TV5 (Thông báo)** | Gọi `NotificationService` của TV5 để ghi `Notifications` và gửi Email/Web theo ma trận §11 | Dùng chung mã sự kiện chuẩn (`PeriodOpened`, `OfferSent`, `Assigned`, `LogSubmitted`, `EvaluationPublished`, `CertificateIssued`...). |
+| **TV2, TV3, TV5 → TV1 (RAG Chatbot — ✅ Đã sẵn sàng)** | `ChatBusinessContext` đọc read-only `Periods`, `JobPosts`, `Internships`, `WeeklyLogs`, `Evaluations` | Lọc bắt buộc theo `Role` và `UserId` người hỏi (§16.2); tự động cập nhật khi TV2/TV3/TV5 ghi dữ liệu vào SQL Server. |
+
+### 19.3 Danh mục tài liệu phân công & báo cáo chi tiết
+
+| Thành viên | Tài liệu đặc tả BA chi tiết | Báo cáo nghiệm thu | Trạng thái |
+|---|---|---|---|
+| **Thành viên 1 (Nhóm trưởng)** | [docs/BA_ThanhVien1_NhomTruong.md](docs/BA_ThanhVien1_NhomTruong.md) | [docs/BaoCao_ThanhVien1_NhomTruong.md](docs/BaoCao_ThanhVien1_NhomTruong.md) · [Báo cáo RAG](docs/BaoCao_DanhGia_RAG_Chatbot.md) | ✅ Hoàn thành 100% |
+| **Thành viên 2** | [docs/BA_ThanhVien2_NenTang_Auth_DotThucTap.md](docs/BA_ThanhVien2_NenTang_Auth_DotThucTap.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
+| **Thành viên 3** | [docs/BA_ThanhVien3_DoanhNghiep_TuyenDung.md](docs/BA_ThanhVien3_DoanhNghiep_TuyenDung.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
+| **Thành viên 5** | [docs/BA_ThanhVien5_DanhGia_ThongBao_ThongKe.md](docs/BA_ThanhVien5_DanhGia_ThongBao_ThongKe.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |

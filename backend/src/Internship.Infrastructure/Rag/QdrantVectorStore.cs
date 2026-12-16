@@ -47,7 +47,13 @@ public sealed class QdrantVectorStore(HttpClient http, IOptions<RagOptions> opti
             using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
             var count = doc.RootElement.TryGetProperty("result", out var r) && r.TryGetProperty("points_count", out var p)
                 ? p.GetInt64() : 0;
-            return new VectorStoreHealth(ProviderName, true, O.Collection, count, $"Qdrant HNSW sẵn sàng ({count} vector)");
+            var vecSize = doc.RootElement.TryGetProperty("result", out var r2)
+                && r2.TryGetProperty("config", out var cfg)
+                && cfg.TryGetProperty("params", out var prm)
+                && prm.TryGetProperty("vectors", out var vecs)
+                && vecs.TryGetProperty("size", out var sz)
+                ? sz.GetInt32() : 0;
+            return new VectorStoreHealth(ProviderName, true, O.Collection, count, $"Qdrant HNSW sẵn sàng ({count} vector)", vecSize);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

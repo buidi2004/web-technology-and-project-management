@@ -29,6 +29,8 @@ yarn-error.*
 .env.*
 !.env.example
 *.local
+appsettings.local.json
+appsettings.*.local.json
 
 # dotnet
 *.user

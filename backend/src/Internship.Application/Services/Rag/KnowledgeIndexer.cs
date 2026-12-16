@@ -116,8 +116,11 @@ public sealed class KnowledgeIndexer(
             .ToListAsync(ct);
 
         var updatedPoints = new List<(Guid DocId, IReadOnlyList<VectorPoint> Points)>();
-        foreach (var d in stale) updatedPoints.Add((d.Id, await IndexAsync(d, ct)));
-        if (stale.Count > 0) await db.SaveChangesAsync(ct);
+        foreach (var d in stale)
+        {
+            updatedPoints.Add((d.Id, await IndexAsync(d, ct)));
+            await db.SaveChangesAsync(ct);
+        }
 
         if (vectorStore.ProviderName != "sqlserver")
         {
@@ -125,7 +128,8 @@ public sealed class KnowledgeIndexer(
             {
                 var sqlCount = await db.KbChunks.LongCountAsync(c => c.EmbeddingModel == model, ct);
                 var health = await vectorStore.HealthAsync(ct);
-                if (health.Healthy && health.PointCount != sqlCount)
+                var dimMismatch = health.VectorSize > 0 && health.VectorSize != embedder.Dimensions;
+                if (health.Healthy && (health.PointCount != sqlCount || dimMismatch))
                 {
                     await SyncAllSqlToVectorStoreAsync(ct);
                 }
@@ -239,53 +243,83 @@ public sealed class KnowledgeRetriever(
         }
 
         var model = embedder.Model;
+        var isNeural = !model.StartsWith("local-", StringComparison.OrdinalIgnoreCase);
         var pool = Math.Max(k * 3, o.CandidatePoolSize);
 
-        // 1) Nhánh Dense Vector (Qdrant HNSW hoặc fallback SQL).
-        var qv = (await embedder.EmbedAsync([QueryExpander.ToEmbeddingText(expanded)], ct))[0];
+        // 1) Nhánh Dense Vector (Qdrant HNSW hoặc fallback SQL; nếu embedding API lỗi thì tự fallback BM25).
+        float[]? qv = null;
         var backendUsed = vectorStore.ProviderName;
         IReadOnlyList<VectorSearchHit> denseHits = [];
         try
         {
+            qv = await embedder.EmbedQueryAsync(QueryExpander.ToEmbeddingText(expanded), ct);
             denseHits = await vectorStore.SearchAsync(qv, role, model, pool, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogWarning(ex, "Qdrant lỗi khi tìm kiếm, tự động chuyển sang SQL Server fallback");
-            backendUsed = "sqlserver-fallback";
+            logger.LogWarning(ex, "Dense vector search/embedding lỗi, tự động fallback sang SQL/BM25");
+            backendUsed = qv is null ? "bm25-fallback" : "sqlserver-fallback";
         }
 
-        // 2) Tải tập ứng viên hợp lệ theo phân quyền để chấm Okapi BM25 + Rerank (luôn đảm bảo lọc is_active & role).
+        // 2) Tải tập ứng viên hợp lệ theo phân quyền (dùng snapshot cache đã tách từ sẵn theo phiên bản KB).
         var q = db.KbChunks.AsNoTracking().Where(c => c.EmbeddingModel == model && c.Document.IsActive);
         if (role != KbVisibility.Admin)
         {
             var token = "," + role + ",";
             q = q.Where(c => ("," + c.Document.VisibilityRoles + ",").Contains(token));
         }
-        var sqlRows = await q.Select(c => new
-        {
-            c.Id, c.DocumentId, c.Document.Title, c.Document.Category, c.MetadataJson, c.Content, c.Embedding
-        }).ToListAsync(ct);
 
-        if (sqlRows.Count == 0)
+        var corpusKey = $"{model}|{role}";
+        if (o.CacheSeconds <= 0 || !cache.TryGetCorpus(corpusKey, out var snapshots))
+        {
+            var sqlRows = await q.Select(c => new
+            {
+                c.Id, c.DocumentId, c.Document.Title, c.Document.Category, c.MetadataJson, c.Content
+            }).ToListAsync(ct);
+
+            var built = new List<IndexedChunkSnapshot>(sqlRows.Count);
+            foreach (var r in sqlRows)
+            {
+                var section = SectionOf(r.MetadataJson);
+                var foldedAll = VietnameseText.Fold($"{r.Title}\n{section}\n{r.Content}");
+                var docTokenList = VietnameseText.Tokenize(foldedAll);
+                var docTokens = docTokenList.ToHashSet(StringComparer.Ordinal);
+                var docBigrams = new HashSet<string>(StringComparer.Ordinal);
+                for (var i = 0; i + 1 < docTokenList.Count; i++) docBigrams.Add(docTokenList[i] + "_" + docTokenList[i + 1]);
+                var titleTokens = VietnameseText.Tokenize($"{r.Title} {section}").ToHashSet(StringComparer.Ordinal);
+                built.Add(new IndexedChunkSnapshot(
+                    r.Id, r.DocumentId, r.Title, r.Category, section, r.Content,
+                    new Bm25Document(r.Id, r.Title, section, r.Content),
+                    foldedAll, docTokens, docBigrams, titleTokens));
+            }
+            snapshots = built;
+            if (o.CacheSeconds > 0)
+                cache.SetCorpus(corpusKey, snapshots, Math.Max(o.CacheSeconds, 120));
+        }
+
+        if (snapshots.Count == 0)
         {
             sw.Stop();
             return new RagRetrievalResult([], backendUsed, false, Math.Round(sw.Elapsed.TotalMilliseconds, 2), expanded.WasRewritten);
         }
 
-        // Nếu Qdrant chưa có dữ liệu hoặc vừa fallback → tính Dense Cosine trực tiếp trên SQL.
-        if (denseHits.Count == 0)
+        // Nếu Qdrant chưa có dữ liệu hoặc vừa fallback → chỉ nạp Embedding từ SQL khi cần.
+        Dictionary<Guid, byte[]>? extraEmbeddings = null;
+        if (denseHits.Count == 0 && qv is not null)
         {
             if (backendUsed == "qdrant") backendUsed = "sqlserver-fallback";
-            denseHits = sqlRows
-                .Select(r => new VectorSearchHit(r.Id, r.DocumentId, r.Title, r.Category, SectionOf(r.MetadataJson), r.Content,
-                    Math.Max(0, VectorMath.Cosine(qv, VectorMath.FromBytes(r.Embedding)))))
+            extraEmbeddings = await q.Select(c => new { c.Id, c.Embedding })
+                .ToDictionaryAsync(x => x.Id, x => x.Embedding, ct);
+            denseHits = snapshots
+                .Where(r => extraEmbeddings.ContainsKey(r.Id))
+                .Select(r => new VectorSearchHit(r.Id, r.DocumentId, r.Title, r.Category, r.Section, r.Content,
+                    Math.Max(0, VectorMath.Cosine(qv, VectorMath.FromBytes(extraEmbeddings[r.Id])))))
                 .OrderByDescending(x => x.Score)
                 .Take(pool)
                 .ToList();
         }
 
-        var bm25Docs = sqlRows.Select(r => new Bm25Document(r.Id, r.Title, SectionOf(r.MetadataJson), r.Content)).ToList();
+        var bm25Docs = snapshots.Select(r => r.Bm25Doc).ToList();
         var bm25Scores = Bm25Scorer.Score(expanded, bm25Docs);
         var bm25Ranked = bm25Scores
             .Where(kv => kv.Value > 0)
@@ -294,12 +328,25 @@ public sealed class KnowledgeRetriever(
             .Select((kv, idx) => (kv.Key, Rank: idx + 1))
             .ToDictionary(x => x.Key, x => x.Rank);
         var denseById = denseHits
-            .Where(h => h.Score >= 0.08)
-            .Select((h, idx) => (h.ChunkId, Hit: h, Rank: idx + 1))
+            .Select(h => (Hit: h, Calibrated: CalibrateDense(h.Score, isNeural)))
+            .Where(x => x.Calibrated >= 0.08)
+            .Select((x, idx) => (x.Hit.ChunkId, Hit: x.Hit with { Score = x.Calibrated }, Rank: idx + 1))
             .ToDictionary(x => x.ChunkId);
 
+        if (qv is not null && extraEmbeddings is null)
+        {
+            var bm25OnlyIds = bm25Ranked.Keys.Where(id => !denseById.ContainsKey(id)).ToList();
+            if (bm25OnlyIds.Count > 0)
+            {
+                extraEmbeddings = await db.KbChunks.AsNoTracking()
+                    .Where(c => bm25OnlyIds.Contains(c.Id))
+                    .Select(c => new { c.Id, c.Embedding })
+                    .ToDictionaryAsync(x => x.Id, x => x.Embedding, ct);
+            }
+        }
+
         // 3) Trộn RRF + Reranker đa tín hiệu (Cosine + BM25 + RRF + Phrase + Number + Coverage Gate).
-        var rowById = sqlRows.ToDictionary(r => r.Id);
+        var rowById = snapshots.ToDictionary(r => r.Id);
         var candidateIds = denseById.Keys.Union(bm25Ranked.Keys).Where(rowById.ContainsKey).ToList();
         var maxRrf = 2.0 / (RrfK + 1.0);
         var queryNumbers = expanded.CoreTokens.Where(t => t.All(char.IsDigit)).ToList();
@@ -311,12 +358,10 @@ public sealed class KnowledgeRetriever(
         foreach (var id in candidateIds)
         {
             var row = rowById[id];
-            var section = SectionOf(row.MetadataJson);
-            var foldedAll = VietnameseText.Fold($"{row.Title}\n{section}\n{row.Content}");
-            var docTokenList = VietnameseText.Tokenize(foldedAll);
-            var docTokens = docTokenList.ToHashSet(StringComparer.Ordinal);
-            var docBigrams = new HashSet<string>(StringComparer.Ordinal);
-            for (var i = 0; i + 1 < docTokenList.Count; i++) docBigrams.Add(docTokenList[i] + "_" + docTokenList[i + 1]);
+            var section = row.Section;
+            var foldedAll = row.FoldedAll;
+            var docTokens = row.DocTokens;
+            var docBigrams = row.DocBigrams;
 
             // Độ phủ từ khóa (gốc = 1.0, đồng nghĩa = 0.45) — cổng chặn câu hỏi ngoài phạm vi.
             double matchedW = 0, totalW = 0;
@@ -330,7 +375,11 @@ public sealed class KnowledgeRetriever(
             var bigramHits = queryBigrams.Count(docBigrams.Contains);
             var coverage = totalW <= 0 ? 0 : Math.Min(1.0, (matchedW + Math.Min(synHits, 3) * 0.45) / totalW);
 
-            var denseCosine = denseById.TryGetValue(id, out var dh) ? Math.Max(0, dh.Hit.Score) : Math.Max(0, VectorMath.Cosine(qv, VectorMath.FromBytes(row.Embedding)));
+            var denseCosine = denseById.TryGetValue(id, out var dh)
+                ? dh.Hit.Score
+                : qv is not null && extraEmbeddings is not null && extraEmbeddings.TryGetValue(id, out var emb)
+                    ? CalibrateDense(VectorMath.Cosine(qv, VectorMath.FromBytes(emb)), isNeural)
+                    : 0;
             var bm25Raw = bm25Scores.GetValueOrDefault(id, 0);
             var bm25Norm = bm25Raw <= 0 ? 0 : bm25Raw / (bm25Raw + 3.5);
 
@@ -342,17 +391,17 @@ public sealed class KnowledgeRetriever(
             var phraseBoost = expanded.KeyPhrases.Any(p => foldedAll.Contains(p, StringComparison.Ordinal)) ? 0.12 : 0;
             var bigramBoost = bigramHits > 0 ? Math.Min(0.10, bigramHits * 0.05) : 0;
             var numberBoost = queryNumbers.Count > 0 && queryNumbers.Any(n => docTokens.Contains(n)) ? 0.08 : 0;
-            var titleTokens = VietnameseText.Tokenize($"{row.Title} {section}").ToHashSet(StringComparer.Ordinal);
-            var titleBoost = expanded.CoreTokens.Any(t => t.Length >= 3 && titleTokens.Contains(t)) ? 0.06 : 0;
+            var titleBoost = expanded.CoreTokens.Any(t => t.Length >= 3 && row.TitleTokens.Contains(t)) ? 0.06 : 0;
 
             // Cổng chặn ngoài phạm vi: không khớp từ khóa nào HOẶC chỉ trùng ngẫu nhiên 1 âm tiết đơn trong câu hỏi nhiều từ (VD: "giá vàng" vs "đánh giá").
             double score;
             if (coverage <= 0.001 && bm25Raw <= 0)
-                score = denseCosine * 0.25;
+                score = isNeural && denseCosine >= 0.60 ? denseCosine * 0.65 : denseCosine * 0.25;
             else
             {
                 score = Math.Min(1.0, 0.28 * denseCosine + 0.30 * bm25Norm + 0.22 * coverage + 0.14 * rrfNorm + phraseBoost + bigramBoost + numberBoost + titleBoost);
-                if (expanded.CoreTokens.Count >= 2 && matchedCoreCount <= 1 && synHits == 0 && bigramHits == 0 && phraseBoost == 0 && denseCosine < 0.22)
+                if (expanded.CoreTokens.Count >= 2 && synHits == 0 && bigramHits == 0 && phraseBoost == 0 && denseCosine < 0.22 &&
+                    (matchedCoreCount <= 1 || coverage < 0.75))
                     score *= 0.45;
             }
 
@@ -360,12 +409,39 @@ public sealed class KnowledgeRetriever(
                 reranked.Add(new RetrievedChunk(row.Id, row.DocumentId, row.Title, row.Category, section, row.Content, score));
         }
 
-        var top = reranked.OrderByDescending(x => x.Score).Take(k).ToList();
+        // Giới hạn tối đa 2 đoạn trên cùng 1 tài liệu ở lượt 1 để tăng đa dạng nguồn (backfill nếu thiếu top-k).
+        const int maxPerDoc = 2;
+        var sorted = reranked.OrderByDescending(x => x.Score).ToList();
+        var top = new List<RetrievedChunk>(k);
+        var perDoc = new Dictionary<Guid, int>();
+        var deferred = new List<RetrievedChunk>();
+        foreach (var item in sorted)
+        {
+            if (top.Count >= k) break;
+            var cnt = perDoc.GetValueOrDefault(item.DocumentId);
+            if (cnt < maxPerDoc)
+            {
+                perDoc[item.DocumentId] = cnt + 1;
+                top.Add(item);
+            }
+            else
+            {
+                deferred.Add(item);
+            }
+        }
+        foreach (var item in deferred)
+        {
+            if (top.Count >= k) break;
+            top.Add(item);
+        }
         cache.Set(cacheKey, top, backendUsed, o.CacheSeconds);
         sw.Stop();
         cache.RecordLatency(sw.Elapsed.TotalMilliseconds);
         return new RagRetrievalResult(top, backendUsed, false, Math.Round(sw.Elapsed.TotalMilliseconds, 2), expanded.WasRewritten);
     }
+
+    private static double CalibrateDense(double raw, bool isNeural) =>
+        isNeural ? Math.Clamp((raw - 0.55) / 0.35, 0, 1) : Math.Max(0, raw);
 
     internal static string? SectionOf(string? metadataJson)
     {

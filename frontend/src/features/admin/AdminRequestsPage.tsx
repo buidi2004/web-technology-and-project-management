@@ -18,20 +18,25 @@ export function AdminRequestsPage() {
   const [selected, setSelected] = useState<Internship | null>(null);
   const [approve, setApprove] = useState(true);
   const [response, setResponse] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const isActionable = (s?: string) => s === 'pending' || s === 'lecturer_approved';
 
   const rows = useMemo(
     () =>
       state.internships
         .filter((i) => i.cancelRequest)
         .sort((a, b) => {
-          const pending = (i: Internship) => (i.cancelRequest?.status === 'pending' ? 0 : 1);
-          if (pending(a) !== pending(b)) return pending(a) - pending(b);
+          const rank = (s?: string) => (s === 'lecturer_approved' ? 0 : s === 'pending' ? 1 : 2);
+          if (rank(a.cancelRequest?.status) !== rank(b.cancelRequest?.status)) {
+            return rank(a.cancelRequest?.status) - rank(b.cancelRequest?.status);
+          }
           return (b.cancelRequest?.requestedAt ?? '').localeCompare(a.cancelRequest?.requestedAt ?? '');
         }),
     [state.internships],
   );
 
-  const pending = rows.filter((i) => i.cancelRequest?.status === 'pending');
+  const pending = rows.filter((i) => isActionable(i.cancelRequest?.status));
   const approved = rows.filter((i) => i.cancelRequest?.status === 'approved');
   const rejected = rows.filter((i) => i.cancelRequest?.status === 'rejected');
 
@@ -54,7 +59,7 @@ export function AdminRequestsPage() {
       header: 'Nơi thực tập',
       cell: (i) => (
         <div className="min-w-0">
-          <span className="block truncate text-body">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.mentorName}</span>
+          <span className="block truncate text-body">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.companyName ?? i.mentorName}</span>
           <span className="block truncate text-small text-muted-foreground">{i.position}</span>
         </div>
       ),
@@ -78,12 +83,28 @@ export function AdminRequestsPage() {
     {
       key: 'status',
       header: 'Trạng thái',
-      width: 140,
+      width: 160,
       cell: (i) => {
         const status = i.cancelRequest?.status;
         return (
-          <Badge variant={status === 'pending' ? 'warning' : status === 'approved' ? 'success' : 'destructive'}>
-            {status === 'pending' ? 'Chờ xử lý' : status === 'approved' ? 'Đã duyệt' : 'Từ chối'}
+          <Badge
+            variant={
+              status === 'pending'
+                ? 'warning'
+                : status === 'lecturer_approved'
+                  ? 'secondary'
+                  : status === 'approved'
+                    ? 'success'
+                    : 'destructive'
+            }
+          >
+            {status === 'pending'
+              ? 'Chờ GVHD duyệt'
+              : status === 'lecturer_approved'
+                ? 'GVHD đã duyệt'
+                : status === 'approved'
+                  ? 'Đã duyệt'
+                  : 'Từ chối'}
           </Badge>
         );
       },
@@ -93,7 +114,7 @@ export function AdminRequestsPage() {
       header: '',
       width: 100,
       cell: (i) =>
-        i.cancelRequest?.status === 'pending' ? (
+        isActionable(i.cancelRequest?.status) ? (
           <Button
             size="xs"
             variant="outline"
@@ -145,14 +166,40 @@ export function AdminRequestsPage() {
               <div className="grid gap-2 sm:grid-cols-2">
                 <InfoRow label="Sinh viên" value={`${student?.name} · ${student?.code}`} />
                 <InfoRow label="Đợt" value={period ? `${period.code} · ${period.name}` : '—'} />
-                <InfoRow label="Nơi thực tập" value={state.companies.find((c) => c.id === selected.companyId)?.name ?? selected.mentorName} />
+                <InfoRow label="Nơi thực tập" value={state.companies.find((c) => c.id === selected.companyId)?.name ?? selected.companyName ?? selected.mentorName} />
                 <InfoRow label="Trạng thái hiện tại" value={<InternshipStatusBadge status={selected.status} />} />
                 <InfoRow className="sm:col-span-2" label="Lý do" value={selected.cancelRequest?.reason} />
+                {selected.cancelRequest?.newCompanyName && (
+                  <InfoRow
+                    className="sm:col-span-2"
+                    label="Nơi thực tập mới"
+                    value={`${selected.cancelRequest.newCompanyName}${selected.cancelRequest.newCompanyTaxCode ? ` · MST ${selected.cancelRequest.newCompanyTaxCode}` : ''}${selected.cancelRequest.newAddress ? ` · ${selected.cancelRequest.newAddress}` : ''}`}
+                  />
+                )}
+                {selected.cancelRequest?.lecturerNote && (
+                  <InfoRow className="sm:col-span-2" label="Ý kiến GVHD" value={selected.cancelRequest.lecturerNote} />
+                )}
                 {period && <InfoRow label="Loại thực tập" value={<TypeBadge type={period.type} />} />}
               </div>
               <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-small text-warning">
                 <AlertTriangle className="mt-0.5 size-4 flex-none" />
-                Duyệt yêu cầu sẽ chuyển trạng thái thực tập sang <strong>Đã hủy</strong> và thông báo cho sinh viên. Nhật ký và báo cáo cũ vẫn được giữ.
+                {selected.status !== 'approved' && selected.status !== 'active' ? (
+                  <span>
+                    Hồ sơ thực tập hiện không còn ở trạng thái <strong>Đã duyệt</strong> hoặc <strong>Đang thực tập</strong> nên không thể phê duyệt đổi/hủy.
+                  </span>
+                ) : selected.cancelRequest?.kind === 'cancel' ? (
+                  <span>
+                    Duyệt yêu cầu hủy sẽ chuyển trạng thái thực tập sang <strong>Đã hủy</strong>, hoàn chỉ tiêu tuyển dụng nếu từ Offer và thông báo cho sinh viên.
+                  </span>
+                ) : selected.cancelRequest?.status === 'pending' ? (
+                  <span>
+                    Lưu ý (BR-13): Yêu cầu <strong>Đổi nơi thực tập</strong> cần GVHD duyệt cấp 1 trước khi Giáo vụ phê duyệt chính thức.
+                  </span>
+                ) : (
+                  <span>
+                    Duyệt yêu cầu đổi nơi sẽ cập nhật thông tin đơn vị thực tập mới cho sinh viên và giữ nguyên toàn bộ nhật ký tuần đã nộp.
+                  </span>
+                )}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Quyết định" htmlFor="request-decision" required>
@@ -177,10 +224,22 @@ export function AdminRequestsPage() {
             <Button variant="outline" onClick={() => setSelected(null)}>Đóng</Button>
             <Button
               variant={approve ? 'default' : 'destructive'}
-              onClick={() => {
+              disabled={
+                submitting ||
+                (approve && selected !== null && selected.status !== 'approved' && selected.status !== 'active') ||
+                (approve && selected?.cancelRequest?.kind === 'change' && selected?.cancelRequest?.status === 'pending' && Boolean(selected?.lecturerId))
+              }
+              onClick={async () => {
                 if (!selected) return;
-                decideCancellation(selected.id, approve, response.trim() || undefined);
-                setSelected(null);
+                setSubmitting(true);
+                try {
+                  await decideCancellation(selected.id, approve, response.trim() || undefined);
+                  setSelected(null);
+                } catch {
+                  // Toast error is already shown by runMutation; keep modal open.
+                } finally {
+                  setSubmitting(false);
+                }
               }}
             >
               {approve ? <CheckCircle2 /> : <XCircle />}

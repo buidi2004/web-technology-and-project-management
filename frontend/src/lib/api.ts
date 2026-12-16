@@ -96,6 +96,7 @@ export interface ChatAnswerDto {
   vectorBackend?: string;
   latencyMs?: number;
   fromCache?: boolean;
+  llmModel?: string | null;
 }
 
 export interface KbStatsDto {
@@ -118,6 +119,73 @@ export interface KbStatsDto {
     version: number;
     avgLatencyMs: number;
   };
+  llmEnabled?: boolean;
+  llmModel?: string | null;
+}
+
+export interface KbRoleSessionStat {
+  role: string;
+  sessions: number;
+  messages: number;
+}
+
+export interface KbCategoryStat {
+  category: string;
+  documents: number;
+  chunks: number;
+}
+
+export interface KbRecentQuestionDto {
+  sessionId: string;
+  role: string;
+  question: string;
+  grounded: boolean;
+  citationCount: number;
+  createdAt: string;
+}
+
+export interface KbAnalyticsDto {
+  totalSessions: number;
+  totalUserMessages: number;
+  totalAssistantMessages: number;
+  groundedAnswers: number;
+  noInfoAnswers: number;
+  groundedRatePercent: number;
+  cacheHitRatePercent: number;
+  avgLatencyMs: number;
+  llmEnabled: boolean;
+  llmModel: string;
+  embeddingModel: string;
+  embeddingDimensions: number;
+  vectorStore: KbStatsDto['vectorStore'];
+  sessionsByRole: KbRoleSessionStat[];
+  documentsByCategory: KbCategoryStat[];
+  recentQuestions: KbRecentQuestionDto[];
+}
+
+export interface KbBenchmarkCaseDto {
+  name: string;
+  role: string;
+  query: string;
+  passed: boolean;
+  expected: string;
+  actual: string;
+  topScore: number | null;
+  latencyMs: number;
+  detail: string;
+}
+
+export interface KbBenchmarkReportDto {
+  passedCount: number;
+  totalCount: number;
+  passRatePercent: number;
+  avgLatencyMs: number;
+  vectorBackend: string;
+  embeddingModel: string;
+  llmEnabled: boolean;
+  llmModel: string;
+  ranAtUtc: string;
+  cases: KbBenchmarkCaseDto[];
 }
 
 export interface KbDocumentDto {
@@ -249,7 +317,7 @@ export const api = {
     return request<unknown[]>('/public/periods');
   },
 
-  publicPortal(): Promise<{ news: unknown[]; gallery: unknown[]; lecturers: unknown[]; companies: unknown[] }> {
+  publicPortal(): Promise<{ news: unknown[]; gallery: unknown[]; lecturers: unknown[]; companies: unknown[]; stats?: Record<string, unknown> }> {
     return request('/public/portal');
   },
 
@@ -276,6 +344,12 @@ export const api = {
 
   autoAssignPeriod(id: string): Promise<unknown> {
     return request(`/periods/${id}/auto-assign`, { method: 'POST' });
+  },
+
+  unregisteredStudents(
+    periodId: string,
+  ): Promise<Array<{ userId: string; studentCode: string; fullName: string; major: string; credits: number }>> {
+    return request(`/periods/${periodId}/unregistered`);
   },
 
   publishPeriodScores(id: string): Promise<{ published: number }> {
@@ -414,11 +488,37 @@ export const api = {
     return request(`/internships/${id}/assign`, { method: 'POST', body: JSON.stringify(body) });
   },
 
+  assignCompany(
+    id: string,
+    body: {
+      companyId: string;
+      positionTitle?: string | null;
+      mentorName?: string | null;
+      mentorEmail?: string | null;
+      mentorPhone?: string | null;
+    },
+  ): Promise<unknown> {
+    return request(`/internships/${id}/assign-company`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  cancelInternship(id: string, body: { reason: string }): Promise<void> {
+    return request(`/internships/${id}/cancel`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
   changeRequests(): Promise<unknown[]> {
     return request<unknown[]>('/change-requests');
   },
 
-  createChangeRequest(internshipId: string, body: { type: string; reason: string; payloadJson?: string | null }): Promise<unknown> {
+  createChangeRequest(
+    internshipId: string,
+    body: {
+      type: string;
+      reason: string;
+      newCompanyName?: string | null;
+      newCompanyTaxCode?: string | null;
+      newAddress?: string | null;
+    },
+  ): Promise<unknown> {
     return request(`/internships/${internshipId}/change-requests`, { method: 'POST', body: JSON.stringify(body) });
   },
 
@@ -435,6 +535,10 @@ export const api = {
     return request<unknown[]>('/logs/pending');
   },
 
+  laggingStudents(): Promise<Array<{ internshipId: string; studentName: string; studentCode: string; missingLogs: number }>> {
+    return request('/lagging-students');
+  },
+
   submitLog(internshipId: string, body: unknown): Promise<unknown> {
     return request(`/internships/${internshipId}/logs`, { method: 'POST', body: JSON.stringify(body) });
   },
@@ -449,6 +553,18 @@ export const api = {
 
   reports(internshipId: string): Promise<unknown[]> {
     return request<unknown[]>(`/internships/${internshipId}/reports`);
+  },
+
+  listMeetings(internshipId: string): Promise<unknown[]> {
+    return request<unknown[]>(`/internships/${internshipId}/meetings`);
+  },
+
+  createMeeting(body: { internshipId: string; scheduledAt: string; locationOrLink: string; agenda: string; minutes?: string | null }): Promise<{ id: string }> {
+    return request<{ id: string }>('/meetings', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  updateMeeting(id: string, body: { scheduledAt?: string | null; locationOrLink?: string | null; agenda?: string | null; minutes?: string | null }): Promise<unknown> {
+    return request(`/meetings/${id}`, { method: 'PUT', body: JSON.stringify(body) });
   },
 
   submitReport(body: { internshipId: string; type: string; attachmentId: string }): Promise<unknown> {
@@ -725,6 +841,33 @@ export const api = {
 
   kbStats(): Promise<KbStatsDto> {
     return request<KbStatsDto>('/admin/kb/stats');
+  },
+
+  kbAnalytics(): Promise<KbAnalyticsDto> {
+    return request<KbAnalyticsDto>('/admin/kb/analytics');
+  },
+
+  kbBenchmark(): Promise<KbBenchmarkReportDto> {
+    return request<KbBenchmarkReportDto>('/admin/kb/benchmark', { method: 'POST' });
+  },
+
+  async downloadFile(url: string, fallbackName = 'tai-lieu'): Promise<void> {
+    const token = getAccessToken();
+    const origin = API_BASE.replace(/\/api$/, '');
+    const resolved = /^https?:\/\//i.test(url) ? url : `${origin}${url.startsWith('/') ? url : `/${url}`}`;
+    const res = await fetch(resolved, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) throw new ApiError('Không thể tải tệp đính kèm.', res.status);
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = fallbackName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   },
 
   logout(): void {

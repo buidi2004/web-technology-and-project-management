@@ -167,15 +167,22 @@ export interface Internship {
   published?: boolean;
   scoreLocked?: boolean;
   exceptionReason?: string;
+  cancellationReason?: string;
   acceptanceFileName?: string;
   note?: string;
   rejectReason?: string;
   cancelRequest?: {
+    id?: string;
     kind: 'cancel' | 'change';
     reason: string;
     requestedAt: string;
-    status: 'pending' | 'approved' | 'rejected';
+    status: 'pending' | 'lecturer_approved' | 'approved' | 'rejected';
     response?: string;
+    lecturerNote?: string;
+    adminNote?: string;
+    newCompanyName?: string;
+    newCompanyTaxCode?: string;
+    newAddress?: string;
   };
   companyReview?: {
     rating: number;
@@ -193,10 +200,14 @@ export interface WeeklyLog {
   difficulty: string;
   plan: string;
   fileName?: string;
+  attachmentUrl?: string;
   submittedAt: string;
   mentorConfirmed: boolean;
+  mentorNote?: string;
   lecturerComment?: string;
   status: LogStatus;
+  deadline?: string;
+  isLate?: boolean;
 }
 
 export interface Report {
@@ -204,6 +215,7 @@ export interface Report {
   internshipId: string;
   type: 'outline' | 'final';
   fileName: string;
+  fileUrl?: string;
   version: number;
   submittedAt: string;
   status: ReportStatus;
@@ -343,6 +355,22 @@ export interface EvaluationHashRecord {
   recordedAt: string;
 }
 
+export interface LaggingStudentItem {
+  internshipId: string;
+  studentName: string;
+  studentCode: string;
+  missingLogs: number;
+}
+
+export interface PortalStats {
+  verifiedCompanies: number;
+  openJobs: number;
+  activeInternships: number;
+  completedInternships: number;
+  onTrackRatePercent: number;
+  kbDocumentCount: number;
+}
+
 export interface AppState {
   students: Student[];
   lecturers: Lecturer[];
@@ -351,6 +379,7 @@ export interface AppState {
   jobs: JobPost[];
   applications: Application[];
   internships: Internship[];
+  laggingStudents: LaggingStudentItem[];
   logs: WeeklyLog[];
   reports: Report[];
   evaluations: Evaluation[];
@@ -363,6 +392,7 @@ export interface AppState {
   users: AppUser[];
   news: PortalNews[];
   gallery: GalleryPhoto[];
+  portalStats?: PortalStats;
 }
 
 export interface Session {

@@ -34,6 +34,22 @@ public static class AnswerComposer
         _ => "Không có chi ạ! Nếu bạn còn thắc mắc nào về quy chế, hồ sơ hay chứng nhận thực tập, cứ hỏi mình bất cứ lúc nào nhé."
     };
 
+    public static string SmallTalkFor(string role, string normalizedQuestion)
+    {
+        var q = VietnameseText.Fold(normalizedQuestion);
+        if (VietnameseText.HasAny(q, "buon", "chan", "met", "nan", "huhu", "co don", "khong vui"))
+        {
+            return role == KbVisibility.Student
+                ? "Mình hiểu cảm giác áp lực khi chuẩn bị hoặc đi thực tập — đừng quá lo nhé! Bạn cứ hít thở sâu một chút rồi nhắn mình biết bạn đang vướng ở đâu (chọn công ty, viết CV, phỏng vấn hay hạn nộp nhật ký/báo cáo), mình sẽ hỗ trợ bạn từng bước."
+                : "Nghe có vẻ bạn đang hơi mệt hoặc áp lực rồi — cố gắng nghỉ ngơi một chút nhé! Nếu bạn đang lo về kỳ thực tập, tìm công ty phù hợp hoặc chuẩn bị CV/phỏng vấn, cứ nhắn ngành học của bạn để mình gợi ý ngay cho bạn.";
+        }
+        if (VietnameseText.HasAny(q, "lo lang", "ap luc", "stress", "so rot", "so truot", "so phong van", "hoi hop"))
+        {
+            return "Đừng quá căng thẳng nhé! Bạn có thể cho mình biết ngành học hoặc câu hỏi bạn đang lo (điều kiện tín chỉ, chọn doanh nghiệp hay câu hỏi phỏng vấn), mình sẽ gợi ý lộ trình và tài liệu chuẩn của Khoa để bạn tự tin hơn.";
+        }
+        return "Mình luôn sẵn sàng lắng nghe và hỗ trợ bạn! Nếu cần gợi ý công ty thực tập theo ngành, xem điều kiện tín chỉ hay hướng dẫn viết báo cáo, bạn cứ nhắn tự nhiên nhé.";
+    }
+
     public static ComposedAnswer Compose(
         string question,
         IReadOnlyList<RetrievedChunk> chunks,
@@ -115,11 +131,15 @@ public static class AnswerComposer
             },
             KbVisibility.Student => q switch
             {
+                _ when VietnameseText.HasAny(q, "de xuat", "goi y", "cong ty", "tuyen dung", "phu cap", "remote", "doi tac") =>
+                    ["Công ty nào làm Remote hoặc phụ cấp cao?", "Lộ trình kỹ năng và CV để ứng tuyển?", "Tôi có đủ điều kiện TTTN không?"],
+                _ when VietnameseText.HasAny(q, "bao cao", "slide", "phan bien", "bao ve") =>
+                    ["Cấu trúc 4 chương báo cáo nâng cao?", "Cách chuẩn bị slide bảo vệ phản biện?", "Rubric chấm điểm báo cáo & phản biện?"],
                 _ when VietnameseText.HasAny(q, "dieu kien", "tin chi", "ttcs", "tttn") =>
-                    ["Đợt nào đang mở đăng ký?", "Có tin tuyển dụng nào đang mở?", "Cần chuẩn bị biểu mẫu gì khi tự liên hệ?"],
-                _ when VietnameseText.HasAny(q, "nhat ky", "bao cao", "de cuong") =>
-                    ["Công thức tính điểm TTCS và TTTN?", "Xin đổi nơi thực tập được không?", "Cách chuẩn bị CV và phỏng vấn?"],
-                _ => ["Tôi có đủ điều kiện TTTN không?", "Trạng thái hồ sơ và điểm của tôi?", "Cách tải và chia sẻ chứng nhận QR?"]
+                    ["Đề xuất công ty thực tập phù hợp với tôi?", "Đợt nào đang mở đăng ký?", "Cần chuẩn bị biểu mẫu gì khi tự liên hệ?"],
+                _ when VietnameseText.HasAny(q, "nhat ky", "de cuong") =>
+                    ["Cách viết báo cáo thực tập nâng cao?", "Công thức tính điểm TTCS và TTTN?", "Cách chuẩn bị CV và phỏng vấn?"],
+                _ => ["Đề xuất công ty thực tập phù hợp với tôi?", "Tôi có đủ điều kiện TTTN không?", "Cách tải và chia sẻ chứng nhận QR?"]
             },
             KbVisibility.Lecturer => q switch
             {
@@ -135,9 +155,13 @@ public static class AnswerComposer
             },
             _ => q switch
             {
+                _ when VietnameseText.HasAny(q, "de xuat", "goi y", "cong ty", "tuyen dung", "phu cap", "remote", "doi tac") =>
+                    ["Công ty nào tại Đồng Tháp hoặc Remote?", "Doanh nghiệp nào có phụ cấp cao?", "Cách chuẩn bị CV và phỏng vấn?"],
+                _ when VietnameseText.HasAny(q, "bao cao", "slide", "phan bien", "bao ve") =>
+                    ["Cấu trúc 4 chương báo cáo thực tập?", "Tiêu chí chấm điểm phản biện TTTN?", "Cách ẩn danh dữ liệu NDA trong báo cáo?"],
                 _ when VietnameseText.HasAny(q, "xac minh", "qr", "blockchain", "chung nhan") =>
                     ["Chứng nhận bị thu hồi hiển thị thế nào?", "Đợt nào đang mở đăng ký?", "Doanh nghiệp đăng ký hợp tác thế nào?"],
-                _ => ["Điều kiện TTCS và TTTN là gì?", "Có tin tuyển dụng nào đang mở?", "Hướng dẫn doanh nghiệp đăng ký tài khoản?"]
+                _ => ["Đề xuất công ty thực tập CNTT phù hợp?", "Điều kiện TTCS và TTTN là gì?", "Cách viết báo cáo thực tập nâng cao?"]
             }
         };
     }

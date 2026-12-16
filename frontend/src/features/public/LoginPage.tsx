@@ -11,9 +11,9 @@ import { useStore } from '@/data/store';
 
 const seededAccounts = [
   { username: 'sv001', password: 'Sv@12345', label: 'Sinh viên', detail: 'sv001 · Nguyễn Văn An' },
-  { username: 'gv001', password: 'Gv@12345', label: 'Giảng viên', detail: 'gv001 · TS. Nguyễn Văn Hùng' },
-  { username: 'hr@fpt-demo.vn', password: 'Hr@12345', label: 'Doanh nghiệp', detail: 'hr@fpt-demo.vn · Võ Thị HR' },
-  { username: 'admin', password: 'Admin@123', label: 'Giáo vụ / Khoa', detail: 'admin · Giáo vụ Khoa' },
+  { username: 'gv001', password: 'Gv@12345', label: 'Giảng viên', detail: 'gv001 · TS. Lương Thái Ngọc' },
+  { username: 'hr@fpt-demo.vn', password: 'Hr@12345', label: 'Doanh nghiệp', detail: 'hr@fpt-demo.vn · Phạm Minh Tuấn' },
+  { username: 'admin', password: 'Admin@123', label: 'Giáo vụ / Khoa', detail: 'admin · Giáo vụ Phòng Đào tạo' },
 ];
 
 export function LoginPage() {

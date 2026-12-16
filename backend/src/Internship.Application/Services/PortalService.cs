@@ -60,18 +60,31 @@ public sealed record PublicLecturerDto(
 
 public sealed record PublicCompanyDto(
     Guid Id,
+    string TaxCode,
     string Name,
     string Industry,
     string Address,
     string? Website,
     string? Description,
-    string? LogoUrl);
+    string? LogoUrl,
+    string RepresentativeName,
+    string ContactEmail,
+    string? ContactPhone);
+
+public sealed record PublicPortalStatsDto(
+    int VerifiedCompanies,
+    int OpenJobs,
+    int ActiveInternships,
+    int CompletedInternships,
+    int OnTrackRatePercent,
+    int KbDocumentCount);
 
 public sealed record PublicPortalDto(
     IReadOnlyList<PortalNewsDto> News,
     IReadOnlyList<GalleryPhotoDto> Gallery,
     IReadOnlyList<PublicLecturerDto> Lecturers,
-    IReadOnlyList<PublicCompanyDto> Companies);
+    IReadOnlyList<PublicCompanyDto> Companies,
+    PublicPortalStatsDto Stats);
 
 public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
 {
@@ -99,10 +112,33 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
         var companies = await db.Companies.AsNoTracking()
             .Where(c => c.VerifyStatus == CompanyVerifyStatus.Verified)
             .OrderBy(c => c.Name)
-            .Select(c => new PublicCompanyDto(c.Id, c.Name, c.Industry ?? string.Empty, c.Address, c.Website, c.Description, c.LogoUrl))
+            .Select(c => new PublicCompanyDto(
+                c.Id,
+                c.TaxCode,
+                c.Name,
+                c.Industry ?? string.Empty,
+                c.Address,
+                c.Website,
+                c.Description,
+                c.LogoUrl,
+                c.RepresentativeName,
+                c.ContactEmail,
+                c.ContactPhone))
             .ToListAsync(ct);
 
-        return new PublicPortalDto(news, gallery, lecturers, companies);
+        var openJobs = await db.JobPosts.AsNoTracking()
+            .CountAsync(j => j.Status == JobPostStatus.Open || j.Status == JobPostStatus.QuotaReached, ct);
+        var activeInternships = await db.Internships.AsNoTracking()
+            .CountAsync(i => i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading, ct);
+        var completedInternships = await db.Internships.AsNoTracking()
+            .CountAsync(i => i.Status == InternshipStatus.Passed, ct);
+        var totalLogs = await db.WeeklyLogs.AsNoTracking().CountAsync(ct);
+        var onTimeLogs = await db.WeeklyLogs.AsNoTracking().CountAsync(w => !w.IsLate, ct);
+        var onTrackRate = totalLogs > 0 ? (int)Math.Round(onTimeLogs * 100.0 / totalLogs) : 100;
+        var kbCount = await db.KbDocuments.AsNoTracking().CountAsync(d => d.IsActive, ct);
+
+        var stats = new PublicPortalStatsDto(companies.Count, openJobs, activeInternships, completedInternships, onTrackRate, kbCount);
+        return new PublicPortalDto(news, gallery, lecturers, companies, stats);
     }
 
     public async Task<IReadOnlyList<PortalNewsDto>> ListNewsAsync(CancellationToken ct) =>

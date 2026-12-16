@@ -1,11 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   CalendarDays,
   Camera,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
   Mail,
   UserRound,
+  ZoomIn,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,34 +35,96 @@ const galleryCategories = [
   'Hội thảo & Doanh nghiệp',
 ] as const;
 
+const FALLBACK_DTHU_IMAGE = '/images/dthu/dthu-12.png';
+
+function handleImgError(e: SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget;
+  if (img.dataset.fallbackApplied === '1') return;
+  img.dataset.fallbackApplied = '1';
+  img.src = FALLBACK_DTHU_IMAGE;
+}
+
 function PhotoLightboxDialog({
-  photo,
+  photos,
+  index,
   onClose,
+  onChangeIndex,
 }: {
-  photo: GalleryPhoto | null;
+  photos: GalleryPhoto[];
+  index: number | null;
   onClose: () => void;
+  onChangeIndex: (nextIndex: number) => void;
 }) {
+  const photo = index !== null ? (photos[index] ?? null) : null;
+
+  useEffect(() => {
+    if (index === null || photos.length <= 1) return;
+    const currentIndex = index;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'ArrowLeft') {
+        onChangeIndex((currentIndex - 1 + photos.length) % photos.length);
+      } else if (e.key === 'ArrowRight') {
+        onChangeIndex((currentIndex + 1) % photos.length);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [index, photos.length, onChangeIndex]);
+
   return (
     <Dialog open={Boolean(photo)} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-3xl">
-        {photo && (
+      <DialogContent className="max-w-4xl">
+        {photo && index !== null && (
           <>
             <DialogHeader>
-              <div className="mb-1 flex items-center gap-2">
+              <div className="mb-1 flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{photo.category}</Badge>
                 {photo.takenAt && (
                   <span className="text-small text-muted-foreground">{photo.takenAt}</span>
+                )}
+                {photos.length > 1 && (
+                  <span className="text-micro font-semibold text-muted-foreground tabular-nums">
+                    Ảnh {index + 1} / {photos.length}
+                  </span>
                 )}
               </div>
               <DialogTitle>{photo.title}</DialogTitle>
               <DialogDescription>{photo.caption}</DialogDescription>
             </DialogHeader>
-            <div className="overflow-hidden rounded-xl border bg-muted">
+            <div className="overflow-hidden rounded-xl border bg-muted/40">
               <img
                 src={photo.imageUrl}
                 alt={photo.title}
-                className="max-h-[70vh] w-full object-contain"
+                onError={handleImgError}
+                className="max-h-[72vh] w-full object-contain"
               />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+              <div className="flex items-center gap-2">
+                {photos.length > 1 && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onChangeIndex((index - 1 + photos.length) % photos.length)}
+                    >
+                      <ChevronLeft /> Trước
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onChangeIndex((index + 1) % photos.length)}
+                    >
+                      Sau <ChevronRight />
+                    </Button>
+                  </>
+                )}
+              </div>
+              <Button size="sm" variant="ghost" asChild>
+                <a href={photo.imageUrl} target="_blank" rel="noopener noreferrer">
+                  Mở ảnh gốc <ExternalLink />
+                </a>
+              </Button>
             </div>
           </>
         )}
@@ -69,7 +135,7 @@ function PhotoLightboxDialog({
 
 export function HomeShowcaseSections() {
   const { state } = useStore();
-  const [selectedPhoto, setSelectedPhoto] = useState<GalleryPhoto | null>(null);
+  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const [selectedLecturer, setSelectedLecturer] = useState<Lecturer | null>(null);
   const [showAllLecturers, setShowAllLecturers] = useState(false);
 
@@ -126,6 +192,7 @@ export function HomeShowcaseSections() {
                   <img
                     src={leadArticle.imageUrl}
                     alt={leadArticle.title}
+                    onError={handleImgError}
                     className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute top-3 left-3 flex items-center gap-1.5">
@@ -170,6 +237,8 @@ export function HomeShowcaseSections() {
                       <img
                         src={item.imageUrl}
                         alt={item.title}
+                        loading="lazy"
+                        onError={handleImgError}
                         className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </div>
@@ -219,7 +288,7 @@ export function HomeShowcaseSections() {
                 <button
                   key={photo.id}
                   type="button"
-                  onClick={() => setSelectedPhoto(photo)}
+                  onClick={() => setSelectedPhotoIndex(idx)}
                   className={`group relative cursor-pointer overflow-hidden rounded-2xl border border-border bg-muted p-0 text-left transition-all hover:border-primary/45 hover:shadow-md ${
                     isHeroTile ? 'sm:col-span-2 sm:row-span-2' : isWideTile ? 'sm:col-span-2' : ''
                   }`}
@@ -227,6 +296,8 @@ export function HomeShowcaseSections() {
                   <img
                     src={photo.imageUrl}
                     alt={photo.title}
+                    loading="lazy"
+                    onError={handleImgError}
                     className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div
@@ -338,7 +409,12 @@ export function HomeShowcaseSections() {
         </div>
       </section>
 
-      <PhotoLightboxDialog photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
+      <PhotoLightboxDialog
+        photos={publishedPhotos.slice(0, 7)}
+        index={selectedPhotoIndex}
+        onClose={() => setSelectedPhotoIndex(null)}
+        onChangeIndex={setSelectedPhotoIndex}
+      />
       <Dialog open={Boolean(selectedLecturer)} onOpenChange={(v) => !v && setSelectedLecturer(null)}>
         <DialogContent className="max-w-lg">
           {selectedLecturer && (
@@ -388,15 +464,27 @@ export { NewsDetailPage, NewsPage } from '@/features/public/NewsPages';
 export function GalleryPage() {
   const { state } = useStore();
   const [category, setCategory] = useState<(typeof galleryCategories)[number]>('Tất cả');
-  const [selected, setSelected] = useState<GalleryPhoto | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [visibleCount, setVisibleCount] = useState(18);
 
-  const photos = useMemo(
+  const publishedAll = useMemo(
     () =>
       state.gallery
         .filter((g) => g.isPublished)
-        .filter((g) => category === 'Tất cả' || g.category === category)
         .sort((a, b) => a.sortOrder - b.sortOrder),
-    [state.gallery, category],
+    [state.gallery],
+  );
+
+  const categoryCounts = useMemo(() => {
+    const map: Record<string, number> = { 'Tất cả': publishedAll.length };
+    for (const g of publishedAll) map[g.category] = (map[g.category] ?? 0) + 1;
+    return map;
+  }, [publishedAll]);
+
+  const photos = useMemo(
+    () =>
+      publishedAll.filter((g) => category === 'Tất cả' || g.category === category),
+    [publishedAll, category],
   );
 
   return (
@@ -419,9 +507,16 @@ export function GalleryPage() {
             key={cat}
             size="sm"
             variant={category === cat ? 'default' : 'outline'}
-            onClick={() => setCategory(cat)}
+            onClick={() => {
+              setCategory(cat);
+              setSelectedIndex(null);
+              setVisibleCount(18);
+            }}
           >
-            {cat}
+            <span>{cat}</span>
+            <span className="ml-1 rounded-full bg-black/10 px-1.5 py-0.2 text-micro tabular-nums">
+              {categoryCounts[cat] ?? 0}
+            </span>
           </Button>
         ))}
       </div>
@@ -435,35 +530,65 @@ export function GalleryPage() {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {photos.map((photo) => (
-            <button
-              key={photo.id}
-              type="button"
-              onClick={() => setSelected(photo)}
-              className="group cursor-pointer overflow-hidden rounded-xl border bg-card p-0 text-left transition-shadow hover:shadow-md"
-            >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
-                <img
-                  src={photo.imageUrl}
-                  alt={photo.title}
-                  className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
-              <div className="p-3.5">
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <Badge variant="secondary">{photo.category}</Badge>
-                  {photo.takenAt && <span className="text-micro text-muted-foreground">{photo.takenAt}</span>}
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {photos.slice(0, visibleCount).map((photo, idx) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => setSelectedIndex(idx)}
+                className="group cursor-pointer overflow-hidden rounded-xl border bg-card p-0 text-left transition-shadow hover:shadow-md"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                  <img
+                    src={photo.imageUrl}
+                    alt={photo.title}
+                    loading="lazy"
+                    onError={handleImgError}
+                    className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-dthu-navy-dark/80 px-2 py-0.5 text-micro font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                    <ZoomIn className="size-3" /> Xem ảnh
+                  </span>
                 </div>
-                <strong className="block text-body font-semibold text-foreground">{photo.title}</strong>
-                <p className="m-0 mt-1 text-small text-muted-foreground">{photo.caption}</p>
-              </div>
-            </button>
-          ))}
-        </div>
+                <div className="p-3.5">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <Badge variant="secondary">{photo.category}</Badge>
+                    {photo.takenAt && <span className="text-micro text-muted-foreground">{photo.takenAt}</span>}
+                  </div>
+                  <strong className="line-clamp-2 block text-body font-semibold text-foreground">{photo.title}</strong>
+                  <p className="m-0 mt-1 line-clamp-2 text-small text-muted-foreground">{photo.caption}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {photos.length > visibleCount && (
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setVisibleCount((prev) => prev + 18)}
+              >
+                Xem thêm ảnh (còn {photos.length - visibleCount} ảnh)
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setVisibleCount(photos.length)}
+              >
+                Hiện tất cả ({photos.length})
+              </Button>
+            </div>
+          )}
+        </>
       )}
 
-      <PhotoLightboxDialog photo={selected} onClose={() => setSelected(null)} />
+      <PhotoLightboxDialog
+        photos={photos}
+        index={selectedIndex}
+        onClose={() => setSelectedIndex(null)}
+        onChangeIndex={setSelectedIndex}
+      />
     </div>
   );
 }

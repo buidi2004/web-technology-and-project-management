@@ -181,7 +181,7 @@ export function ProfilePage({ section = 'info' }: { section?: 'info' | 'security
                     address: vals.address,
                   });
                 }
-              : () => notify('Đã ghi nhận cập nhật thông tin (demo).', 'success')
+              : () => notify('Thông tin tài khoản được quản lý tập trung qua Phòng Đào tạo / SQL Server.', 'info')
           }
         >
           {section === 'security' ? (
@@ -201,7 +201,12 @@ export function ProfilePage({ section = 'info' }: { section?: 'info' | 'security
               twoFactor={{ enabled: twoFactorEnabled, method: 'Ứng dụng xác thực' }}
               onTwoFactorChange={(enabled) => {
                 setTwoFactorEnabled(enabled);
-                notify(enabled ? 'Đã bật xác thực 2 bước (demo).' : 'Đã tắt xác thực 2 bước (demo).', 'info');
+                notify(
+                  enabled
+                    ? 'Tùy chọn 2FA đang ở chế độ xem trước trên phiên hiện tại.'
+                    : 'Đã tắt xác thực 2 bước trên phiên hiện tại.',
+                  'info',
+                );
               }}
               sessions={demoSessions}
             />

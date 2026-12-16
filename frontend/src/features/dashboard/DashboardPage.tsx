@@ -262,13 +262,14 @@ function LecturerDashboard() {
       (r) => r.type === 'outline' && r.status === 'pending' && internships.some((i) => i.id === r.internshipId),
     );
     const toGrade = internships.filter((i) => i.status === 'grading' && !state.evaluations.some((e) => e.internshipId === i.id && e.evaluatorRole === 'lecturer' && e.locked));
+    const laggingById = new Map(state.laggingStudents.map((x) => [x.internshipId, x.missingLogs]));
     const slow = active
+      .filter((internship) => (laggingById.get(internship.id) ?? 0) >= 2)
       .map((internship) => {
         const student = state.students.find((s) => s.id === internship.studentId);
         const { weeks, eligible } = internshipProgress(state, internship);
-        return { internship, student, weeks, eligible, missing: Math.max(0, weeks - eligible.length) };
+        return { internship, student, weeks, eligible, missing: laggingById.get(internship.id) ?? 0 };
       })
-      .filter((row) => row.missing >= 2)
       .sort((a, b) => b.missing - a.missing);
     return { internships, active, students, pendingLogs, outlines, toGrade, slow };
   }, [state, session?.userId]);
@@ -648,7 +649,7 @@ function AdminDashboard() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-secondary/40 px-4 py-3">
         <div className="flex items-center gap-2 text-body text-muted-foreground">
-          <BadgeCheck className="size-4 text-success" /> Dữ liệu demo được lưu trong trình duyệt. Bạn có thể thao tác duyệt, chấm điểm, cấp chứng nhận để xem toàn bộ luồng.
+          <BadgeCheck className="size-4 text-success" /> Dữ liệu vận hành đồng bộ trực tiếp với SQL Server, Qdrant Vector DB và Blockchain Polygon Amoy.
         </div>
         <span className="text-small text-muted-foreground">Cập nhật: {formatDateTime(new Date().toISOString())}</span>
       </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Database, Eye, EyeOff, FileText, Loader2, Pencil, Plus, RefreshCw, Search, SearchCheck, Trash2, Upload, X } from 'lucide-react';
+import { BarChart3, CheckCircle2, Database, Eye, EyeOff, FileText, Loader2, Pencil, Play, Plus, RefreshCw, Search, SearchCheck, ShieldAlert, Trash2, Upload, X } from 'lucide-react';
 import { AppPage, Field, Stat } from '@/components/shared';
 import { DataTable, type Column } from '@/components/blocks/shell';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { useStore } from '@/data/store';
 import type { KbDocument, KbVisibilityRole } from '@/data/types';
-import { api, type KbSearchHitDto, type KbStatsDto } from '@/lib/api';
+import { api, type KbAnalyticsDto, type KbBenchmarkReportDto, type KbSearchHitDto, type KbStatsDto } from '@/lib/api';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { kbRoleToApi } from '@/lib/kb';
 
@@ -74,11 +74,15 @@ export function AdminKnowledgePage() {
   const [testing, setTesting] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
   const [kbStats, setKbStats] = useState<KbStatsDto | null>(null);
+  const [analytics, setAnalytics] = useState<KbAnalyticsDto | null>(null);
+  const [benchmark, setBenchmark] = useState<KbBenchmarkReportDto | null>(null);
+  const [benchmarking, setBenchmarking] = useState(false);
 
   const loadStats = useCallback(async () => {
     try {
-      const stats = await api.kbStats();
+      const [stats, report] = await Promise.all([api.kbStats(), api.kbAnalytics()]);
       setKbStats(stats);
+      setAnalytics(report);
     } catch {
       // Giữ trạng thái hiện tại nếu chưa tải được thống kê.
     }
@@ -86,9 +90,12 @@ export function AdminKnowledgePage() {
 
   useEffect(() => {
     let cancelled = false;
-    void api.kbStats()
-      .then((stats) => {
-        if (!cancelled) setKbStats(stats);
+    void Promise.all([api.kbStats(), api.kbAnalytics()])
+      .then(([stats, report]) => {
+        if (!cancelled) {
+          setKbStats(stats);
+          setAnalytics(report);
+        }
       })
       .catch(() => {
         // Giữ trạng thái hiện tại nếu chưa tải được thống kê.
@@ -97,6 +104,23 @@ export function AdminKnowledgePage() {
       cancelled = true;
     };
   }, [state.kbDocuments.length]);
+
+  async function runBenchmark() {
+    setBenchmarking(true);
+    try {
+      const result = await api.kbBenchmark();
+      setBenchmark(result);
+      notify(
+        `Kiểm tra thông minh: ${result.passedCount}/${result.totalCount} kịch bản đạt (${result.passRatePercent}%)`,
+        result.passedCount === result.totalCount ? 'success' : 'info',
+      );
+      await loadStats();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không chạy được kiểm tra chất lượng Chatbot', 'destructive');
+    } finally {
+      setBenchmarking(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -361,6 +385,9 @@ export function AdminKnowledgePage() {
                 {kbStats.vectorStore.provider.toUpperCase()} · {kbStats.vectorStore.collection}
               </Badge>
               <Badge variant="outline">{kbStats.embeddingModel}</Badge>
+              <Badge variant={kbStats.llmEnabled ? 'success' : 'secondary'}>
+                {kbStats.llmEnabled ? `Gemini · ${kbStats.llmModel ?? 'LLM'}` : 'Extractive (chưa bật LLM)'}
+              </Badge>
               <Badge variant="outline">Hybrid Dense + BM25 + RRF</Badge>
             </div>
             <span className="text-micro tabular-nums text-muted-foreground">
@@ -468,6 +495,138 @@ export function AdminKnowledgePage() {
                 </li>
               ))}
             </ol>
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">
+            <BarChart3 className="size-4 text-primary" /> Báo cáo nâng cao &amp; Kiểm tra chất lượng Chatbot
+          </CardTitle>
+          <Button size="toolbar" variant="outline" onClick={() => void runBenchmark()} disabled={benchmarking}>
+            {benchmarking ? <Loader2 className="animate-spin" /> : <Play />} Chạy kiểm tra chuyên sâu (20 kịch bản)
+          </Button>
+        </CardHeader>
+        <div className="grid gap-4 px-4 pb-4">
+          {analytics && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="rounded-lg border bg-secondary/30 p-3">
+                  <div className="text-micro text-muted-foreground">Phiên hội thoại</div>
+                  <div className="mt-0.5 text-lg font-bold tabular-nums">{analytics.totalSessions}</div>
+                  <div className="text-micro text-muted-foreground">{analytics.totalUserMessages} câu hỏi</div>
+                </div>
+                <div className="rounded-lg border bg-secondary/30 p-3">
+                  <div className="text-micro text-muted-foreground">Tỷ lệ có căn cứ (Grounded)</div>
+                  <div className="mt-0.5 text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {analytics.groundedRatePercent}%
+                  </div>
+                  <div className="text-micro text-muted-foreground">
+                    {analytics.groundedAnswers} đạt / {analytics.noInfoAnswers} no-info
+                  </div>
+                </div>
+                <div className="rounded-lg border bg-secondary/30 p-3">
+                  <div className="text-micro text-muted-foreground">Tỷ lệ Cache Hit</div>
+                  <div className="mt-0.5 text-lg font-bold tabular-nums">{analytics.cacheHitRatePercent}%</div>
+                  <div className="text-micro text-muted-foreground">Độ trễ TB {analytics.avgLatencyMs} ms</div>
+                </div>
+                <div className="rounded-lg border bg-secondary/30 p-3">
+                  <div className="text-micro text-muted-foreground">Phân bổ theo vai trò</div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {analytics.sessionsByRole
+                      .filter((r) => r.sessions > 0)
+                      .map((r) => (
+                        <Badge key={r.role} variant="outline" className="text-[11px]">
+                          {r.role}: {r.sessions}
+                        </Badge>
+                      ))}
+                    {analytics.sessionsByRole.every((r) => r.sessions === 0) && (
+                      <span className="text-micro text-muted-foreground">Chưa có phiên</span>
+                    )}
+                  </div>
+                </div>
+                <div className="rounded-lg border bg-secondary/30 p-3">
+                  <div className="text-micro text-muted-foreground">Kho tri thức theo loại</div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {analytics.documentsByCategory.map((c) => (
+                      <Badge key={c.category} variant="secondary" className="text-[11px]">
+                        {c.category}: {c.documents} ({c.chunks}c)
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {analytics.recentQuestions.length > 0 && (
+                <div className="grid gap-1.5">
+                  <div className="text-small font-semibold text-foreground">Câu hỏi người dùng gần đây</div>
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {analytics.recentQuestions.slice(0, 6).map((q, idx) => (
+                      <div
+                        key={`${q.sessionId}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-small"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground">{q.question}</div>
+                          <div className="text-micro text-muted-foreground">
+                            {q.role} · {q.citationCount} nguồn · {formatDateTime(q.createdAt)}
+                          </div>
+                        </div>
+                        <Badge variant={q.grounded ? 'success' : 'secondary'}>
+                          {q.grounded ? 'Có căn cứ' : 'No-info'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {benchmark && (
+            <div className="grid gap-2 border-t pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-small font-semibold">
+                  <span>Kết quả kiểm tra chất lượng RAG &amp; Đề xuất Công ty:</span>
+                  <Badge variant={benchmark.passedCount === benchmark.totalCount ? 'success' : 'destructive'}>
+                    {benchmark.passedCount}/{benchmark.totalCount} đạt ({benchmark.passRatePercent}%)
+                  </Badge>
+                  <Badge variant="outline">
+                    {benchmark.vectorBackend} · TB {benchmark.avgLatencyMs} ms
+                  </Badge>
+                </div>
+                <span className="text-micro text-muted-foreground">{formatDateTime(benchmark.ranAtUtc)}</span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {benchmark.cases.map((c) => (
+                  <div key={c.name} className="rounded-lg border bg-secondary/20 p-3 text-small">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                        {c.passed ? (
+                          <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                        ) : (
+                          <ShieldAlert className="size-4 shrink-0 text-destructive" />
+                        )}
+                        {c.name}
+                      </span>
+                      <Badge variant="outline" className="tabular-nums text-[11px]">
+                        {c.role} · {c.latencyMs}ms
+                      </Badge>
+                    </div>
+                    <div className="mt-1 truncate text-micro text-muted-foreground">“{c.query}”</div>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-micro">
+                      <span className="text-muted-foreground">{c.detail}</span>
+                      {c.topScore != null && (
+                        <Badge variant="secondary" className="tabular-nums text-[11px]">
+                          score {c.topScore.toFixed(3)}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       </Card>

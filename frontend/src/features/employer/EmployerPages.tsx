@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Copy,
+  Download,
   FileText,
   Mail,
   MapPin,
@@ -473,9 +474,19 @@ export function EmployerCandidatesPage() {
 /* ------------------------------------------------------------------ */
 
 export function EmployerInternsPage() {
-  const { state, confirmMentorLog } = useStore();
+  const { state, confirmMentorLog, assignMentor } = useStore();
   const { internships } = useCompany();
   const [selected, setSelected] = useState<Internship | null>(null);
+  const [mentorNotes, setMentorNotes] = useState<Record<string, string>>({});
+  const [submittingLogId, setSubmittingLogId] = useState<string | null>(null);
+  const [members, setMembers] = useState<Array<{ userId: string; fullName: string; email: string; memberRole: string; position: string }>>([]);
+
+  useEffect(() => {
+    void api
+      .companyMembers()
+      .then((list) => setMembers(list as typeof members))
+      .catch(() => undefined);
+  }, []);
 
   const active = internships.filter((i) => !['draft', 'pending', 'rejected', 'cancelled', 'revision'].includes(i.status));
 
@@ -510,6 +521,26 @@ export function EmployerInternsPage() {
                   <span>Mentor: {internship.mentorName}</span>
                   <span>GVHD: {state.lecturers.find((l) => l.id === internship.lecturerId)?.name ?? 'Chưa phân công'}</span>
                 </div>
+                {members.length > 0 && !['passed', 'failed', 'cancelled', 'rejected'].includes(internship.status) && (
+                  <Field label="Phân công Mentor (NTD-08)" htmlFor={`assign-mentor-${internship.id}`}>
+                    <NativeSelect
+                      id={`assign-mentor-${internship.id}`}
+                      value={members.find((m) => m.email.toLowerCase() === internship.mentorEmail?.toLowerCase())?.userId ?? ''}
+                      onChange={(e) => {
+                        if (e.target.value) void assignMentor(internship.id, e.target.value).catch(() => undefined);
+                      }}
+                    >
+                      <option value="">
+                        {internship.mentorName ? `Hiện tại: ${internship.mentorName}` : 'Chọn thành viên làm Mentor'}
+                      </option>
+                      {members.map((m) => (
+                        <option key={m.userId} value={m.userId}>
+                          {m.fullName} ({m.position || m.memberRole})
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => setSelected(internship)}><ClipboardCheck /> Nhật ký ({logs.filter((l) => !l.mentorConfirmed).length} chờ xác nhận)</Button>
                   <Button size="sm" variant="ghost" asChild><Link to="/app/danh-gia"><FileText /> Đánh giá</Link></Button>
@@ -535,9 +566,60 @@ export function EmployerInternsPage() {
                   {log.mentorConfirmed && <Badge variant="success" className="ml-auto">Đã xác nhận</Badge>}
                 </div>
                 <p className="m-0 text-small text-muted-foreground">{log.content}</p>
-                <div className="flex justify-end">
-                  {!log.mentorConfirmed && <Button size="xs" onClick={() => confirmMentorLog(log.id)}><CheckCircle2 /> Xác nhận</Button>}
-                </div>
+                {log.result && (
+                  <p className="m-0 text-micro text-muted-foreground">
+                    <strong className="text-foreground">Kết quả: </strong>{log.result}
+                  </p>
+                )}
+                {log.difficulty && (
+                  <p className="m-0 text-micro text-muted-foreground">
+                    <strong className="text-foreground">Khó khăn: </strong>{log.difficulty}
+                  </p>
+                )}
+                {log.attachmentUrl && (
+                  <div className="pt-0.5">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void api.downloadFile(log.attachmentUrl!, log.fileName ?? `minh-chung-tuan-${log.weekNo}.pdf`)}
+                    >
+                      <Download /> Tải minh chứng
+                    </Button>
+                  </div>
+                )}
+                {log.mentorConfirmed && log.mentorNote && (
+                  <p className="m-0 rounded bg-secondary/50 px-2 py-1 text-micro text-muted-foreground">
+                    <strong className="text-foreground">Ghi chú Mentor: </strong>{log.mentorNote}
+                  </p>
+                )}
+                {!log.mentorConfirmed && selected.status !== 'cancelled' && selected.status !== 'rejected' && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Input
+                      className="h-8 min-w-44 flex-1 text-small"
+                      aria-label={`Ghi chú Mentor cho tuần ${log.weekNo}`}
+                      placeholder="Ghi chú xác nhận (tùy chọn)..."
+                      value={mentorNotes[log.id] ?? ''}
+                      onChange={(e) => setMentorNotes((prev) => ({ ...prev, [log.id]: e.target.value }))}
+                    />
+                    <Button
+                      size="xs"
+                      disabled={submittingLogId === log.id}
+                      onClick={async () => {
+                        setSubmittingLogId(log.id);
+                        try {
+                          await confirmMentorLog(log.id, mentorNotes[log.id]);
+                        } catch {
+                          // Error toast handled by store
+                        } finally {
+                          setSubmittingLogId(null);
+                        }
+                      }}
+                    >
+                      <CheckCircle2 /> Xác nhận
+                    </Button>
+                  </div>
+                )}
               </div>
             ))}
             {selected && state.logs.filter((l) => l.internshipId === selected.id).length === 0 && <EmptyBlock>Chưa có nhật ký.</EmptyBlock>}
@@ -735,12 +817,6 @@ export function EmployerProfilePage() {
     contactPhone: company?.contactPhone ?? '',
   }));
 
-  if (!company) return null;
-
-  function set(key: keyof typeof values, value: string) {
-    setValues((v) => ({ ...v, [key]: value }));
-  }
-
   const [members, setMembers] = useState<Array<{ userId: string; fullName: string; email: string; memberRole: string; position: string }>>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteForm, setInviteForm] = useState({ fullName: '', email: '', password: 'Mentor@123', memberRole: 'Mentor', position: 'Mentor kỹ thuật' });
@@ -751,6 +827,12 @@ export function EmployerProfilePage() {
       .then((list) => setMembers(list as typeof members))
       .catch(() => undefined);
   }, []);
+
+  if (!company) return null;
+
+  function set(key: keyof typeof values, value: string) {
+    setValues((v) => ({ ...v, [key]: value }));
+  }
 
   return (
     <AppPage

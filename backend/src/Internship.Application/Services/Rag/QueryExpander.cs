@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Internship.Application.Services.Rag;
 
-public enum ChatIntent { Question, Greeting, Thanks, Capabilities }
+public enum ChatIntent { Question, Greeting, Thanks, Capabilities, SmallTalk }
 
 public sealed record ExpandedQuery(
     string Original,
@@ -51,6 +51,198 @@ public static partial class QueryExpander
         ["dieu kien", "tin chi", "yeu cau dau vao", "du dieu kien"],
         ["phong van", "lich phong van", "interview"],
         ["tin tuyen dung", "bai dang tuyen", "vi tri tuyen", "job post", "chi tieu", "quota"],
+        ["de xuat", "goi y", "tu van", "chon cong ty", "phu hop", "recommend", "top cong ty"],
+        ["bao cao nang cao", "viet bao cao", "slide bao ve", "thuyet trinh", "hoi dong phan bien"],
+        ["phuc khao", "bao luu", "tam hoan", "mien giam"],
+        ["tu lien he", "ngoai he thong", "thu gioi thieu"],
+        ["ky nang", "tech stack", "lo trinh", "backend", "frontend", "fullstack", "mobile", "devops", "qa", "ai", "data"],
+        ["doi tac", "mang luoi doanh nghiep", "tap doan", "fpt", "viettel", "vnpt", "vng", "bosch", "momo", "deloitte"],
+        ["khmt", "khoa hoc may tinh"],
+        ["cntt", "cong nghe thong tin"],
+        ["ktpm", "ky thuat phan mem"],
+        ["tcnh", "tai chinh ngan hang"],
+        ["qtkd", "quan tri kinh doanh"],
+        ["dtvt", "ky thuat dien dien tu"],
+    ];
+
+    private static readonly Dictionary<string, string> CasualTokenMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["tui"] = "tôi",
+        ["mk"] = "mình",
+        ["mik"] = "mình",
+        ["bn"] = "bạn",
+        ["mn"] = "mọi người",
+        ["ko"] = "không",
+        ["k"] = "không",
+        ["kh"] = "không",
+        ["hok"] = "không",
+        ["khum"] = "không",
+        ["dc"] = "được",
+        ["đc"] = "được",
+        ["ntn"] = "như thế nào",
+        ["bnh"] = "bao nhiêu",
+        ["j"] = "gì",
+        ["gj"] = "gì",
+        ["vs"] = "với",
+        ["cx"] = "cũng",
+        ["cg"] = "cũng",
+        ["bh"] = "bao giờ",
+        ["cty"] = "công ty",
+        ["dn"] = "doanh nghiệp",
+        ["sv"] = "sinh viên",
+        ["tts"] = "thực tập sinh",
+        ["gv"] = "giảng viên",
+        ["bc"] = "báo cáo",
+        ["nk"] = "nhật ký",
+        ["tc"] = "tín chỉ",
+        ["dk"] = "điều kiện đăng ký",
+        ["dthu"] = "đại học đồng tháp",
+        ["tphcm"] = "tp.hcm",
+        ["hcm"] = "tp.hcm",
+        ["sg"] = "tp.hcm",
+        ["cntt"] = "cntt công nghệ thông tin",
+        ["khmt"] = "khmt khoa học máy tính",
+        ["ktpm"] = "ktpm kỹ thuật phần mềm",
+        ["httt"] = "httt hệ thống thông tin",
+        ["attt"] = "attt an toàn thông tin an ninh mạng",
+        ["ttnt"] = "ttnt trí tuệ nhân tạo ai",
+        ["khdl"] = "khdl khoa học dữ liệu data",
+        ["dtvt"] = "dtvt kỹ thuật điện điện tử",
+        ["ktdt"] = "dtvt kỹ thuật điện điện tử",
+        ["qtkd"] = "qtkd quản trị kinh doanh",
+        ["kdqt"] = "kdqt kinh doanh quốc tế",
+        ["tcnh"] = "tcnh tài chính ngân hàng",
+        ["nna"] = "nna ngôn ngữ anh",
+        ["nntq"] = "nntq ngôn ngữ trung quốc",
+        ["vnh"] = "vnh việt nam học",
+        ["cnsh"] = "cnsh công nghệ sinh học",
+        ["cntp"] = "cntp công nghệ thực phẩm",
+        ["nnts"] = "nnts nuôi trồng thủy sản",
+        ["cnnn"] = "cnnn công nghệ nông nghiệp",
+        ["qldd"] = "qldd quản lý đất đai",
+        ["ktxd"] = "ktxd kỹ thuật xây dựng",
+        ["ctxh"] = "ctxh công tác xã hội",
+        ["tlh"] = "tlh tâm lý học giáo dục",
+        ["sptin"] = "sư phạm tin học",
+        ["sptoan"] = "sư phạm toán học",
+        ["spanh"] = "sư phạm tiếng anh",
+        ["spvan"] = "sư phạm ngữ văn",
+        ["gdth"] = "giáo dục tiểu học",
+        ["gdmn"] = "giáo dục mầm non",
+        ["fe"] = "frontend",
+        ["fs"] = "fullstack",
+        ["hd"] = "hướng dẫn",
+        ["tt"] = "thực tập",
+        ["qt"] = "quy trình",
+        ["kn"] = "kinh nghiệm",
+        ["pv"] = "phỏng vấn",
+        ["tb"] = "thông báo",
+        ["tks"] = "cảm ơn",
+        ["thx"] = "cảm ơn",
+        ["svien"] = "sinh viên",
+        ["dnghiep"] = "doanh nghiệp",
+        ["thuctap"] = "thực tập",
+        ["baocao"] = "báo cáo",
+        ["nhatky"] = "nhật ký",
+        ["tinchi"] = "tín chỉ",
+        ["dieukien"] = "điều kiện",
+        ["chungnhan"] = "chứng nhận",
+        ["xacminh"] = "xác minh",
+        ["phongvan"] = "phỏng vấn",
+        ["phucap"] = "phụ cấp",
+        ["cantho"] = "cần thơ",
+        ["dongthap"] = "đồng tháp",
+        ["caolanh"] = "cao lãnh",
+        ["hanoi"] = "hà nội",
+        ["saigon"] = "tp.hcm",
+    };
+
+    private static readonly Dictionary<string, string> TelexTypoMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["buoonf"] = "buồn",
+        ["buonf"] = "buồn",
+        ["chaof"] = "chào",
+        ["naof"] = "nào",
+        ["khoong"] = "không",
+        ["dduwowcj"] = "được",
+        ["duocj"] = "được",
+        ["thuwcj"] = "thực",
+        ["taapj"] = "tập",
+        ["coong"] = "công",
+        ["thoong"] = "thông",
+        ["tieengs"] = "tiếng",
+        ["baos"] = "báo",
+        ["caos"] = "cáo",
+        ["caoo"] = "cáo",
+        ["kieenj"] = "kiện",
+        ["ddieefu"] = "điều",
+        ["ddieemr"] = "điểm",
+        ["bieets"] = "biết",
+        ["giups"] = "giúp",
+        ["meetj"] = "mệt",
+        ["chans"] = "chán",
+        ["nhaajt"] = "nhật",
+        ["luwowng"] = "lương",
+        ["nganhf"] = "ngành",
+        ["chuyeen"] = "chuyên",
+        ["nhieeuf"] = "nhiều",
+        ["minhf"] = "mình",
+        ["tooi"] = "tôi",
+        ["khoer"] = "khỏe",
+        ["ddowtj"] = "đợt",
+        ["hoof"] = "hồ",
+        ["sow"] = "sơ",
+        ["vieejc"] = "việc",
+        ["laamf"] = "làm",
+        ["truowfng"] = "trường",
+        ["ddawng"] = "đăng",
+        ["kyf"] = "kỳ",
+        ["nhaajn"] = "nhận",
+        ["muoons"] = "muốn",
+        ["hoir"] = "hỏi",
+        ["trinhf"] = "trình",
+        ["nghieepj"] = "nghiệp",
+    };
+
+    private static readonly HashSet<string> EnglishTechSkipSet = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "offer", "proof", "google", "good", "book", "tool", "pool", "boot", "root", "need", "week",
+        "deep", "keep", "meet", "free", "tree", "feed", "seed", "screen", "green", "speed", "class",
+        "pass", "staff", "address", "access", "success", "process", "express", "session", "error",
+        "issue", "issuer", "arrow", "array", "coffee", "cookie", "follow", "allow", "yellow", "footer",
+        "header", "button", "bottom", "buffer", "commit", "common", "connect", "current", "effect",
+        "effort", "fresher", "github", "gitlab", "hidden", "hybrid", "intern", "letter", "logger",
+        "mapper", "matter", "member", "mentor", "method", "middle", "offset", "office", "offline",
+        "online", "onsite", "option", "passed", "period", "please", "portal", "prefix", "pretty",
+        "prompt", "public", "python", "qdrant", "record", "remote", "render", "report", "resume",
+        "return", "review", "revoke", "rubric", "runner", "salary", "sample", "schema", "school",
+        "script", "scroll", "search", "second", "secret", "select", "sender", "senior", "server",
+        "shadow", "shield", "should", "signal", "simple", "single", "skills", "slider", "smooth",
+        "social", "socket", "source", "speech", "spring", "sprint", "square", "stable", "static",
+        "status", "steady", "stream", "street", "stress", "strict", "string", "stripe", "strong",
+        "studio", "submit", "subtle", "summer", "sunday", "supply", "survey", "switch", "symbol",
+        "syntax", "system", "tablet", "talent", "target", "thanks", "theory", "thesis", "thread",
+        "ticket", "tiktok", "toggle", "toward", "travel", "trends", "triple", "tunnel", "typing",
+        "unique", "unless", "unlike", "unlock", "update", "upload", "urgent", "useful", "vacuum",
+        "valley", "vector", "vendor", "verify", "versus", "viewer", "vision", "visual", "volume",
+        "wallet", "weekly", "weight", "widget", "window", "winner", "winter", "wisdom", "within",
+        "wizard", "wonder", "worker", "writer"
+    };
+
+    private static readonly string[] SmallTalkPhrases =
+    [
+        "toi buon", "minh buon", "em buon", "buon qua", "chan qua", "met qua", "met moi",
+        "stress", "ap luc", "lo lang", "so rot", "so truot", "so phong van", "nan qua",
+        "huhu", "haha", "hehe", "co don", "hoi hop", "khong vui", "khoe khong",
+        "ban co khoe khong", "ke chuyen", "tam su"
+    ];
+
+    private static readonly string[] SpecificDomainKeywords =
+    [
+        "dieu kien", "tin chi", "cong ty", "doanh nghiep", "tuyen dung", "diem", "ho so",
+        "nhat ky", "bao cao", "chung nhan", "blockchain", "offer", "mentor", "rubric",
+        "giang vien", "gia vang", "thoi tiet", "dang ky", "ung tuyen", "de xuat", "goi y",
+        "luong", "phu cap", "xac minh"
     ];
 
     private static readonly string[] GreetingExact =
@@ -63,11 +255,68 @@ public static partial class QueryExpander
         ["ban lam duoc gi", "ban giup duoc gi", "ban co the giup gi", "ban la ai", "gioi thieu ve ban", "huong dan dung chatbot", "hoi gi duoc"];
 
     private static readonly string[] FollowUpStarters =
-        ["con ", "the con ", "vay con ", "vay ", "the ", "con ve ", "them ve ", "chi tiet hon", "cu the hon", "thi sao", "nhu the nao", "khi nao", "bao nhieu", "o dau"];
+        ["con ", "the con ", "vay con ", "vay ", "the ", "con ve ", "them ve ", "chi tiet hon", "cu the hon", "thi sao", "nhu the nao", "khi nao", "bao nhieu", "o dau", "so sanh", "cong ty nao", "yeu cau gi", "phu cap"];
+
+    /// <summary>Chuẩn hóa tiếng Việt gõ tắt, telex thô và tiếng lóng sinh viên (giữ nguyên số/mã kỹ thuật).</summary>
+    public static string NormalizeCasualVietnamese(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        return WordSegmentRegex().Replace(raw, m =>
+        {
+            var tok = m.Value;
+            var lower = tok.ToLowerInvariant();
+            if (CasualTokenMap.TryGetValue(lower, out var casual)) return casual;
+            if (TelexTypoMap.TryGetValue(lower, out var typo)) return typo;
+            var decoded = DecodeTelexToken(lower);
+            if (!string.Equals(decoded, lower, StringComparison.Ordinal))
+            {
+                if (CasualTokenMap.TryGetValue(decoded, out var mappedAfterDecode)) return mappedAfterDecode;
+                return decoded;
+            }
+            return tok;
+        });
+    }
+
+    private static string DecodeTelexToken(string lower)
+    {
+        if (lower.Length < 3 || EnglishTechSkipSet.Contains(lower) || lower.Any(char.IsDigit))
+            return lower;
+
+        var hasTelexModifier = lower.Contains("uw", StringComparison.Ordinal)
+            || lower.Contains("ow", StringComparison.Ordinal)
+            || lower.Contains("aw", StringComparison.Ordinal)
+            || lower.Contains("aa", StringComparison.Ordinal)
+            || lower.Contains("ee", StringComparison.Ordinal)
+            || lower.Contains("oo", StringComparison.Ordinal);
+        var hasDd = lower.StartsWith("dd", StringComparison.Ordinal);
+        var hasImpossibleCodaTone = ImpossibleCodaToneRegex().IsMatch(lower);
+
+        if (!hasTelexModifier && !hasImpossibleCodaTone && !hasDd)
+            return lower;
+        if (hasDd && !hasTelexModifier && !hasImpossibleCodaTone && !"fsrxj".Contains(lower[^1]))
+            return lower;
+
+        var s = lower;
+        if (hasDd) s = "đ" + s[2..];
+        s = s.Replace("uw", "u", StringComparison.Ordinal)
+             .Replace("ow", "o", StringComparison.Ordinal)
+             .Replace("aw", "a", StringComparison.Ordinal)
+             .Replace("aa", "a", StringComparison.Ordinal)
+             .Replace("ee", "e", StringComparison.Ordinal)
+             .Replace("oo", "o", StringComparison.Ordinal);
+
+        if (s.Length >= 3 && (hasImpossibleCodaTone || (hasTelexModifier && "fsrxj".Contains(s[^1])) || (hasDd && "frxj".Contains(s[^1]))))
+        {
+            if ("frxj".Contains(s[^1]) || (s[^1] == 's' && hasTelexModifier))
+                s = s[..^1];
+        }
+        return s;
+    }
 
     public static ChatIntent DetectIntent(string question)
     {
-        var f = VietnameseText.Fold(question).Trim();
+        var normalized = NormalizeCasualVietnamese(question);
+        var f = VietnameseText.Fold(normalized).Trim();
         var clean = PunctRegex().Replace(f, " ").Trim();
         if (clean.Length == 0) return ChatIntent.Question;
         if (GreetingExact.Any(g => clean == g || (clean.StartsWith(g + " ", StringComparison.Ordinal) && clean.Length <= 24)))
@@ -76,6 +325,9 @@ public static partial class QueryExpander
             return ChatIntent.Thanks;
         if (CapabilityPhrases.Any(p => clean.Contains(p, StringComparison.Ordinal)))
             return ChatIntent.Capabilities;
+        if (SmallTalkPhrases.Any(p => clean.Contains(p, StringComparison.Ordinal)) &&
+            !SpecificDomainKeywords.Any(k => clean.Contains(k, StringComparison.Ordinal)))
+            return ChatIntent.SmallTalk;
         return ChatIntent.Question;
     }
 
@@ -101,7 +353,9 @@ public static partial class QueryExpander
 
     public static ExpandedQuery Expand(string question, string? previousUserQuestion = null)
     {
-        var (effective, rewritten) = RewriteFollowUp(question, previousUserQuestion);
+        var normalizedQ = NormalizeCasualVietnamese(question);
+        var normalizedPrev = string.IsNullOrWhiteSpace(previousUserQuestion) ? null : NormalizeCasualVietnamese(previousUserQuestion);
+        var (effective, rewritten) = RewriteFollowUp(normalizedQ, normalizedPrev);
         var folded = VietnameseText.Fold(effective);
         var coreTokens = VietnameseText.Tokenize(effective).Distinct(StringComparer.Ordinal).ToList();
         var coreSet = coreTokens.ToHashSet(StringComparer.Ordinal);
@@ -123,8 +377,8 @@ public static partial class QueryExpander
             }
         }
 
-        // Bổ sung cụm 2-3 âm tiết liên tiếp trong câu hỏi gốc làm cụm khóa ưu tiên.
-        var rawTokens = VietnameseText.Tokenize(question);
+        // Bổ sung cụm 2-3 âm tiết liên tiếp trong câu hỏi đã chuẩn hóa làm cụm khóa ưu tiên.
+        var rawTokens = VietnameseText.Tokenize(normalizedQ);
         for (var i = 0; i + 1 < rawTokens.Count; i++)
         {
             var bg = rawTokens[i] + " " + rawTokens[i + 1];
@@ -156,4 +410,10 @@ public static partial class QueryExpander
 
     [GeneratedRegex(@"[^\p{L}\p{N}\s]+")]
     private static partial Regex PunctRegex();
+
+    [GeneratedRegex(@"[\p{L}\p{N}]+")]
+    private static partial Regex WordSegmentRegex();
+
+    [GeneratedRegex(@"(?:nh|ng|[nmtcp])[frxj]$")]
+    private static partial Regex ImpossibleCodaToneRegex();
 }

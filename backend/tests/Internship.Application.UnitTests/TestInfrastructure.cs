@@ -56,6 +56,73 @@ internal static class TestDb
         db.Internships.Add(i);
         return i;
     }
+
+    public static (User User, LecturerProfile Lecturer) AddLecturer(AppDbContext db, string code,
+        string specialization = "CNTT", int maxStudents = 12)
+    {
+        var u = new User { Email = $"{code}@dthu.edu.vn", Username = code, FullName = "GV " + code, Role = Role.Lecturer };
+        var l = new LecturerProfile
+        {
+            UserId = u.Id, User = u, LecturerCode = code, Department = "Khoa CN&KT",
+            Specialization = specialization, MaxStudents = maxStudents
+        };
+        db.Users.Add(u);
+        db.Lecturers.Add(l);
+        return (u, l);
+    }
+
+    public static (Company Company, User MemberUser, CompanyMember Member) AddCompany(AppDbContext db,
+        string name = "FPT Software", string taxCode = "0101234567", CompanyVerifyStatus status = CompanyVerifyStatus.Verified,
+        CompanyMemberRole memberRole = CompanyMemberRole.Mentor)
+    {
+        var c = new Company
+        {
+            Name = name, TaxCode = taxCode, Address = "Cao Lãnh, Đồng Tháp",
+            RepresentativeName = "Mentor " + name, ContactEmail = $"hr-{Guid.NewGuid():N}@company.vn",
+            ContactPhone = "02773888999", VerifyStatus = status
+        };
+        var u = new User { Email = $"member-{Guid.NewGuid():N}@company.vn", Username = $"m_{Guid.NewGuid():N}"[..16], FullName = "Mentor " + name, Role = Role.CompanyMember };
+        var m = new CompanyMember { UserId = u.Id, User = u, CompanyId = c.Id, Company = c, MemberRole = memberRole, Position = "Tech Lead" };
+        db.Companies.Add(c);
+        db.Users.Add(u);
+        db.CompanyMembers.Add(m);
+        return (c, u, m);
+    }
+
+    public static JobPost AddJobPost(AppDbContext db, InternshipPeriod period, Company company,
+        int quota = 1, int acceptedCount = 0, JobPostStatus status = JobPostStatus.Open, DateTime? deadline = null)
+    {
+        var p = new JobPost
+        {
+            CompanyId = company.Id, Company = company, PeriodId = period.Id, Period = period,
+            Title = "Backend Intern", InternshipType = period.Type, Major = "CNTT",
+            Description = "Thực tập phát triển web", Requirements = "C#, React", Location = company.Address,
+            Quota = quota, AcceptedCount = acceptedCount, Status = status,
+            Deadline = deadline ?? period.RegisterEnd
+        };
+        db.JobPosts.Add(p);
+        return p;
+    }
+
+    public static Domain.Entities.Application AddOfferApplication(AppDbContext db, JobPost post, StudentProfile student)
+    {
+        var app = new Domain.Entities.Application
+        {
+            JobPostId = post.Id, JobPost = post, StudentId = student.UserId, Student = student,
+            CvUrl = "/api/files/cv", Status = ApplicationStatus.Accepted,
+            OfferedAt = DateTime.UtcNow.AddDays(-1), RespondedAt = DateTime.UtcNow
+        };
+        db.Applications.Add(app);
+        return app;
+    }
+}
+
+internal sealed class FakeTimeProvider(DateTimeOffset? initialUtc = null) : TimeProvider
+{
+    private DateTimeOffset _utcNow = initialUtc ?? DateTimeOffset.UtcNow;
+    public void SetUtcNow(DateTimeOffset value) => _utcNow = value.ToUniversalTime();
+    public void Advance(TimeSpan delta) => _utcNow = _utcNow.Add(delta);
+    public override DateTimeOffset GetUtcNow() => _utcNow;
 }
 
 internal sealed class FakeCurrentUser(Guid? userId = null, Role? role = null) : ICurrentUserService

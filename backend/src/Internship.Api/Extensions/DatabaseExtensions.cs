@@ -19,7 +19,10 @@ public static partial class DatabaseExtensions
             if (db.Database.GetMigrations().Any())
                 await db.Database.MigrateAsync();
             else if (!await db.Database.EnsureCreatedAsync())
+            {
                 await EnsureMissingTablesAsync(db, logger);
+                await EnsureMissingIndexesAsync(db, logger);
+            }
 
             if (app.Configuration.GetValue("Seed:Enabled", true))
             {
@@ -88,10 +91,60 @@ public static partial class DatabaseExtensions
         logger.LogInformation("Đã tạo {Tables} bảng còn thiếu ({Statements} câu lệnh): {Names}", missing.Count, executed, string.Join(", ", missing));
     }
 
+    /// <summary>Bổ sung các index hiệu năng mới trên SQL Server cũ mà không làm thay đổi schema bảng đang có.</summary>
+    private static async Task EnsureMissingIndexesAsync(AppDbContext db, ILogger logger)
+    {
+        var existingTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var existingIndexes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var conn = db.Database.GetDbConnection();
+        var close = conn.State != System.Data.ConnectionState.Open;
+        if (close) await conn.OpenAsync();
+        try
+        {
+            await using (DbCommand cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE'";
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync()) existingTables.Add(reader.GetString(0));
+            }
+            await using (DbCommand idxCmd = conn.CreateCommand())
+            {
+                idxCmd.CommandText = "SELECT name FROM sys.indexes WHERE name IS NOT NULL";
+                await using var reader = await idxCmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync()) existingIndexes.Add(reader.GetString(0));
+            }
+        }
+        finally
+        {
+            if (close) await conn.CloseAsync();
+        }
+
+        var batches = GoRegex().Split(db.Database.GenerateCreateScript())
+            .Select(b => b.Trim().TrimEnd(';').Trim())
+            .Where(b => b.Length > 0);
+        var created = new List<string>();
+        foreach (var batch in batches)
+        {
+            var m = CreateIndexRegex().Match(batch);
+            if (!m.Success) continue;
+            var tableName = m.Groups["t"].Value;
+            var indexName = m.Groups["idx"].Value;
+            if (!existingTables.Contains(tableName) || existingIndexes.Contains(indexName)) continue;
+            await db.Database.ExecuteSqlRawAsync(batch);
+            existingIndexes.Add(indexName);
+            created.Add(indexName);
+        }
+        if (created.Count > 0)
+            logger.LogInformation("Đã bổ sung {Count} index tối ưu hiệu năng: {Names}", created.Count, string.Join(", ", created));
+    }
+
     [GeneratedRegex(@"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
     private static partial Regex GoRegex();
 
     /// <summary>Bảng đích của CREATE TABLE / CREATE [UNIQUE] INDEX ... ON / ALTER TABLE.</summary>
     [GeneratedRegex(@"^(CREATE\s+TABLE\s+\[(?<t>[^\]]+)\]|CREATE\s+(UNIQUE\s+)?(NONCLUSTERED\s+)?INDEX\s+\[[^\]]+\]\s+ON\s+\[(?<t>[^\]]+)\]|ALTER\s+TABLE\s+\[(?<t>[^\]]+)\])", RegexOptions.IgnoreCase)]
     private static partial Regex TargetTableRegex();
+
+    [GeneratedRegex(@"^CREATE\s+(UNIQUE\s+)?(NONCLUSTERED\s+)?INDEX\s+\[(?<idx>[^\]]+)\]\s+ON\s+\[(?<t>[^\]]+)\]", RegexOptions.IgnoreCase)]
+    private static partial Regex CreateIndexRegex();
 }

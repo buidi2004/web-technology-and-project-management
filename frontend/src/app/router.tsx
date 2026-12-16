@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { PublicLayout } from '@/layout/PublicLayout';
 import { AppLayout } from '@/layout/AppLayout';
@@ -7,61 +8,149 @@ import { CompanyRegisterPage, HomePage, VerifyPage } from '@/features/public/Pub
 import { GalleryPage } from '@/features/public/PortalShowcasePages';
 import { NewsDetailPage, NewsPage } from '@/features/public/NewsPages';
 import { JobBoardPage, JobDetailPage } from '@/features/jobs/JobPages';
-import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { ProfilePage } from '@/features/shared/ProfilePage';
-import { NotificationsPage } from '@/features/shared/NotificationsPage';
-import {
-  InternshipRegisterPage,
-  StudentPeriodsPage,
-  MyApplicationsPage,
-  MyCertificatesPage,
-  MyResultsPage,
-  ReportsPage,
-  WeeklyLogPage,
-} from '@/features/student/StudentPages';
-import {
-  LecturerGradingPage,
-  LecturerStudentDetailPage,
-  LecturerStudentsPage,
-  LogReviewsPage,
-  OutlineReviewsPage,
-} from '@/features/lecturer/LecturerPages';
-import { LecturerAppointmentsPage } from '@/features/lecturer/LecturerAppointmentsPage';
-import {
-  EmployerCandidatesPage,
-  EmployerEvaluationsPage,
-  EmployerInternsPage,
-  EmployerPostFormPage,
-  EmployerPostsPage,
-  EmployerProfilePage,
-} from '@/features/employer/EmployerPages';
-import { EmployerInterviewsPage, EmployerStatsPage } from '@/features/employer/EmployerExtraPages';
-import {
-  AdminAccountsPage,
-  AdminAssignmentPage,
-  AdminCertificatesPage,
-  AdminCompaniesPage,
-  AdminGradesPage,
-  AdminPeriodsPage,
-  AdminRegistrationsPage,
-  AdminStatsPage,
-} from '@/features/admin/AdminPages';
-import { AdminAuditPage } from '@/features/admin/AuditLogPage';
-import { AdminRequestsPage } from '@/features/admin/AdminRequestsPage';
-import { AdminFormsPage } from '@/features/admin/AdminFormsPage';
-import { AdminPortalPage } from '@/features/admin/AdminPortalPage';
-import { AdminKnowledgePage } from '@/features/admin/AdminKnowledgePage';
-import {
-  ChangePasswordRoute,
-  ForbiddenPage,
-  ForgotPasswordRoute,
-  LegalRoute,
-  MaintenanceRoute,
-  NotFoundPage,
-  ResetPasswordRoute,
-  ServerErrorPage,
-  SignedOutRoute,
-} from '@/pages/SystemPages';
+const DashboardPage = lazy(() =>
+  import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const ProfilePage = lazy(() => import('@/features/shared/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const NotificationsPage = lazy(() =>
+  import('@/features/shared/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
+);
+
+const InternshipRegisterPage = lazy(() =>
+  import('@/features/student/StudentPages').then((m) => ({ default: m.InternshipRegisterPage })),
+);
+const StudentPeriodsPage = lazy(() =>
+  import('@/features/student/StudentPages').then((m) => ({ default: m.StudentPeriodsPage })),
+);
+const MyApplicationsPage = lazy(() =>
+  import('@/features/student/StudentPages').then((m) => ({ default: m.MyApplicationsPage })),
+);
+const MyCertificatesPage = lazy(() =>
+  import('@/features/student/StudentPages').then((m) => ({ default: m.MyCertificatesPage })),
+);
+const MyResultsPage = lazy(() =>
+  import('@/features/student/StudentPages').then((m) => ({ default: m.MyResultsPage })),
+);
+const ReportsPage = lazy(() =>
+  import('@/features/student/StudentPages').then((m) => ({ default: m.ReportsPage })),
+);
+const WeeklyLogPage = lazy(() =>
+  import('@/features/student/StudentPages').then((m) => ({ default: m.WeeklyLogPage })),
+);
+
+const LecturerGradingPage = lazy(() =>
+  import('@/features/lecturer/LecturerPages').then((m) => ({ default: m.LecturerGradingPage })),
+);
+const LecturerStudentDetailPage = lazy(() =>
+  import('@/features/lecturer/LecturerPages').then((m) => ({ default: m.LecturerStudentDetailPage })),
+);
+const LecturerStudentsPage = lazy(() =>
+  import('@/features/lecturer/LecturerPages').then((m) => ({ default: m.LecturerStudentsPage })),
+);
+const LogReviewsPage = lazy(() =>
+  import('@/features/lecturer/LecturerPages').then((m) => ({ default: m.LogReviewsPage })),
+);
+const OutlineReviewsPage = lazy(() =>
+  import('@/features/lecturer/LecturerPages').then((m) => ({ default: m.OutlineReviewsPage })),
+);
+const LecturerAppointmentsPage = lazy(() =>
+  import('@/features/lecturer/LecturerAppointmentsPage').then((m) => ({ default: m.LecturerAppointmentsPage })),
+);
+
+const EmployerCandidatesPage = lazy(() =>
+  import('@/features/employer/EmployerPages').then((m) => ({ default: m.EmployerCandidatesPage })),
+);
+const EmployerEvaluationsPage = lazy(() =>
+  import('@/features/employer/EmployerPages').then((m) => ({ default: m.EmployerEvaluationsPage })),
+);
+const EmployerInternsPage = lazy(() =>
+  import('@/features/employer/EmployerPages').then((m) => ({ default: m.EmployerInternsPage })),
+);
+const EmployerPostFormPage = lazy(() =>
+  import('@/features/employer/EmployerPages').then((m) => ({ default: m.EmployerPostFormPage })),
+);
+const EmployerPostsPage = lazy(() =>
+  import('@/features/employer/EmployerPages').then((m) => ({ default: m.EmployerPostsPage })),
+);
+const EmployerProfilePage = lazy(() =>
+  import('@/features/employer/EmployerPages').then((m) => ({ default: m.EmployerProfilePage })),
+);
+const EmployerInterviewsPage = lazy(() =>
+  import('@/features/employer/EmployerExtraPages').then((m) => ({ default: m.EmployerInterviewsPage })),
+);
+const EmployerStatsPage = lazy(() =>
+  import('@/features/employer/EmployerExtraPages').then((m) => ({ default: m.EmployerStatsPage })),
+);
+
+const AdminAccountsPage = lazy(() =>
+  import('@/features/admin/AdminPages').then((m) => ({ default: m.AdminAccountsPage })),
+);
+const AdminAssignmentPage = lazy(() =>
+  import('@/features/admin/AdminPages').then((m) => ({ default: m.AdminAssignmentPage })),
+);
+const AdminCertificatesPage = lazy(() =>
+  import('@/features/admin/AdminPages').then((m) => ({ default: m.AdminCertificatesPage })),
+);
+const AdminCompaniesPage = lazy(() =>
+  import('@/features/admin/AdminPages').then((m) => ({ default: m.AdminCompaniesPage })),
+);
+const AdminGradesPage = lazy(() =>
+  import('@/features/admin/AdminPages').then((m) => ({ default: m.AdminGradesPage })),
+);
+const AdminPeriodsPage = lazy(() =>
+  import('@/features/admin/AdminPages').then((m) => ({ default: m.AdminPeriodsPage })),
+);
+const AdminRegistrationsPage = lazy(() =>
+  import('@/features/admin/AdminPages').then((m) => ({ default: m.AdminRegistrationsPage })),
+);
+const AdminStatsPage = lazy(() =>
+  import('@/features/admin/AdminPages').then((m) => ({ default: m.AdminStatsPage })),
+);
+const AdminAuditPage = lazy(() =>
+  import('@/features/admin/AuditLogPage').then((m) => ({ default: m.AdminAuditPage })),
+);
+const AdminRequestsPage = lazy(() =>
+  import('@/features/admin/AdminRequestsPage').then((m) => ({ default: m.AdminRequestsPage })),
+);
+const AdminFormsPage = lazy(() =>
+  import('@/features/admin/AdminFormsPage').then((m) => ({ default: m.AdminFormsPage })),
+);
+const AdminPortalPage = lazy(() =>
+  import('@/features/admin/AdminPortalPage').then((m) => ({ default: m.AdminPortalPage })),
+);
+const AdminKnowledgePage = lazy(() =>
+  import('@/features/admin/AdminKnowledgePage').then((m) => ({ default: m.AdminKnowledgePage })),
+);
+
+const ChangePasswordRoute = lazy(() =>
+  import('@/pages/SystemPages').then((m) => ({ default: m.ChangePasswordRoute })),
+);
+const ForbiddenPage = lazy(() => import('@/pages/SystemPages').then((m) => ({ default: m.ForbiddenPage })));
+const ForgotPasswordRoute = lazy(() =>
+  import('@/pages/SystemPages').then((m) => ({ default: m.ForgotPasswordRoute })),
+);
+const LegalRoute = lazy(() => import('@/pages/SystemPages').then((m) => ({ default: m.LegalRoute })));
+const MaintenanceRoute = lazy(() =>
+  import('@/pages/SystemPages').then((m) => ({ default: m.MaintenanceRoute })),
+);
+const NotFoundPage = lazy(() => import('@/pages/SystemPages').then((m) => ({ default: m.NotFoundPage })));
+const ResetPasswordRoute = lazy(() =>
+  import('@/pages/SystemPages').then((m) => ({ default: m.ResetPasswordRoute })),
+);
+const ServerErrorPage = lazy(() => import('@/pages/SystemPages').then((m) => ({ default: m.ServerErrorPage })));
+const SignedOutRoute = lazy(() => import('@/pages/SystemPages').then((m) => ({ default: m.SignedOutRoute })));
+
+const withSuspense = (node: ReactNode) => (
+  <Suspense
+    fallback={
+      <div className="flex min-h-[240px] items-center justify-center p-8 text-sm text-muted-foreground">
+        Đang tải trang…
+      </div>
+    }
+  >
+    {node}
+  </Suspense>
+);
 
 export const router = createBrowserRouter([
   {
@@ -80,14 +169,14 @@ export const router = createBrowserRouter([
     ],
   },
   { path: 'dang-nhap', element: <LoginPage /> },
-  { path: 'quen-mat-khau', element: <ForgotPasswordRoute /> },
-  { path: 'dat-lai-mat-khau', element: <ResetPasswordRoute /> },
-  { path: 'doi-mat-khau', element: <ChangePasswordRoute /> },
-  { path: 'da-dang-xuat', element: <SignedOutRoute /> },
-  { path: 'bao-tri', element: <MaintenanceRoute /> },
-  { path: 'dieu-khoan', element: <LegalRoute /> },
-  { path: 'loi/403', element: <ForbiddenPage /> },
-  { path: 'loi/500', element: <ServerErrorPage /> },
+  { path: 'quen-mat-khau', element: withSuspense(<ForgotPasswordRoute />) },
+  { path: 'dat-lai-mat-khau', element: withSuspense(<ResetPasswordRoute />) },
+  { path: 'doi-mat-khau', element: withSuspense(<ChangePasswordRoute />) },
+  { path: 'da-dang-xuat', element: withSuspense(<SignedOutRoute />) },
+  { path: 'bao-tri', element: withSuspense(<MaintenanceRoute />) },
+  { path: 'dieu-khoan', element: withSuspense(<LegalRoute />) },
+  { path: 'loi/403', element: withSuspense(<ForbiddenPage />) },
+  { path: 'loi/500', element: withSuspense(<ServerErrorPage />) },
   {
     element: <ProtectedRoute />,
     children: [
@@ -95,7 +184,7 @@ export const router = createBrowserRouter([
         path: 'app',
         element: <AppLayout />,
         children: [
-          { index: true, element: <DashboardPage /> },
+          { index: true, element: withSuspense(<DashboardPage />) },
           // Sinh viên
           { path: 'tin-thuc-tap', element: <JobBoardPage inApp /> },
           { path: 'tin-thuc-tap/:id', element: <JobDetailPage inApp /> },
@@ -103,7 +192,7 @@ export const router = createBrowserRouter([
             path: 'don-ung-tuyen',
             element: (
               <RoleRoute roles={['student']}>
-                <MyApplicationsPage />
+                {withSuspense(<MyApplicationsPage />)}
               </RoleRoute>
             ),
           },
@@ -111,7 +200,7 @@ export const router = createBrowserRouter([
             path: 'dot-cua-toi',
             element: (
               <RoleRoute roles={['student']}>
-                <StudentPeriodsPage />
+                {withSuspense(<StudentPeriodsPage />)}
               </RoleRoute>
             ),
           },
@@ -119,7 +208,7 @@ export const router = createBrowserRouter([
             path: 'dang-ky',
             element: (
               <RoleRoute roles={['student']}>
-                <InternshipRegisterPage />
+                {withSuspense(<InternshipRegisterPage />)}
               </RoleRoute>
             ),
           },
@@ -127,7 +216,7 @@ export const router = createBrowserRouter([
             path: 'nhat-ky',
             element: (
               <RoleRoute roles={['student']}>
-                <WeeklyLogPage />
+                {withSuspense(<WeeklyLogPage />)}
               </RoleRoute>
             ),
           },
@@ -135,7 +224,7 @@ export const router = createBrowserRouter([
             path: 'bao-cao',
             element: (
               <RoleRoute roles={['student']}>
-                <ReportsPage />
+                {withSuspense(<ReportsPage />)}
               </RoleRoute>
             ),
           },
@@ -143,7 +232,7 @@ export const router = createBrowserRouter([
             path: 'ket-qua',
             element: (
               <RoleRoute roles={['student']}>
-                <MyResultsPage />
+                {withSuspense(<MyResultsPage />)}
               </RoleRoute>
             ),
           },
@@ -151,7 +240,7 @@ export const router = createBrowserRouter([
             path: 'chung-nhan-cua-toi',
             element: (
               <RoleRoute roles={['student']}>
-                <MyCertificatesPage />
+                {withSuspense(<MyCertificatesPage />)}
               </RoleRoute>
             ),
           },
@@ -160,7 +249,7 @@ export const router = createBrowserRouter([
             path: 'sinh-vien',
             element: (
               <RoleRoute roles={['lecturer']}>
-                <LecturerStudentsPage />
+                {withSuspense(<LecturerStudentsPage />)}
               </RoleRoute>
             ),
           },
@@ -168,7 +257,7 @@ export const router = createBrowserRouter([
             path: 'sinh-vien/:id',
             element: (
               <RoleRoute roles={['lecturer']}>
-                <LecturerStudentDetailPage />
+                {withSuspense(<LecturerStudentDetailPage />)}
               </RoleRoute>
             ),
           },
@@ -176,7 +265,7 @@ export const router = createBrowserRouter([
             path: 'de-cuong',
             element: (
               <RoleRoute roles={['lecturer']}>
-                <OutlineReviewsPage />
+                {withSuspense(<OutlineReviewsPage />)}
               </RoleRoute>
             ),
           },
@@ -184,7 +273,7 @@ export const router = createBrowserRouter([
             path: 'duyet-nhat-ky',
             element: (
               <RoleRoute roles={['lecturer']}>
-                <LogReviewsPage />
+                {withSuspense(<LogReviewsPage />)}
               </RoleRoute>
             ),
           },
@@ -192,7 +281,7 @@ export const router = createBrowserRouter([
             path: 'lich-hen',
             element: (
               <RoleRoute roles={['lecturer']}>
-                <LecturerAppointmentsPage />
+                {withSuspense(<LecturerAppointmentsPage />)}
               </RoleRoute>
             ),
           },
@@ -200,7 +289,7 @@ export const router = createBrowserRouter([
             path: 'cham-diem',
             element: (
               <RoleRoute roles={['lecturer']}>
-                <LecturerGradingPage />
+                {withSuspense(<LecturerGradingPage />)}
               </RoleRoute>
             ),
           },
@@ -209,7 +298,7 @@ export const router = createBrowserRouter([
             path: 'tin-tuyen-dung',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerPostsPage />
+                {withSuspense(<EmployerPostsPage />)}
               </RoleRoute>
             ),
           },
@@ -217,7 +306,7 @@ export const router = createBrowserRouter([
             path: 'tin-tuyen-dung/moi',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerPostFormPage />
+                {withSuspense(<EmployerPostFormPage />)}
               </RoleRoute>
             ),
           },
@@ -225,7 +314,7 @@ export const router = createBrowserRouter([
             path: 'tin-tuyen-dung/:id',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerPostFormPage />
+                {withSuspense(<EmployerPostFormPage />)}
               </RoleRoute>
             ),
           },
@@ -233,7 +322,7 @@ export const router = createBrowserRouter([
             path: 'ung-vien',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerCandidatesPage />
+                {withSuspense(<EmployerCandidatesPage />)}
               </RoleRoute>
             ),
           },
@@ -241,7 +330,7 @@ export const router = createBrowserRouter([
             path: 'lich-phong-van',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerInterviewsPage />
+                {withSuspense(<EmployerInterviewsPage />)}
               </RoleRoute>
             ),
           },
@@ -249,7 +338,7 @@ export const router = createBrowserRouter([
             path: 'thong-ke-dn',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerStatsPage />
+                {withSuspense(<EmployerStatsPage />)}
               </RoleRoute>
             ),
           },
@@ -257,7 +346,7 @@ export const router = createBrowserRouter([
             path: 'thuc-tap-sinh',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerInternsPage />
+                {withSuspense(<EmployerInternsPage />)}
               </RoleRoute>
             ),
           },
@@ -265,7 +354,7 @@ export const router = createBrowserRouter([
             path: 'danh-gia',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerEvaluationsPage />
+                {withSuspense(<EmployerEvaluationsPage />)}
               </RoleRoute>
             ),
           },
@@ -273,7 +362,7 @@ export const router = createBrowserRouter([
             path: 'doanh-nghiep',
             element: (
               <RoleRoute roles={['employer']}>
-                <EmployerProfilePage />
+                {withSuspense(<EmployerProfilePage />)}
               </RoleRoute>
             ),
           },
@@ -282,7 +371,7 @@ export const router = createBrowserRouter([
             path: 'dot-thuc-tap',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminPeriodsPage />
+                {withSuspense(<AdminPeriodsPage />)}
               </RoleRoute>
             ),
           },
@@ -290,7 +379,7 @@ export const router = createBrowserRouter([
             path: 'duyet-dang-ky',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminRegistrationsPage />
+                {withSuspense(<AdminRegistrationsPage />)}
               </RoleRoute>
             ),
           },
@@ -298,7 +387,7 @@ export const router = createBrowserRouter([
             path: 'duyet-doanh-nghiep',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminCompaniesPage />
+                {withSuspense(<AdminCompaniesPage />)}
               </RoleRoute>
             ),
           },
@@ -306,7 +395,7 @@ export const router = createBrowserRouter([
             path: 'phan-cong',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminAssignmentPage />
+                {withSuspense(<AdminAssignmentPage />)}
               </RoleRoute>
             ),
           },
@@ -314,7 +403,7 @@ export const router = createBrowserRouter([
             path: 'diem',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminGradesPage />
+                {withSuspense(<AdminGradesPage />)}
               </RoleRoute>
             ),
           },
@@ -322,7 +411,7 @@ export const router = createBrowserRouter([
             path: 'chung-nhan',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminCertificatesPage />
+                {withSuspense(<AdminCertificatesPage />)}
               </RoleRoute>
             ),
           },
@@ -330,7 +419,7 @@ export const router = createBrowserRouter([
             path: 'thong-ke',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminStatsPage />
+                {withSuspense(<AdminStatsPage />)}
               </RoleRoute>
             ),
           },
@@ -338,7 +427,7 @@ export const router = createBrowserRouter([
             path: 'tri-thuc-chatbot',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminKnowledgePage />
+                {withSuspense(<AdminKnowledgePage />)}
               </RoleRoute>
             ),
           },
@@ -346,7 +435,7 @@ export const router = createBrowserRouter([
             path: 'noi-dung',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminPortalPage />
+                {withSuspense(<AdminPortalPage />)}
               </RoleRoute>
             ),
           },
@@ -354,7 +443,7 @@ export const router = createBrowserRouter([
             path: 'yeu-cau',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminRequestsPage />
+                {withSuspense(<AdminRequestsPage />)}
               </RoleRoute>
             ),
           },
@@ -362,7 +451,7 @@ export const router = createBrowserRouter([
             path: 'nhat-ky-he-thong',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminAuditPage />
+                {withSuspense(<AdminAuditPage />)}
               </RoleRoute>
             ),
           },
@@ -370,7 +459,7 @@ export const router = createBrowserRouter([
             path: 'bieu-mau',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminFormsPage />
+                {withSuspense(<AdminFormsPage />)}
               </RoleRoute>
             ),
           },
@@ -378,17 +467,17 @@ export const router = createBrowserRouter([
             path: 'tai-khoan',
             element: (
               <RoleRoute roles={['admin']}>
-                <AdminAccountsPage />
+                {withSuspense(<AdminAccountsPage />)}
               </RoleRoute>
             ),
           },
           // Dùng chung
-          { path: 'ho-so-ca-nhan', element: <ProfilePage section="info" /> },
-          { path: 'bao-mat-tai-khoan', element: <ProfilePage section="security" /> },
-          { path: 'thong-bao', element: <NotificationsPage /> },
+          { path: 'ho-so-ca-nhan', element: withSuspense(<ProfilePage section="info" />) },
+          { path: 'bao-mat-tai-khoan', element: withSuspense(<ProfilePage section="security" />) },
+          { path: 'thong-bao', element: withSuspense(<NotificationsPage />) },
         ],
       },
     ],
   },
-  { path: '*', element: <NotFoundPage /> },
+  { path: '*', element: withSuspense(<NotFoundPage />) },
 ]);

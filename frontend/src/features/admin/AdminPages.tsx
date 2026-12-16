@@ -7,6 +7,7 @@ import {
   Download,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Trash2,
   Upload,
@@ -287,16 +288,23 @@ export function AdminPeriodsPage() {
 /* ------------------------------------------------------------------ */
 
 export function AdminRegistrationsPage() {
-  const { state, decideRegistration, assignWaitingCompany, approveInternshipsBatch } = useStore();
+  const { state, decideRegistration, assignWaitingCompany, approveInternshipsBatch, cancelInternship } = useStore();
   const [selected, setSelected] = useState<Internship | null>(null);
   const [decision, setDecision] = useState<'approved' | 'rejected' | 'revision'>('approved');
   const [lecturerId, setLecturerId] = useState('');
   const [reason, setReason] = useState('');
   const [exceptionReason, setExceptionReason] = useState('');
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelError, setCancelError] = useState('');
   const [assignCompanyTarget, setAssignCompanyTarget] = useState<Internship | null>(null);
   const [assignCompanyId, setAssignCompanyId] = useState('');
   const [assignPosition, setAssignPosition] = useState('Thực tập sinh');
   const [search, setSearch] = useState('');
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [unregisteredStudents, setUnregisteredStudents] = useState<
+    Array<{ userId: string; studentCode: string; fullName: string; major: string; credits: number }>
+  >([]);
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -306,25 +314,33 @@ export function AdminRegistrationsPage() {
         if (!query) return true;
         const student = state.students.find((s) => s.id === i.studentId);
         const period = state.periods.find((p) => p.id === i.periodId);
-        return [i.id, student?.name, student?.code, i.companyId, i.mentorName, period?.name]
+        const companyName = state.companies.find((c) => c.id === i.companyId)?.name ?? i.companyName;
+        return [i.id, student?.name, student?.code, companyName, i.mentorName, period?.name]
           .some((value) => String(value ?? '').toLowerCase().includes(query));
       })
       .sort((a, b) => {
         const order = (s: string) => (s === 'waiting_assignment' ? 0 : s === 'pending' ? 1 : 2);
         return order(a.status) - order(b.status);
       });
-  }, [search, state.internships, state.periods, state.students]);
+  }, [search, state.companies, state.internships, state.periods, state.students]);
 
   const openPeriod = state.periods.find((p) => p.status === 'open');
-  const unregisteredStudents = useMemo(() => {
-    if (!openPeriod) return [];
-    const registeredIds = new Set(
-      state.internships
-        .filter((i) => i.periodId === openPeriod.id && !['rejected', 'cancelled'].includes(i.status))
-        .map((i) => i.studentId),
-    );
-    return state.students.filter((s) => !registeredIds.has(s.id));
-  }, [openPeriod, state.internships, state.students]);
+  useEffect(() => {
+    if (!openPeriod?.id) return;
+    let cancelled = false;
+    void api
+      .unregisteredStudents(openPeriod.id)
+      .then((list) => {
+        if (!cancelled) setUnregisteredStudents(list);
+      })
+      .catch(() => {
+        if (!cancelled) setUnregisteredStudents([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [openPeriod?.id, state.internships.length]);
+  const visibleUnregistered = openPeriod ? unregisteredStudents : [];
 
   function open(internship: Internship, next: 'approved' | 'rejected' | 'revision') {
     setSelected(internship);
@@ -332,6 +348,9 @@ export function AdminRegistrationsPage() {
     setLecturerId(internship.lecturerId ?? '');
     setReason(next === 'approved' ? '' : internship.note ?? '');
     setExceptionReason(internship.exceptionReason ?? '');
+    setCancelReason('');
+    setCancelError('');
+    setFormError('');
   }
 
   const columns: Column<Internship>[] = [
@@ -343,7 +362,7 @@ export function AdminRegistrationsPage() {
         return (
           <div className="min-w-0">
             <span className="block truncate font-semibold">{student?.name}</span>
-            <span className="block truncate text-small text-muted-foreground">{student?.code} · {student?.credits} TC · GPA {student?.gpa.toFixed(2)}</span>
+            <span className="block truncate text-small text-muted-foreground">{student?.code} · {student?.className || student?.major} · {student?.credits ?? 0} TC</span>
           </div>
         );
       },
@@ -362,7 +381,7 @@ export function AdminRegistrationsPage() {
       header: 'Nơi thực tập',
       cell: (i) => (
         <div className="min-w-0">
-          <span className="block truncate text-body">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.mentorName}</span>
+          <span className="block truncate text-body">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.companyName ?? i.mentorName}</span>
           <span className="block truncate text-small text-muted-foreground">{i.position}</span>
         </div>
       ),
@@ -372,21 +391,28 @@ export function AdminRegistrationsPage() {
     {
       key: '__actions',
       header: '',
-      width: 140,
+      width: 170,
       cell: (i) =>
-        i.status === 'waiting_assignment' ? (
-          <Button
-            size="xs"
-            onClick={() => {
-              setAssignCompanyTarget(i);
-              setAssignCompanyId(state.companies.find((c) => c.status === 'verified')?.id ?? '');
-              setAssignPosition(i.position || 'Thực tập sinh');
-            }}
-          >
-            Gán doanh nghiệp
-          </Button>
+        i.status === 'waiting_assignment' || (i.source === 'assigned' && !i.companyId && i.status === 'pending') ? (
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="xs"
+              onClick={() => {
+                setAssignCompanyTarget(i);
+                setAssignCompanyId(state.companies.find((c) => c.status === 'verified')?.id ?? '');
+                setAssignPosition(i.position || 'Thực tập sinh');
+              }}
+            >
+              Gán DN
+            </Button>
+            <Button size="xs" variant="outline" onClick={() => open(i, 'approved')}>
+              Xem
+            </Button>
+          </div>
         ) : (
-          <Button size="xs" variant="outline" onClick={() => open(i, 'approved')}>Xử lý</Button>
+          <Button size="xs" variant="outline" onClick={() => open(i, 'approved')}>
+            {i.status === 'pending' ? 'Xử lý' : 'Xem'}
+          </Button>
         ),
     },
   ];
@@ -404,7 +430,7 @@ export function AdminRegistrationsPage() {
       wide
       actions={
         pendingIds.length > 0 ? (
-          <Button size="toolbar" onClick={() => void approveInternshipsBatch(pendingIds)}>
+          <Button size="toolbar" onClick={() => void approveInternshipsBatch(pendingIds).catch(() => undefined)}>
             <CheckCircle2 /> Duyệt tất cả ({pendingIds.length})
           </Button>
         ) : undefined
@@ -432,17 +458,17 @@ export function AdminRegistrationsPage() {
         />
       </Card>
 
-      {openPeriod && unregisteredStudents.length > 0 && (
+      {openPeriod && visibleUnregistered.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Sinh viên chưa đăng ký trong đợt {openPeriod.code} ({unregisteredStudents.length})</CardTitle>
+            <CardTitle>Sinh viên chưa đăng ký trong đợt {openPeriod.code} ({visibleUnregistered.length})</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {unregisteredStudents.slice(0, 12).map((st) => (
-              <div key={st.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-small">
+            {visibleUnregistered.slice(0, 12).map((st) => (
+              <div key={st.userId} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-small">
                 <div className="min-w-0">
-                  <div className="truncate font-semibold">{st.name}</div>
-                  <div className="truncate text-micro text-muted-foreground">{st.code} · {st.credits} TC</div>
+                  <div className="truncate font-semibold">{st.fullName}</div>
+                  <div className="truncate text-micro text-muted-foreground">{st.studentCode} · {st.major} · {st.credits} TC</div>
                 </div>
                 <Badge variant="warning">Chưa ĐK</Badge>
               </div>
@@ -464,64 +490,155 @@ export function AdminRegistrationsPage() {
                 <span className="text-muted-foreground">Yêu cầu ≥ {period.minCredits} TC (có {student.credits}){period.requireTtcs ? ` · TTCS ${student.passedTtcs ? 'đạt' : 'chưa đạt'}` : ''}</span>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <InfoRow label="Doanh nghiệp" value={state.companies.find((c) => c.id === selected.companyId)?.name ?? selected.mentorName} />
+                <InfoRow label="Doanh nghiệp" value={state.companies.find((c) => c.id === selected.companyId)?.name ?? selected.companyName ?? selected.mentorName} />
                 <InfoRow label="Mentor" value={selected.mentorName} />
                 <InfoRow label="Thời gian" value={`${formatDate(selected.startDate)} – ${formatDate(selected.endDate)}`} />
-                <InfoRow label="Giấy tiếp nhận" value={selected.acceptanceFileName ?? 'Chưa nộp'} />
+                <InfoRow
+                  label="Giấy tiếp nhận"
+                  value={
+                    selected.acceptanceLetterUrl ? (
+                      <button
+                        type="button"
+                        onClick={() => void api.downloadFile(selected.acceptanceLetterUrl!, selected.acceptanceFileName ?? 'giay-tiep-nhan.pdf')}
+                        className="cursor-pointer text-left text-primary hover:underline"
+                      >
+                        {selected.acceptanceFileName ?? 'Tải giấy tiếp nhận'}
+                      </button>
+                    ) : (
+                      selected.acceptanceFileName ?? 'Chưa nộp'
+                    )
+                  }
+                />
                 {selected.note && <InfoRow className="sm:col-span-2" label="Ghi chú" value={selected.note} />}
+                {selected.exceptionReason && <InfoRow className="sm:col-span-2" label="Lý do ngoại lệ (BR-02)" value={selected.exceptionReason} />}
                 {selected.rejectReason && <InfoRow className="sm:col-span-2" label="Lý do từ chối" value={<span className="text-destructive">{selected.rejectReason}</span>} />}
+                {selected.cancellationReason && <InfoRow className="sm:col-span-2" label="Lý do hủy hồ sơ" value={<span className="text-destructive">{selected.cancellationReason}</span>} />}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Quyết định" htmlFor="reg-decision" required>
-                  <NativeSelect id="reg-decision" value={decision} onChange={(e) => setDecision(e.target.value as typeof decision)}>
-                    <option value="approved">Duyệt hồ sơ</option>
-                    <option value="revision">Yêu cầu bổ sung</option>
-                    <option value="rejected">Từ chối</option>
-                  </NativeSelect>
-                </Field>
-                <Field label="Giảng viên hướng dẫn" htmlFor="reg-lecturer" hint="Bắt buộc khi duyệt">
-                  <NativeSelect id="reg-lecturer" value={lecturerId} onChange={(e) => setLecturerId(e.target.value)}>
-                    <option value="">Chưa phân công</option>
-                    {state.lecturers.map((l) => (
-                      <option key={l.id} value={l.id}>{l.name} · {l.department}</option>
-                    ))}
-                  </NativeSelect>
-                </Field>
-                {decision === 'approved' && !eligible && (
-                  <Field label="Lý do cấp ngoại lệ (BR-02)" htmlFor="reg-exception" required className="sm:col-span-2">
-                    <Input
-                      id="reg-exception"
-                      value={exceptionReason}
-                      onChange={(e) => setExceptionReason(e.target.value)}
-                      placeholder="VD: Khoa đồng ý cho đăng ký song song môn còn thiếu..."
-                    />
-                  </Field>
+                {selected.status === 'pending' ? (
+                  <>
+                    <Field label="Quyết định" htmlFor="reg-decision" required>
+                      <NativeSelect id="reg-decision" value={decision} onChange={(e) => { setDecision(e.target.value as typeof decision); setFormError(''); }}>
+                        <option value="approved">Duyệt hồ sơ</option>
+                        <option value="revision">Yêu cầu bổ sung</option>
+                        <option value="rejected">Từ chối</option>
+                      </NativeSelect>
+                    </Field>
+                    <Field label="Giảng viên hướng dẫn" htmlFor="reg-lecturer" hint="Tùy chọn — có thể phân công ngay hoặc tại mục Phân công">
+                      <NativeSelect id="reg-lecturer" value={lecturerId} onChange={(e) => setLecturerId(e.target.value)}>
+                        <option value="">Chưa phân công</option>
+                        {state.lecturers.map((l) => {
+                          const cnt = state.internships.filter(
+                            (x) => x.periodId === selected.periodId && x.lecturerId === l.id && !['rejected', 'cancelled', 'draft'].includes(x.status),
+                          ).length;
+                          const cap = Math.min(l.maxStudents, period.maxStudentsPerLecturer ?? l.maxStudents);
+                          const full = cnt >= cap && l.id !== selected.lecturerId;
+                          return (
+                            <option key={l.id} value={l.id} disabled={full}>
+                              {l.name} ({cnt}/{cap}) · {l.department}{full ? ' · Đủ chỉ tiêu' : ''}
+                            </option>
+                          );
+                        })}
+                      </NativeSelect>
+                    </Field>
+                    {decision === 'approved' && !eligible && (
+                      <Field label="Lý do cấp ngoại lệ (BR-02)" htmlFor="reg-exception" required className="sm:col-span-2">
+                        <Input
+                          id="reg-exception"
+                          value={exceptionReason}
+                          onChange={(e) => { setExceptionReason(e.target.value); setFormError(''); }}
+                          placeholder="VD: Khoa đồng ý cho đăng ký song song môn còn thiếu..."
+                        />
+                      </Field>
+                    )}
+                    {decision !== 'approved' && (
+                      <Field label="Lý do / nội dung cần bổ sung" htmlFor="reg-reason" required className="sm:col-span-2">
+                        <Textarea
+                          id="reg-reason"
+                          className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
+                          value={reason}
+                          onChange={(e) => { setReason(e.target.value); setFormError(''); }}
+                        />
+                      </Field>
+                    )}
+                    {formError && <p role="alert" className="m-0 text-small text-destructive sm:col-span-2">{formError}</p>}
+                  </>
+                ) : (
+                  <p className="m-0 rounded-lg border bg-secondary/40 px-3 py-2 text-small text-muted-foreground sm:col-span-2">
+                    Hồ sơ hiện không ở trạng thái <strong>Chờ duyệt</strong> nên đang mở ở chế độ chỉ xem. Vào mục <strong>Phân công</strong> để cập nhật GVHD/GVPB nếu cần.
+                  </p>
                 )}
-                {decision !== 'approved' && (
-                  <Field label="Lý do / nội dung cần bổ sung" htmlFor="reg-reason" required className="sm:col-span-2">
-                    <Textarea
-                      id="reg-reason"
-                      className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                    />
-                  </Field>
+                {!['passed', 'failed', 'cancelled', 'rejected'].includes(selected.status) && (
+                  <div className="grid gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 sm:col-span-2">
+                    <strong className="text-small font-semibold text-destructive">Hủy hồ sơ trực tiếp (Giáo vụ)</strong>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <Input
+                        aria-label="Lý do hủy hồ sơ thực tập"
+                        value={cancelReason}
+                        onChange={(e) => { setCancelReason(e.target.value); setCancelError(''); }}
+                        placeholder="Nhập lý do hủy hồ sơ (bắt buộc)..."
+                        className="flex-1 bg-background"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={submitting}
+                        onClick={async () => {
+                          if (!cancelReason.trim()) {
+                            setCancelError('Vui lòng nhập lý do hủy hồ sơ.');
+                            return;
+                          }
+                          setSubmitting(true);
+                          setCancelError('');
+                          try {
+                            await cancelInternship(selected.id, cancelReason.trim());
+                            setSelected(null);
+                          } catch (err) {
+                            setCancelError(err instanceof Error ? err.message : 'Không hủy được hồ sơ.');
+                          } finally {
+                            setSubmitting(false);
+                          }
+                        }}
+                      >
+                        Hủy hồ sơ
+                      </Button>
+                    </div>
+                    {cancelError && <p role="alert" className="m-0 text-small text-destructive">{cancelError}</p>}
+                  </div>
                 )}
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)}>Đóng</Button>
-            <Button
-              onClick={() => {
-                if (!selected) return;
-                if (decision === 'approved' && !lecturerId) return;
-                decideRegistration(selected.id, decision, lecturerId || undefined, reason.trim() || undefined, exceptionReason.trim() || undefined);
-                setSelected(null);
-              }}
-            >
-              {decision === 'approved' ? 'Duyệt hồ sơ' : decision === 'revision' ? 'Gửi yêu cầu bổ sung' : 'Từ chối'}
-            </Button>
+            {selected?.status === 'pending' && (
+              <Button
+                disabled={submitting}
+                onClick={async () => {
+                  if (!selected || !student || !period) return;
+                  if (decision === 'approved' && !eligible && !exceptionReason.trim()) {
+                    setFormError('Sinh viên chưa đủ điều kiện, vui lòng nhập lý do cấp ngoại lệ (BR-02).');
+                    return;
+                  }
+                  if (decision !== 'approved' && !reason.trim()) {
+                    setFormError('Vui lòng nhập lý do hoặc nội dung cần sinh viên bổ sung.');
+                    return;
+                  }
+                  setSubmitting(true);
+                  try {
+                    await decideRegistration(selected.id, decision, lecturerId || undefined, reason.trim() || undefined, exceptionReason.trim() || undefined);
+                    setSelected(null);
+                  } catch (err) {
+                    setFormError(err instanceof Error ? err.message : 'Không xử lý được hồ sơ.');
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+              >
+                {decision === 'approved' ? 'Duyệt hồ sơ' : decision === 'revision' ? 'Gửi yêu cầu bổ sung' : 'Từ chối'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -550,10 +667,18 @@ export function AdminRegistrationsPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setAssignCompanyTarget(null)}>Hủy</Button>
             <Button
-              onClick={() => {
+              disabled={submitting || !assignCompanyId}
+              onClick={async () => {
                 if (!assignCompanyTarget || !assignCompanyId) return;
-                void assignWaitingCompany(assignCompanyTarget.id, assignCompanyId, assignPosition.trim() || undefined);
-                setAssignCompanyTarget(null);
+                setSubmitting(true);
+                try {
+                  await assignWaitingCompany(assignCompanyTarget.id, assignCompanyId, assignPosition.trim() || undefined);
+                  setAssignCompanyTarget(null);
+                } catch {
+                  // Error toast handled by store
+                } finally {
+                  setSubmitting(false);
+                }
               }}
             >
               Xác nhận phân công
@@ -719,13 +844,37 @@ export function AdminCompaniesPage() {
 
 export function AdminAssignmentPage() {
   const { state, assignLecturer, autoAssignPeriod } = useStore();
-  const rows = state.internships.filter((i) => ['approved', 'active', 'grading'].includes(i.status));
+  const openPeriod = state.periods.find((p) => p.status === 'open') ?? state.periods[0];
+  const [periodFilter, setPeriodFilter] = useState<string>(openPeriod?.id ?? 'all');
+
+  const activePeriodId = periodFilter === 'all' ? undefined : periodFilter;
+  const activePeriodObj = state.periods.find((p) => p.id === (activePeriodId ?? openPeriod?.id)) ?? openPeriod;
+  const maxReviewStudents = activePeriodObj?.maxReviewStudents ?? 15;
+
+  const eligibleAll = state.internships.filter((i) => ['approved', 'active', 'grading'].includes(i.status));
+  const rows = activePeriodId ? eligibleAll.filter((i) => i.periodId === activePeriodId) : eligibleAll;
+  const scopedForWorkload = (pid: string) =>
+    state.internships.filter((i) => i.periodId === pid && !['rejected', 'cancelled', 'draft'].includes(i.status));
+
+  const targetPeriodForStats = activePeriodId ?? openPeriod?.id;
+  const workloadInternships = targetPeriodForStats
+    ? scopedForWorkload(targetPeriodForStats)
+    : state.internships.filter((i) => !['rejected', 'cancelled', 'draft'].includes(i.status));
 
   const workload = state.lecturers.map((l) => ({
     lecturer: l,
-    count: state.internships.filter((i) => i.lecturerId === l.id && !['rejected', 'cancelled', 'draft'].includes(i.status)).length,
-    reviewCount: state.internships.filter((i) => i.reviewerId === l.id && !['rejected', 'cancelled', 'draft'].includes(i.status)).length,
+    limit: Math.min(l.maxStudents, activePeriodObj?.maxStudentsPerLecturer ?? l.maxStudents),
+    count: workloadInternships.filter((i) => i.lecturerId === l.id).length,
+    reviewCount: workloadInternships.filter((i) => i.reviewerId === l.id).length,
   }));
+  const adviseMapByPeriod = (pid: string) => {
+    const list = scopedForWorkload(pid);
+    return new Map(state.lecturers.map((l) => [l.id, list.filter((i) => i.lecturerId === l.id).length]));
+  };
+  const reviewMapByPeriod = (pid: string) => {
+    const list = scopedForWorkload(pid);
+    return new Map(state.lecturers.map((l) => [l.id, list.filter((i) => i.reviewerId === l.id).length]));
+  };
 
   const columns: Column<Internship>[] = [
     {
@@ -741,43 +890,76 @@ export function AdminAssignmentPage() {
         );
       },
     },
-    { key: 'company', header: 'Doanh nghiệp', cell: (i) => <span className="block max-w-56 truncate text-small">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.mentorName}</span> },
+    { key: 'company', header: 'Doanh nghiệp', cell: (i) => <span className="block max-w-56 truncate text-small">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.companyName ?? i.mentorName}</span> },
     { key: 'status', header: 'Trạng thái', width: 130, cell: (i) => <InternshipStatusBadge status={i.status} /> },
     {
       key: 'assign',
       header: 'GV hướng dẫn',
-      width: 250,
-      cell: (i) => (
-        <NativeSelect
-          aria-label={`Phân công GVHD cho ${state.students.find((s) => s.id === i.studentId)?.name}`}
-          value={i.lecturerId ?? ''}
-          onChange={(e) => assignLecturer(i.id, e.target.value, i.reviewerId)}
-        >
-          <option value="" disabled={!!i.lecturerId}>Chưa phân công</option>
-          {state.lecturers.filter((l) => l.id !== i.reviewerId).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-        </NativeSelect>
-      ),
+      width: 260,
+      cell: (i) => {
+        const counts = adviseMapByPeriod(i.periodId);
+        const periodMax = state.periods.find((p) => p.id === i.periodId)?.maxStudentsPerLecturer;
+        return (
+          <NativeSelect
+            aria-label={`Phân công GVHD cho ${state.students.find((s) => s.id === i.studentId)?.name}`}
+            value={i.lecturerId ?? ''}
+            onChange={(e) => {
+              if (e.target.value) void assignLecturer(i.id, e.target.value, i.reviewerId).catch(() => undefined);
+            }}
+          >
+            <option value="" disabled={!!i.lecturerId}>Chưa phân công</option>
+            {state.lecturers
+              .filter((l) => l.id !== i.reviewerId)
+              .map((l) => {
+                const cnt = counts.get(l.id) ?? 0;
+                const cap = Math.min(l.maxStudents, periodMax ?? l.maxStudents);
+                const full = cnt >= cap && l.id !== i.lecturerId;
+                return (
+                  <option key={l.id} value={l.id} disabled={full}>
+                    {l.name} ({cnt}/{cap} HD){full ? ' · Đủ chỉ tiêu' : ''}
+                  </option>
+                );
+              })}
+          </NativeSelect>
+        );
+      },
     },
     {
       key: 'reviewer',
       header: 'GV phản biện',
-      width: 250,
-      cell: (i) => (
-        <NativeSelect
-          aria-label={`Phân công GVPB cho ${state.students.find((s) => s.id === i.studentId)?.name}`}
-          value={i.reviewerId ?? ''}
-          onChange={(e) => assignLecturer(i.id, undefined, e.target.value)}
-        >
-          <option value="" disabled={!!i.reviewerId}>Chưa phân công</option>
-          {state.lecturers.filter((l) => l.id !== i.lecturerId).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-        </NativeSelect>
-      ),
+      width: 260,
+      cell: (i) => {
+        const revCounts = reviewMapByPeriod(i.periodId);
+        const revMax = state.periods.find((p) => p.id === i.periodId)?.maxReviewStudents ?? maxReviewStudents;
+        return (
+          <NativeSelect
+            aria-label={`Phân công GVPB cho ${state.students.find((s) => s.id === i.studentId)?.name}`}
+            value={i.reviewerId ?? ''}
+            onChange={(e) => {
+              if (e.target.value) void assignLecturer(i.id, undefined, e.target.value).catch(() => undefined);
+            }}
+          >
+            <option value="" disabled={!!i.reviewerId}>Chưa phân công</option>
+            {state.lecturers
+              .filter((l) => l.id !== i.lecturerId)
+              .map((l) => {
+                const revCnt = revCounts.get(l.id) ?? 0;
+                const atLimit = revCnt >= revMax && l.id !== i.reviewerId;
+                return (
+                  <option key={l.id} value={l.id} disabled={atLimit}>
+                    {l.name} ({revCnt}/{revMax} PB){atLimit ? ' · Đủ chỉ tiêu' : ''}
+                  </option>
+                );
+              })}
+          </NativeSelect>
+        );
+      },
     },
   ];
 
-  const openPeriod = state.periods.find((p) => p.status === 'open');
   const unassignedCount = rows.filter((i) => !i.lecturerId).length;
   const unassignedReviewer = rows.filter((i) => !i.reviewerId).length;
+  const autoAssignTargetId = activePeriodId ?? openPeriod?.id;
 
   return (
     <AppPage
@@ -785,24 +967,40 @@ export function AdminAssignmentPage() {
       description={`${rows.length} sinh viên đã duyệt · ${unassignedCount} chưa có GVHD · ${unassignedReviewer} chưa có GVPB`}
       wide
       actions={
-        openPeriod && unassignedCount > 0 ? (
-          <Button size="toolbar" onClick={() => void autoAssignPeriod(openPeriod.id)}>
-            <RefreshCw /> Tự động phân công GVHD
-          </Button>
-        ) : undefined
+        <div className="flex flex-wrap items-center gap-2">
+          <NativeSelect
+            aria-label="Lọc theo đợt thực tập"
+            value={periodFilter}
+            onChange={(e) => setPeriodFilter(e.target.value)}
+          >
+            <option value="all">Tất cả đợt ({eligibleAll.length})</option>
+            {state.periods.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.code} · {p.name}
+              </option>
+            ))}
+          </NativeSelect>
+          {autoAssignTargetId && unassignedCount > 0 && (
+            <Button size="toolbar" onClick={() => void autoAssignPeriod(autoAssignTargetId).catch(() => undefined)}>
+              <RefreshCw /> Tự động phân công GVHD
+            </Button>
+          )}
+        </div>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {workload.map(({ lecturer, count, reviewCount }) => (
+        {workload.map(({ lecturer, limit, count, reviewCount }) => (
           <Card key={lecturer.id}>
             <CardContent className="grid gap-1.5 pt-4">
               <div className="flex items-center justify-between gap-2">
                 <strong className="text-body font-semibold">{lecturer.name}</strong>
-                <Badge variant={count >= lecturer.maxStudents ? 'warning' : 'secondary'}>{count}/{lecturer.maxStudents}</Badge>
+                <Badge variant={count >= limit ? 'warning' : 'secondary'}>{count}/{limit}</Badge>
               </div>
               <span className="text-small text-muted-foreground">{lecturer.department}</span>
-              <Progress value={(count / lecturer.maxStudents) * 100} tone={count >= lecturer.maxStudents ? 'warning' : 'primary'} />
-              <span className="text-small text-muted-foreground">{reviewCount} hồ sơ phản biện</span>
+              <Progress value={(count / Math.max(1, limit)) * 100} tone={count >= limit ? 'warning' : 'primary'} />
+              <span className={`text-small ${reviewCount >= maxReviewStudents ? 'font-medium text-warning' : 'text-muted-foreground'}`}>
+                {reviewCount}/{maxReviewStudents} hồ sơ phản biện (BR-26)
+              </span>
             </CardContent>
           </Card>
         ))}
@@ -1694,6 +1892,9 @@ export function AdminAccountsPage() {
   const [importText, setImportText] = useState('');
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ created: number; skipped: number; errors: string[] } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'lecturer' | 'employer' | 'admin'>('all');
+  const [visibleCount, setVisibleCount] = useState(25);
   const parsedImportCount = useMemo(() => {
     const parsed = parseImportText(importRole, importText);
     return importRole === 'student' ? parsed.students.length : parsed.lecturers.length;
@@ -1708,17 +1909,46 @@ export function AdminAccountsPage() {
     credits: 90,
   });
 
-  const rows = state.users.map((user) => ({
-    ...user,
-    detail:
-      user.role === 'student'
-        ? state.students.find((s) => s.id === user.userId)
-        : user.role === 'lecturer'
-          ? state.lecturers.find((l) => l.id === user.userId)
-          : user.role === 'employer'
-            ? state.companies.find((c) => c.id === user.userId)
-            : undefined,
-  }));
+  const rows = useMemo(
+    () =>
+      state.users.map((user) => ({
+        ...user,
+        detail:
+          user.role === 'student'
+            ? state.students.find((s) => s.id === user.userId)
+            : user.role === 'lecturer'
+              ? state.lecturers.find((l) => l.id === user.userId)
+              : user.role === 'employer'
+                ? state.companies.find(
+                    (c) =>
+                      c.id === user.userId ||
+                      c.contactEmail.toLowerCase() === user.username.toLowerCase(),
+                  )
+                : undefined,
+      })),
+    [state.users, state.students, state.lecturers, state.companies],
+  );
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (roleFilter !== 'all' && row.role !== roleFilter) return false;
+      if (!q) return true;
+      const org =
+        row.role === 'student'
+          ? (row.detail as { className?: string } | undefined)?.className ?? ''
+          : row.role === 'lecturer'
+            ? (row.detail as { department?: string } | undefined)?.department ?? ''
+            : row.role === 'employer'
+              ? (row.detail as { name?: string } | undefined)?.name ?? ''
+              : 'Phòng Đào tạo';
+      return (
+        row.username.toLowerCase().includes(q) ||
+        row.name.toLowerCase().includes(q) ||
+        org.toLowerCase().includes(q)
+      );
+    });
+  }, [rows, searchQuery, roleFilter]);
 
   async function submitImport() {
     const parsed = parseImportText(importRole, importText);
@@ -1759,7 +1989,7 @@ export function AdminAccountsPage() {
   }
 
   return (
-    <AppPage title="Tài khoản & vai trò" description="Tài khoản demo của hệ thống, phân quyền theo vai trò">
+    <AppPage title="Tài khoản & vai trò" description="Quản lý tài khoản sinh viên, giảng viên, doanh nghiệp đối tác và phân quyền hệ thống">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(['student', 'lecturer', 'employer', 'admin'] as const).map((role) => (
           <Stat key={role} label={roleLabels[role]} value={rows.filter((r) => r.role === role).length} unit="tài khoản" />
@@ -1767,8 +1997,13 @@ export function AdminAccountsPage() {
       </div>
 
       <Card>
-        <CardHeader className="items-center justify-between">
-          <CardTitle>Danh sách tài khoản</CardTitle>
+        <CardHeader className="flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>Danh sách tài khoản ({filteredRows.length})</CardTitle>
+            <Badge variant="outline" className="font-mono text-micro">
+              Mật khẩu mặc định NTD: Hr@12345
+            </Badge>
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => { setOpenImport(true); setImportResult(null); }}>
               <Upload /> Import Excel/CSV
@@ -1778,7 +2013,35 @@ export function AdminAccountsPage() {
             </Button>
           </div>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <CardContent className="grid gap-3 overflow-x-auto">
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
+            <div className="relative">
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Tìm theo email, họ tên, doanh nghiệp hoặc đơn vị..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setVisibleCount(25);
+                }}
+              />
+            </div>
+            <NativeSelect
+              aria-label="Lọc vai trò"
+              value={roleFilter}
+              onChange={(e) => {
+                setRoleFilter(e.target.value as typeof roleFilter);
+                setVisibleCount(25);
+              }}
+            >
+              <option value="all">Tất cả vai trò ({rows.length})</option>
+              <option value="employer">Doanh nghiệp ({rows.filter((r) => r.role === 'employer').length})</option>
+              <option value="lecturer">Giảng viên ({rows.filter((r) => r.role === 'lecturer').length})</option>
+              <option value="student">Sinh viên ({rows.filter((r) => r.role === 'student').length})</option>
+              <option value="admin">Giáo vụ ({rows.filter((r) => r.role === 'admin').length})</option>
+            </NativeSelect>
+          </div>
           <Table className="min-w-[46rem]">
             <TableHeader>
               <TableRow>
@@ -1790,7 +2053,7 @@ export function AdminAccountsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => (
+              {filteredRows.slice(0, visibleCount).map((row) => (
                 <TableRow key={row.username}>
                   <TableCell className="font-mono text-small font-semibold">{row.username}</TableCell>
                   <TableCell>{row.name}</TableCell>
@@ -1801,7 +2064,7 @@ export function AdminAccountsPage() {
                       : row.role === 'lecturer'
                         ? (row.detail as { department?: string } | undefined)?.department
                         : row.role === 'employer'
-                          ? (row.detail as { name?: string } | undefined)?.name
+                          ? ((row.detail as { name?: string } | undefined)?.name ?? 'Đối tác doanh nghiệp')
                           : 'Phòng Đào tạo'}
                   </TableCell>
                   <TableCell><Badge variant="success" dot>Đang hoạt động</Badge></TableCell>
@@ -1809,6 +2072,16 @@ export function AdminAccountsPage() {
               ))}
             </TableBody>
           </Table>
+          {filteredRows.length > visibleCount && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <Button size="sm" variant="outline" onClick={() => setVisibleCount((prev) => prev + 25)}>
+                Xem thêm tài khoản (còn {filteredRows.length - visibleCount})
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setVisibleCount(filteredRows.length)}>
+                Hiện tất cả ({filteredRows.length})
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 

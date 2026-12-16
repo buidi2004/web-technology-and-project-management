@@ -7,6 +7,8 @@ public interface IEmbeddingProvider
     string Model { get; }
     int Dimensions { get; }
     Task<float[][]> EmbedAsync(IReadOnlyList<string> texts, CancellationToken ct = default);
+    async Task<float[]> EmbedQueryAsync(string text, CancellationToken ct = default) =>
+        (await EmbedAsync([text], ct))[0];
 }
 
 /// <summary>LLM sinh câu trả lời từ ngữ cảnh đã truy xuất. Khi tắt, chatbot dùng bộ tổng hợp tự nhiên dựa trên trích đoạn.</summary>
@@ -51,7 +53,8 @@ public sealed record VectorStoreHealth(
     bool Healthy,
     string Collection,
     long PointCount,
-    string Message);
+    string Message,
+    int VectorSize = 0);
 
 /// <summary>Kho Vector chuyên dụng (Qdrant HNSW) với fallback sang SQL Server khi chạy offline/test.</summary>
 public interface IVectorStore

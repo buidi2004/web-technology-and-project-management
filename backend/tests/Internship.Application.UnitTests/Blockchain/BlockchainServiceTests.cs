@@ -275,4 +275,32 @@ public class BlockchainServiceTests
         await c.Svc.RevokeIssuerAsync(granted.Id, "Thu hồi lần 1", default);
         await Assert.ThrowsAsync<ConflictException>(() => c.Svc.RevokeIssuerAsync(granted.Id, "Thu hồi lần 2", default));
     }
+
+    [Fact]
+    public async Task VerifyRecord_returns_null_metadata_on_not_found_and_ProcessQueue_notifies_all_students()
+    {
+        var (c, i1) = await SetupAsync();
+        var (_, s2) = TestDb.AddStudent(c.Db, "sv002");
+        var i2 = TestDb.AddInternship(c.Db, i1.Period, s2, InternshipStatus.Passed, published: true, locked: true, 9.0m);
+        await c.Db.SaveChangesAsync();
+
+        var d1 = await c.Svc.IssueCertificateAsync(i1.Id, default);
+        var d2 = await c.Svc.IssueCertificateAsync(i2.Id, default);
+        Assert.Equal(2, await c.Svc.ProcessQueueAsync(default));
+
+        var notifs = await c.Db.Notifications.Where(n => n.Type == "CertificateIssued").Select(n => n.UserId).ToListAsync();
+        Assert.Contains(i1.StudentId, notifs);
+        Assert.Contains(i2.StudentId, notifs);
+
+        c.Me.UserId = null; c.Me.Role = null;
+        var missing = await c.Svc.VerifyRecordAsync(new string('e', 64), default);
+        Assert.Equal(VerificationOutcome.NotFound, missing.Outcome);
+        Assert.Null(missing.StudentName);
+        Assert.Null(missing.TxHash);
+
+        var valid = await c.Svc.VerifyRecordAsync(d1.RecordId, default);
+        Assert.Equal(VerificationOutcome.Valid, valid.Outcome);
+        Assert.Equal("SV sv001", valid.StudentName);
+        Assert.Equal(d2.RecordId, (await c.Svc.VerifyRecordAsync(d2.RecordId, default)).RecordIdHex);
+    }
 }

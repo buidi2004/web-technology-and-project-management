@@ -16,6 +16,7 @@ public sealed class PeriodConfig
     public int MaxApplicationsPerStudent { get; set; } = 5;
     public int OfferExpiryDays { get; set; } = 3;
     public int MaxStudentsPerLecturer { get; set; } = 15;
+    public int MaxReviewStudents { get; set; } = 15;
     public int ChangeCompanyWindowWeeks { get; set; } = 2;
     public int EvaluationOpenBeforeEndDays { get; set; } = 7;
 

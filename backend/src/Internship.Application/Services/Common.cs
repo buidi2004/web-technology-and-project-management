@@ -15,7 +15,7 @@ public static class QueryExtensions
         where T : class
     {
         page = Math.Max(1, page);
-        pageSize = Math.Clamp(pageSize, 1, 200);
+        pageSize = Math.Clamp(pageSize, 1, 500);
         var query = q.AsNoTracking();
         var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         // Trang đầu chưa đầy thì số bản ghi chính là tổng — bỏ được một truy vấn COUNT.

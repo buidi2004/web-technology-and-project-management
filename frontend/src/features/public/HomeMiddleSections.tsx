@@ -190,16 +190,16 @@ export function HomeMiddleSections() {
   const CurrentRoleIcon = currentRole.icon;
 
   return (
-    <div className="overflow-x-clip">
+    <div className="mx-auto w-full max-w-[1180px] 2xl:max-w-[1260px] overflow-x-clip border-x border-[#b7d3ea]/80 bg-background shadow-[0_0_32px_rgba(0,70,134,0.10)] dark:border-border">
       {/* 1. Dải chỉ số học vụ đồng bộ nhận diện Đại học Đồng Tháp + Điều hướng nhanh */}
       <section className="border-b bg-card">
         <div className="mx-auto w-full max-w-6xl px-4 py-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: 'Doanh nghiệp xác thực', value: verifiedCompaniesList.length, unit: 'đối tác', icon: Building2 },
-              { label: 'Vị trí đang tuyển', value: allOpenJobs.length, unit: 'tin mở', icon: BriefcaseBusiness },
-              { label: 'Đang thực tập', value: activeInterns, unit: 'sinh viên', icon: GraduationCap },
-              { label: 'Hồ sơ đúng tiến độ', value: '96%', unit: 'toàn khóa', icon: Award },
+              { label: 'Doanh nghiệp xác thực', value: state.portalStats?.verifiedCompanies ?? verifiedCompaniesList.length, unit: 'đối tác', icon: Building2 },
+              { label: 'Vị trí đang tuyển', value: state.portalStats?.openJobs ?? allOpenJobs.length, unit: 'tin mở', icon: BriefcaseBusiness },
+              { label: 'Đang thực tập', value: state.portalStats?.activeInternships ?? activeInterns, unit: 'sinh viên', icon: GraduationCap },
+              { label: 'Hồ sơ đúng tiến độ', value: `${state.portalStats?.onTrackRatePercent ?? 100}%`, unit: 'toàn khóa', icon: Award },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -506,7 +506,7 @@ export function HomeMiddleSections() {
                     </span>
                     <div>
                       <div className="text-small font-semibold">Trợ lý ảo RAG · Đại học Đồng Tháp</div>
-                      <div className="text-micro text-white/75">Hybrid RAG · Qdrant Vector DB + Okapi BM25</div>
+                      <div className="text-micro text-white/75">Gemini AI · Hybrid RAG (Qdrant + BM25)</div>
                     </div>
                   </div>
                   <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-micro text-white/90">
@@ -536,7 +536,7 @@ export function HomeMiddleSections() {
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-micro text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
-                      <Database className="size-3.5 text-primary" /> 16 tài liệu chính thức · Qdrant HNSW
+                      <Database className="size-3.5 text-primary" /> {state.portalStats?.kbDocumentCount ?? 36} tài liệu chính thức · Qdrant HNSW
                     </span>
                     <span className="font-mono font-medium text-primary">Trích dẫn chuẩn 100%</span>
                   </div>
@@ -546,7 +546,7 @@ export function HomeMiddleSections() {
 
             <div className="order-1 grid min-w-0 gap-4 lg:order-2 lg:col-span-6">
               <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-3 py-1 text-micro font-semibold text-white/90">
-                <Sparkles className="size-3.5 text-dthu-gold" /> Trợ lý học vụ AI · Qdrant + Hybrid RAG
+                <Sparkles className="size-3.5 text-dthu-gold" /> Trợ lý học vụ AI · Gemini + Qdrant Hybrid RAG
               </span>
               <h2 className="m-0 text-[clamp(1.35rem,2.4vw,1.9rem)] leading-tight font-bold tracking-tight text-white">
                 Tra cứu quy chế, biểu mẫu &amp; hồ sơ thực tập kèm trích dẫn nguồn

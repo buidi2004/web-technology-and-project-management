@@ -133,6 +133,16 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
         var issuerAuthorized = chain.IssuerAddress.Length == 0 ||
             issuerAddresses.Any(x => string.Equals(x, chain.IssuerAddress, StringComparison.OrdinalIgnoreCase));
 
+        // Tải trước ánh xạ InternshipId → StudentId trong 1 truy vấn duy nhất thay vì N truy vấn trong vòng lặp.
+        var certInternshipIds = batch.Where(b => b.RecordType == BlockchainRecordType.Certificate)
+            .Select(b => b.InternshipId).Distinct().ToList();
+        var studentIdByInternship = certInternshipIds.Count == 0
+            ? new Dictionary<Guid, Guid>()
+            : await db.Internships.AsNoTracking()
+                .Where(i => certInternshipIds.Contains(i.Id))
+                .Select(i => new { i.Id, i.StudentId })
+                .ToDictionaryAsync(x => x.Id, x => x.StudentId, ct);
+
         int ok = 0;
         foreach (var b in batch)
         {
@@ -147,7 +157,8 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
                 // A read-only chain lookup cannot recover the original transaction hash; never invent one.
                 if (!existing.Exists) b.TxHash = await chain.IssueAsync(b.RecordIdHex, b.DataHashHex, ct);
                 b.Status = BlockchainRecordStatus.Confirmed; b.ConfirmedAt = clock.GetUtcNow().UtcDateTime; b.FailureReason = null;
-                await NotifyIssuedAsync(b, ct);
+                if (b.RecordType == BlockchainRecordType.Certificate && studentIdByInternship.TryGetValue(b.InternshipId, out var sid))
+                    notifier.Notify(sid, "Chứng nhận thực tập đã được cấp", "Bạn có thể tải chứng nhận và chia sẻ link xác minh.", "CertificateIssued", b.Id.ToString());
                 ok++;
             }
             catch (Exception ex)
@@ -158,13 +169,6 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
             await db.SaveChangesAsync(ct);
         }
         return ok;
-    }
-
-    private async Task NotifyIssuedAsync(BlockchainRecord b, CancellationToken ct)
-    {
-        if (b.RecordType != BlockchainRecordType.Certificate) return;
-        var sid = await db.Internships.Where(i => i.Id == b.InternshipId).Select(i => i.StudentId).FirstAsync(ct);
-        notifier.Notify(sid, "Chứng nhận thực tập đã được cấp", "Bạn có thể tải chứng nhận và chia sẻ link xác minh.", "CertificateIssued", b.Id.ToString());
     }
 
     public async Task RetryAsync(Guid recordId, CancellationToken ct)
@@ -219,7 +223,7 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
     public async Task<IReadOnlyList<CertificateDto>> ListAsync(BlockchainRecordStatus? status, CancellationToken ct)
     {
         var uid = me.GetRequiredUserId();
-        var q = db.BlockchainRecords.AsNoTracking().Include(b => b.Internship).ThenInclude(i => i.Student).ThenInclude(s => s.User).AsQueryable();
+        var q = db.BlockchainRecords.AsNoTracking();
         if (me.Role == Role.Student) q = q.Where(b => b.Internship.StudentId == uid && b.RecordType == BlockchainRecordType.Certificate);
         else if (me.Role == Role.Lecturer) q = q.Where(b => b.Internship.LecturerId == uid);
         else if (me.Role == Role.CompanyMember)
@@ -228,8 +232,22 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
             q = q.Where(b => b.Internship.CompanyId == cid && b.RecordType == BlockchainRecordType.Certificate);
         }
         if (status.HasValue) q = q.Where(b => b.Status == status);
-        var rows = await q.OrderByDescending(b => b.CreatedAt).Take(500).ToListAsync(ct);
-        return rows.Select(b => ToDto(b, b.Internship.StudentId, b.Internship.Student.User.FullName, b.Internship.Student.StudentCode)).ToList();
+        var rows = await q.OrderByDescending(b => b.CreatedAt).Take(500)
+            .Select(b => new
+            {
+                b.Id, b.InternshipId, b.RecordType, b.RecordIdHex, b.DataHashHex, b.TxHash, b.ChainId, b.ContractAddress,
+                b.Status, b.FileUrl, b.FailureReason, b.RetryCount, b.ReplacedById, b.RevokeReason,
+                b.CreatedAt, b.ConfirmedAt, b.RevokedAt,
+                b.Internship.StudentId,
+                StudentName = b.Internship.Student.User.FullName,
+                b.Internship.Student.StudentCode
+            })
+            .ToListAsync(ct);
+        return rows.Select(b => new CertificateDto(
+            b.Id, b.InternshipId, b.StudentId, b.StudentName, b.StudentCode, b.RecordType,
+            b.RecordIdHex, b.DataHashHex, b.TxHash, b.ChainId, b.ContractAddress, b.Status, b.FailureReason,
+            b.RetryCount, b.ReplacedById, b.RevokeReason, b.FileUrl ?? "", $"{VerifyPath}?recordId={b.RecordIdHex}",
+            b.ConfirmedAt, b.RevokedAt, b.CreatedAt)).ToList();
     }
 
     /// <summary>UC-BC-02: xác minh công khai. Trình duyệt băm file rồi gửi dataHash.</summary>
@@ -240,8 +258,6 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
         Guard.Require(System.Text.RegularExpressions.Regex.IsMatch(hash, "^[0-9a-f]{64}$"), "Phải cung cấp SHA-256 hợp lệ của tệp");
         Guard.Require(System.Text.RegularExpressions.Regex.IsMatch(rid, "^[0-9a-f]{64}$"), "Mã chứng nhận không hợp lệ");
         var rec = await chain.GetAsync(rid, ct);
-        var meta = await db.BlockchainRecords.AsNoTracking().Include(b => b.Internship).ThenInclude(i => i.Student).ThenInclude(s => s.User)
-            .Include(b => b.Internship.Period).FirstOrDefaultAsync(b => b.RecordIdHex == rid, ct);
 
         VerificationOutcome outcome;
         string msg;
@@ -250,13 +266,14 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
         else if (rec.Revoked) { outcome = VerificationOutcome.Revoked; msg = "Chứng nhận đã bị thu hồi"; }
         else { outcome = VerificationOutcome.Valid; msg = "Chứng nhận hợp lệ"; }
 
-        // Chỉ trả metadata khi bản ghi nội bộ tồn tại; dữ liệu blockchain vẫn có thể tồn tại độc lập.
-        var metadata = outcome is (VerificationOutcome.Valid or VerificationOutcome.Revoked) ? meta : null;
-        var studentName = metadata?.Internship.Student.User.FullName;
-        var companyName = metadata?.Internship.CompanyName;
-        var periodName = metadata?.Internship.Period.Name;
-        return new VerifyResult(outcome, msg, rid, rec.DataHashHex, metadata?.TxHash, studentName, companyName, periodName,
-            metadata?.Internship.StudentId, rec.IssuedAtUtc, rec.RevokedAtUtc, metadata?.RevokeReason, chain.ContractAddress, chain.ChainId);
+        // Chỉ truy vấn metadata SQL Server khi hợp lệ hoặc thu hồi (tránh JOIN 5 bảng thừa với NotFound / Mismatch).
+        if (outcome is not (VerificationOutcome.Valid or VerificationOutcome.Revoked))
+            return new VerifyResult(outcome, msg, rid, rec.DataHashHex, null, null, null, null,
+                null, rec.IssuedAtUtc, rec.RevokedAtUtc, null, chain.ContractAddress, chain.ChainId);
+
+        var meta = await LoadVerifyMetaAsync(rid, ct);
+        return new VerifyResult(outcome, msg, rid, rec.DataHashHex, meta?.TxHash, meta?.StudentName, meta?.CompanyName, meta?.PeriodName,
+            meta?.StudentId, rec.IssuedAtUtc, rec.RevokedAtUtc, meta?.RevokeReason, chain.ContractAddress, chain.ChainId);
     }
 
     /// <summary>Xác minh mã và trạng thái trên chain mà không đối chiếu nội dung tệp.</summary>
@@ -265,8 +282,6 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
         var rid = (recordId ?? "").Trim().ToLowerInvariant().Replace("0x", "");
         Guard.Require(System.Text.RegularExpressions.Regex.IsMatch(rid, "^[0-9a-f]{64}$"), "Mã chứng nhận không hợp lệ");
         var rec = await chain.GetAsync(rid, ct);
-        var meta = await db.BlockchainRecords.AsNoTracking().Include(b => b.Internship).ThenInclude(i => i.Student).ThenInclude(s => s.User)
-            .Include(b => b.Internship.Period).FirstOrDefaultAsync(b => b.RecordIdHex == rid, ct);
         var outcome = !rec.Exists ? VerificationOutcome.NotFound : rec.Revoked ? VerificationOutcome.Revoked : VerificationOutcome.Valid;
         var message = outcome switch
         {
@@ -274,11 +289,23 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
             VerificationOutcome.Revoked => "Chứng nhận đã bị thu hồi",
             _ => "Mã chứng nhận tồn tại trên chuỗi"
         };
-        var metadata = outcome is (VerificationOutcome.Valid or VerificationOutcome.Revoked) ? meta : null;
-        return new VerifyResult(outcome, message, rid, rec.DataHashHex, metadata?.TxHash,
-            metadata?.Internship.Student.User.FullName, metadata?.Internship.CompanyName, metadata?.Internship.Period.Name,
-            metadata?.Internship.StudentId, rec.IssuedAtUtc, rec.RevokedAtUtc, metadata?.RevokeReason, chain.ContractAddress, chain.ChainId);
+        if (outcome is not (VerificationOutcome.Valid or VerificationOutcome.Revoked))
+            return new VerifyResult(outcome, message, rid, rec.DataHashHex, null, null, null, null,
+                null, rec.IssuedAtUtc, rec.RevokedAtUtc, null, chain.ContractAddress, chain.ChainId);
+
+        var meta = await LoadVerifyMetaAsync(rid, ct);
+        return new VerifyResult(outcome, message, rid, rec.DataHashHex, meta?.TxHash,
+            meta?.StudentName, meta?.CompanyName, meta?.PeriodName,
+            meta?.StudentId, rec.IssuedAtUtc, rec.RevokedAtUtc, meta?.RevokeReason, chain.ContractAddress, chain.ChainId);
     }
+
+    private sealed record VerifyMeta(string? TxHash, string? RevokeReason, Guid StudentId, string StudentName, string CompanyName, string PeriodName);
+
+    private Task<VerifyMeta?> LoadVerifyMetaAsync(string rid, CancellationToken ct) =>
+        db.BlockchainRecords.AsNoTracking()
+            .Where(b => b.RecordIdHex == rid)
+            .Select(b => new VerifyMeta(b.TxHash, b.RevokeReason, b.Internship.StudentId, b.Internship.Student.User.FullName, b.Internship.CompanyName, b.Internship.Period.Name))
+            .FirstOrDefaultAsync(ct);
 
     /// <summary>Xác minh bằng cách tải tệp lên (server băm).</summary>
     public async Task<VerifyResult> VerifyFileAsync(string recordId, Stream file, CancellationToken ct)
@@ -290,11 +317,14 @@ public sealed class BlockchainService(IAppDbContext db, ICurrentUserService me, 
 
     public async Task<(Stream Stream, string FileName)> DownloadAsync(Guid recordId, CancellationToken ct)
     {
-        var b = Guard.Found(await db.BlockchainRecords.AsNoTracking().Include(x => x.Internship).FirstOrDefaultAsync(x => x.Id == recordId, ct), "Chứng nhận");
+        var b = Guard.Found(await db.BlockchainRecords.AsNoTracking()
+            .Where(x => x.Id == recordId)
+            .Select(x => new { x.FileUrl, x.Internship.StudentId, x.Internship.LecturerId, x.Internship.CompanyId })
+            .FirstOrDefaultAsync(ct), "Chứng nhận");
         var uid = me.GetRequiredUserId();
-        if (me.Role == Role.Student && b.Internship.StudentId != uid) throw new ForbiddenException("Không phải chứng nhận của bạn");
-        if (me.Role == Role.Lecturer && b.Internship.LecturerId != uid) throw new ForbiddenException("Sinh viên không thuộc phạm vi hướng dẫn của bạn");
-        if (me.Role == Role.CompanyMember && (b.Internship.CompanyId is null || b.Internship.CompanyId != await notifier.CompanyIdOfAsync(uid, ct)))
+        if (me.Role == Role.Student && b.StudentId != uid) throw new ForbiddenException("Không phải chứng nhận của bạn");
+        if (me.Role == Role.Lecturer && b.LecturerId != uid) throw new ForbiddenException("Sinh viên không thuộc phạm vi hướng dẫn của bạn");
+        if (me.Role == Role.CompanyMember && (b.CompanyId is null || b.CompanyId != await notifier.CompanyIdOfAsync(uid, ct)))
             throw new ForbiddenException("Chứng nhận không thuộc doanh nghiệp của bạn");
         if (string.IsNullOrEmpty(b.FileUrl)) throw new NotFoundException("Bản ghi này không có tệp chứng nhận");
         var fileId = Guid.Parse(b.FileUrl!.Split('/').Last());

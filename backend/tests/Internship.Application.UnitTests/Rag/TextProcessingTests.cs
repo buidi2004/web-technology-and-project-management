@@ -130,4 +130,31 @@ public class TextProcessingTests
         Assert.Empty(VectorMath.FromBytes([1, 2, 3]));
         Assert.Equal(0, VectorMath.Cosine(v, [1f, 2f]));
     }
+
+    [Fact]
+    public void Query_expander_normalizes_slang_abbreviations_telex_and_smalltalk()
+    {
+        Assert.Equal(ChatIntent.SmallTalk, QueryExpander.DetectIntent("tui buoonf"));
+        Assert.Equal(ChatIntent.SmallTalk, QueryExpander.DetectIntent("tui buồn"));
+        Assert.Equal(ChatIntent.Question, QueryExpander.DetectIntent("Giá vàng hôm nay bao nhiêu một chỉ?"));
+
+        var normAbbrev = QueryExpander.NormalizeCasualVietnamese("sv cntt dk tttn can bnh tc?");
+        Assert.Contains("sinh viên", normAbbrev);
+        Assert.Contains("công nghệ thông tin", normAbbrev);
+        Assert.Contains("điều kiện đăng ký", normAbbrev);
+        Assert.Contains("bao nhiêu", normAbbrev);
+        Assert.Contains("tín chỉ", normAbbrev);
+
+        var normKhmt = QueryExpander.NormalizeCasualVietnamese("tui sinh vien khmt");
+        Assert.Contains("tôi", normKhmt);
+        Assert.Contains("khoa học máy tính", normKhmt);
+
+        // English/tech terms must not be corrupted by Telex decoding.
+        var normTech = QueryExpander.NormalizeCasualVietnamese("cty remote offer google skills stress ko?");
+        Assert.Contains("offer", normTech);
+        Assert.Contains("google", normTech);
+        Assert.Contains("skills", normTech);
+        Assert.Contains("công ty", normTech);
+        Assert.Contains("không", normTech);
+    }
 }

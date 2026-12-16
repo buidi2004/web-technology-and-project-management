@@ -5,8 +5,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Internship.Infrastructure.Persistence;
 
 /// <summary>
-/// Kho tri thức chuẩn (16 tài liệu chuyên sâu) cho RAG Chatbot — bao phủ đầy đủ Quy chế, Sinh viên, Giảng viên,
-/// Nhà tuyển dụng / Mentor (trọng tâm), Biểu mẫu, Rubric, Hợp tác NDA, Blockchain và Khắc phục sự cố.
+/// Kho tri thức chuẩn (36 tài liệu chuyên sâu: 26 tài liệu cốt lõi + 10 tài liệu Markdown nhúng) cho RAG Chatbot —
+/// bao phủ đầy đủ Quy chế, Sinh viên, Giảng viên, Nhà tuyển dụng / Mentor, Báo cáo nâng cao & bảo vệ phản biện,
+/// Định hướng & mạng lưới doanh nghiệp đối tác, Kỹ năng chuyên ngành, Phỏng vấn, Phúc khảo/Bảo lưu,
+/// Từ điển viết tắt, Biểu mẫu đề cương/Email/Offer 72h và Quy trình vận hành RAG cho Giáo vụ.
 /// Tự bổ sung các tài liệu mới chưa có theo Title (an toàn với DB cũ, không ghi đè tài liệu Giáo vụ đã sửa).
 /// </summary>
 public sealed class KnowledgeBaseSeeder(AppDbContext db, KnowledgeIndexer indexer)
@@ -443,5 +445,306 @@ public sealed class KnowledgeBaseSeeder(AppDbContext db, KnowledgeIndexer indexe
                 Mọi thắc mắc về học vụ, tín chỉ, mở khóa điểm hay xác thực doanh nghiệp vui lòng liên hệ Văn phòng Khoa Công nghệ thông tin – Trường Đại học Đồng Tháp trong giờ hành chính.
                 """
         };
+
+        // 17. Hướng dẫn viết Báo cáo Thực tập nâng cao & Slide bảo vệ phản biện
+        yield return new KbDocument
+        {
+            Title = "Hướng dẫn viết Báo cáo Thực tập nâng cao & Chuẩn bị Slide bảo vệ phản biện",
+            Category = "Hướng dẫn",
+            VisibilityRoles = "Guest,Student,Lecturer,Admin",
+            FileName = "Huong_dan_Bao_cao_Nang_cao_Phan_bien.md",
+            Summary = "Cấu trúc 4 chương chuẩn ĐH Đồng Tháp, cách viết đánh giá định lượng, ẩn danh NDA, thiết kế slide 12–15 trang và chiến thuật bảo vệ phản biện.",
+            UpdatedByName = "Giáo vụ Khoa CNTT",
+            CreatedAt = at.AddDays(12),
+            Content = """
+                # 1. Cấu trúc chuẩn Báo cáo Thực tập nâng cao (4 chương)
+                Báo cáo tổng kết nộp dạng PDF (≤ 20 MB) gồm phần mở đầu (Nhận xét doanh nghiệp, Lời cảm ơn, Mục lục, Danh mục hình/bảng) và 4 chương trọng tâm: Chương 1 Tổng quan đơn vị tiếp nhận và bài toán thực tế; Chương 2 Cơ sở lý thuyết, công cụ và quy trình nghiệp vụ áp dụng; Chương 3 Phân tích, thiết kế và triển khai công việc/sản phẩm (kèm sơ đồ kiến trúc, lược đồ dữ liệu, màn hình minh họa hoặc quy trình thực tế); Chương 4 Kiểm thử, kết quả đạt được (đo lường định lượng), hạn chế và hướng phát triển.
+
+                # 2. Cách viết sâu, thuyết phục và tuân thủ NDA
+                Không sao chép giới thiệu chung chung từ website; hãy mô tả rõ vai trò cá nhân, số lượng module/tính năng/nghiệp vụ đã thực hiện, lỗi thực tế đã xử lý và số liệu trước–sau khi tối ưu (ví dụ: giảm thời gian truy vấn, tăng độ phủ kiểm thử, số lượng hồ sơ xử lý). Tuyệt đối ẩn danh hoặc che mờ mật khẩu, API key, thông tin khách hàng và dữ liệu tài chính nội bộ theo cam kết NDA với doanh nghiệp.
+
+                # 3. Chuẩn bị Slide bảo vệ phản biện TTTN (12–15 slide)
+                Thời lượng trình bày khoảng 7–10 phút: Slide 1–2 Bối cảnh doanh nghiệp & mục tiêu đề tài; Slide 3–4 Kiến trúc/quy trình & công nghệ sử dụng; Slide 5–10 Kết quả chính và minh họa demo sản phẩm (ưu tiên sơ đồ, bảng so sánh, ảnh chụp thực tế thay vì chữ dài); Slide 11–12 Đánh giá định lượng, bài học kinh nghiệm và hướng mở rộng.
+
+                # 4. Chiến thuật trả lời câu hỏi Hội đồng Phản biện
+                Với TTTN, GVPB chấm 40% điểm tổng kết dựa trên tính thực tiễn (40%), báo cáo/trình bày (30%) và trả lời phản biện (30%). Khi được hỏi, hãy lắng nghe hết ý, nhắc lại trọng tâm câu hỏi, giải thích lý do lựa chọn giải pháp kỹ thuật (trade-off), chỉ rõ phần mình trực tiếp làm và trung thực ghi nhận nếu chưa có dữ liệu đo kiểm.
+                """
+        };
+
+        // 18. Cẩm nang chọn Doanh nghiệp Thực tập & Định hướng Nghề nghiệp
+        yield return new KbDocument
+        {
+            Title = "Cẩm nang chọn Doanh nghiệp Thực tập & Định hướng Nghề nghiệp theo Chuyên ngành",
+            Category = "Hướng dẫn",
+            VisibilityRoles = "Guest,Student,Admin",
+            FileName = "Cam_nang_Chon_Doanh_nghiep_Thuc_tap.md",
+            Summary = "Tiêu chí chọn doanh nghiệp phù hợp năng lực, so sánh công ty Product vs Outsourcing, thực tập tại Đồng Tháp hay TP.HCM/Remote và định hướng 7 nhóm ngành.",
+            UpdatedByName = "Ban Hỗ trợ Sinh viên",
+            CreatedAt = at.AddDays(12),
+            Content = """
+                # 1. Năm tiêu chí chọn nơi thực tập phù hợp
+                Sinh viên nên cân nhắc: (1) Đúng chuyên ngành và công nghệ muốn theo đuổi; (2) Có Mentor hướng dẫn trực tiếp và lộ trình công việc rõ ràng; (3) Hình thức làm việc (Onsite tại Đồng Tháp/TP.HCM, Hybrid hoặc Remote); (4) Mức phụ cấp và cơ hội tuyển dụng chính thức sau thực tập; (5) Điều kiện xác thực pháp nhân (MST hợp lệ để hệ thống ghi nhận).
+
+                # 2. Chọn công ty Product, Outsourcing hay Doanh nghiệp Địa phương
+                Công ty Product (VNG, MoMo, Grab, Shopee, Stripe, GitLab...) giúp đào sâu một sản phẩm quy mô lớn, chú trọng hiệu năng và trải nghiệm người dùng. Công ty Outsourcing/Giải pháp toàn cầu (FPT Software, TMA, KMS, NashTech, Axon Active, Bosch...) mạnh về quy trình Agile/Scrum, chuẩn code doanh nghiệp, tiếng Anh và đa dạng dự án. Doanh nghiệp tại Đồng Tháp/ĐBSCL (VNPT Đồng Tháp, Tín Tiến, Vietcombank, BIDV, Vĩnh Hoàn, Lộc Trời, Cụm trường Sư phạm) thuận tiện di chuyển, chi phí sinh hoạt thấp và cơ hội gắn bó lâu dài tại địa phương.
+
+                # 3. Định hướng doanh nghiệp theo nhóm ngành đào tạo
+                Khối CNTT & KHMT: ưu tiên FPT Software, Viettel, VNPT-IT, VNG, TMA, KMS, NashTech, Axon Active, Tín Tiến hoặc các chương trình toàn cầu (Microsoft, Google, AWS, NVIDIA, Cloudflare, GitLab). Khối Điện - Điện tử & AIoT: Bosch, Intel, Samsung R&D, Qualcomm, Sony, Tesla, AMD. Khối Tài chính - Kế toán - Kinh tế: Vietcombank, BIDV, Deloitte, MoMo, SAP Labs, Salesforce, Stripe, Shopify. Khối Logistics - Nông nghiệp - Thực phẩm - Du lịch - Sư phạm: Grab, Uber, TSMC, Lộc Trời, Vĩnh Hoàn, Saigontourist, Airbnb và Cụm trường Thực hành Sư phạm ĐH Đồng Tháp.
+                """
+        };
+
+        // 19. Mạng lưới Doanh nghiệp Đối tác Tiêu biểu & Chương trình Thực tập Nổi bật
+        yield return new KbDocument
+        {
+            Title = "Mạng lưới Doanh nghiệp Đối tác Tiêu biểu & Chương trình Thực tập Nổi bật",
+            Category = "Hướng dẫn",
+            VisibilityRoles = "Guest,Student,Admin",
+            FileName = "Mang_luoi_Doanh_nghiep_Doi_tac.md",
+            Summary = "Tổng quan các doanh nghiệp đối tác đã xác thực MST tại Đồng Tháp, TP.HCM, Cần Thơ và tập đoàn công nghệ toàn cầu cùng mức phụ cấp tham khảo.",
+            UpdatedByName = "Giáo vụ Khoa CNTT",
+            CreatedAt = at.AddDays(13),
+            Content = """
+                # 1. Đối tác trọng điểm tại Đồng Tháp & ĐBSCL
+                Hệ thống kết nối các đơn vị uy tín ngay tại Đồng Tháp và Cần Thơ gồm: VNPT-IT Đồng Tháp (phát triển Web & CSDL, phụ cấp ~3,5 triệu/tháng), Công ty TNHH Công nghệ Tín Tiến Đồng Tháp (Web & hỗ trợ hệ thống), FPT Software Cần Thơ (.NET/React Hybrid, ~5 triệu/tháng), Vietcombank & BIDV Chi nhánh Đồng Tháp (Tài chính - Kế toán - Ngân hàng), Tập đoàn Lộc Trời (Nông nghiệp công nghệ cao), Công ty CP Vĩnh Hoàn (Công nghệ thực phẩm & QC), và Cụm Trường Thực hành Sư phạm ĐH Đồng Tháp.
+
+                # 2. Doanh nghiệp Công nghệ & Tài chính lớn tại Việt Nam
+                Nhóm doanh nghiệp tuyển dụng thường xuyên tại TP.HCM và Hybrid/Remote: VNG Corporation (Frontend React/TypeScript, ~7 triệu), KMS Technology (Fullstack JS/.NET, ~6 triệu), NashTech Rookies (.NET & Cloud, ~6,5 triệu), TMA Solutions (Automation QA, ~4 triệu), Viettel Solutions (An ninh mạng & Cloud, ~4,5 triệu), Bosch Global Software (Embedded/AIoT, ~8 triệu), MoMo (Fintech BA, ~7,5 triệu), Grab Vietnam (Logistics & Vận hành, ~8 triệu), Axon Active (Agile Fullstack & Tiếng Anh, Remote), Deloitte Việt Nam (Kiểm toán, ~6 triệu), Saigontourist, Shopee và TikTok Vietnam.
+
+                # 3. Chương trình Thực tập Tập đoàn Công nghệ Toàn cầu (Remote/Hybrid)
+                Sinh viên có năng lực chuyên môn và tiếng Anh tốt có thể ứng tuyển các tin đối tác quốc tế trên hệ thống: Microsoft Explore (.NET & Azure), Google STEP, NVIDIA AI Research & CUDA, AWS Cloud Solutions Architect, Meta Frontend React (Remote), OpenAI Prompt/LLM, Anthropic AI Safety, Intel Semiconductor Test, Samsung R&D Android/Vi mạch, SAP Labs ERP, Stripe Fintech API, Cloudflare Edge Security, Atlassian DevOps và GitLab DevSecOps.
+                """
+        };
+
+        // 20. Lộ trình Kỹ năng Thực tập CNTT theo Chuyên nhánh
+        yield return new KbDocument
+        {
+            Title = "Lộ trình Kỹ năng Thực tập CNTT theo Chuyên nhánh (Backend, Frontend, Mobile, AI, QA, DevOps)",
+            Category = "Hướng dẫn",
+            VisibilityRoles = "Guest,Student,Admin",
+            FileName = "Lo_trinh_Ky_nang_CNTT.md",
+            Summary = "Chuẩn bị tech stack, đồ án GitHub và kiến thức cốt lõi cho 6 hướng thực tập phổ biến trong ngành Công nghệ thông tin.",
+            UpdatedByName = "Ban Hỗ trợ Sinh viên",
+            CreatedAt = at.AddDays(13),
+            Content = """
+                # 1. Hướng Backend (.NET / Java / Node.js)
+                Nắm chắc OOP, SOLID, RESTful API, xác thực JWT/RBAC, thiết kế CSDL quan hệ (SQL Server/PostgreSQL, index, transaction) và ORM (Entity Framework Core hoặc Spring Data). Đồ án mẫu nên có API hoàn chỉnh, phân trang, kiểm thử đơn vị và Docker Compose.
+
+                # 2. Hướng Frontend & Mobile (React / TypeScript / React Native / iOS)
+                Thành thạo HTML/CSS hiện đại, TypeScript, React Hooks, quản lý state, gọi API bất đồng bộ, xử lý lỗi form và tối ưu hiển thị responsive. Có 1–2 sản phẩm deploy trực tuyến (Vercel/Netlify) kèm mã nguồn sạch trên GitHub.
+
+                # 3. Hướng AI / Data & An ninh mạng
+                Trang bị Python, xử lý dữ liệu (Pandas/SQL), khái niệm Machine Learning/RAG/LLM, đánh giá độ chính xác mô hình; với An ninh mạng cần hiểu HTTP, OWASP Top 10, mã hóa SHA-256, chữ ký số và kiểm soát truy cập.
+
+                # 4. Hướng QA Automation & DevOps
+                Hiểu quy trình kiểm thử, viết test case biên/âm tính, tự động hóa bằng Playwright/Selenium/Postman; với DevOps cần nắm Linux cơ bản, Git workflow, Docker, CI/CD pipeline và theo dõi log hệ thống.
+                """
+        };
+
+        // 21. Quy trình Phúc khảo điểm, Bảo lưu & Miễn giảm Thực tập
+        yield return new KbDocument
+        {
+            Title = "Quy trình Phúc khảo điểm, Bảo lưu kết quả & Miễn giảm Thực tập",
+            Category = "Quy chế",
+            VisibilityRoles = "Student,Lecturer,Admin",
+            FileName = "Quy_trinh_Phuc_khao_Bao_luu.md",
+            Summary = "Điều kiện nộp đơn phúc khảo trong 7 ngày sau công bố điểm, xử lý chứng nhận Blockchain khi sửa điểm (BR-19) và thủ tục tạm hoãn/bảo lưu.",
+            UpdatedByName = "Giáo vụ Khoa CNTT",
+            CreatedAt = at.AddDays(14),
+            Content = """
+                # 1. Quy trình phúc khảo điểm thực tập
+                Sinh viên có quyền gửi đề nghị phúc khảo trong vòng 7 ngày kể từ khi Giáo vụ công bố điểm đợt thực tập. Đơn phúc khảo cần nêu rõ thành phần điểm đề nghị rà soát (điểm doanh nghiệp, điểm quá trình, điểm báo cáo hoặc phản biện) và minh chứng kèm theo.
+
+                # 2. Mở khóa điểm và xử lý chứng nhận Blockchain khi phúc khảo (BR-19)
+                Giáo vụ phối hợp GVHD/GVPB kiểm tra lại phiếu chấm và bài báo cáo. Nếu có thay đổi điểm nhưng sinh viên đã được cấp chứng nhận số trên Polygon Amoy, Giáo vụ bắt buộc thu hồi chứng nhận cũ (`revoke`) trước khi mở khóa phiếu chấm để sửa điểm, sau đó công bố, khóa lại và cấp chứng nhận mới liên kết qua `replacedBy`.
+
+                # 3. Tạm hoãn, bảo lưu và xét ngoại lệ tín chỉ
+                Trường hợp sinh viên gặp vấn đề sức khỏe nghiêm trọng hoặc lý do bất khả kháng có xác nhận hợp lệ trong thời gian thực tập có thể làm đơn xin tạm hoãn để chuyển sang đợt kế tiếp. Trường hợp thiếu tối đa 1–3 tín chỉ do lịch học phần, sinh viên nộp đơn xét ngoại lệ để Giáo vụ Khoa phê duyệt và ghi nhật ký hệ thống.
+                """
+        };
+
+        // 22. Hướng dẫn Tự liên hệ Doanh nghiệp & Soạn Hồ sơ Xin Thực tập ngoài hệ thống
+        yield return new KbDocument
+        {
+            Title = "Hướng dẫn Tự liên hệ Doanh nghiệp & Soạn Hồ sơ Xin Thực tập ngoài hệ thống",
+            Category = "Hướng dẫn",
+            VisibilityRoles = "Guest,Student,Admin",
+            FileName = "Huong_dan_Tu_lien_he_Doanh_nghiep.md",
+            Summary = "Cách kiểm tra doanh nghiệp hợp lệ, mẫu email liên hệ HR/Mentor và yêu cầu chuẩn đối với Giấy tiếp nhận BM01.",
+            UpdatedByName = "Giáo vụ Khoa CNTT",
+            CreatedAt = at.AddDays(14),
+            Content = """
+                # 1. Kiểm tra điều kiện doanh nghiệp tự liên hệ
+                Khi tự tìm nơi thực tập ngoài danh sách tin tuyển dụng công khai, sinh viên cần chọn doanh nghiệp/cơ quan có tư cách pháp nhân, mã số thuế (10 hoặc 13 số) hợp lệ và có công việc phù hợp với ngành đào tạo. Không nhận thực tập tại hộ kinh doanh không đúng chuyên môn hoặc nơi không có người hướng dẫn.
+
+                # 2. Mẫu email gửi HR khi tự liên hệ
+                Tiêu đề email rõ ràng: `[Ứng tuyển Thực tập sinh <Chuyên ngành>] <Họ tên> – Sinh viên ĐH Đồng Tháp`. Nội dung gồm 3 đoạn ngắn: (1) Giới thiệu bản thân, ngành học, thời gian thực tập dự kiến (6–8 tuần TTCS hoặc 10–15 tuần TTTN); (2) Tóm tắt 2–3 kỹ năng/đồ án nổi bật phù hợp với công ty; (3) Đính kèm CV PDF và mong muốn nhận giấy xác nhận tiếp nhận nếu đạt phỏng vấn.
+
+                # 3. Hoàn thiện Giấy tiếp nhận thực tập (BM01)
+                Sau khi được tiếp nhận, sinh viên xin chữ ký và con dấu xác nhận của doanh nghiệp trên Giấy tiếp nhận BM01 (ghi rõ tên công ty, MST, họ tên & email Mentor, thời gian thực tập), chụp/scan rõ nét dạng PDF/JPG/PNG (≤ 5 MB) và tải lên khi đăng ký hồ sơ trên Cổng Thực tập số.
+                """
+        };
+
+        // 23. Kỹ năng Viết Nhật ký Thực tập Tuần Chuẩn & Làm việc với Mentor
+        yield return new KbDocument
+        {
+            Title = "Kỹ năng Viết Nhật ký Thực tập Tuần Chuẩn & Cách Làm việc Hiệu quả với Mentor",
+            Category = "Hướng dẫn",
+            VisibilityRoles = "Student,Lecturer,CompanyMember,Admin",
+            FileName = "Ky_nang_Nhat_ky_Va_Mentor.md",
+            Summary = "Cách viết nhật ký tuần cụ thể có minh chứng để đạt ≥ 80% đúng hạn, và nguyên tắc trao đổi chuyên nghiệp với Mentor doanh nghiệp.",
+            UpdatedByName = "Ban Hỗ trợ Sinh viên",
+            CreatedAt = at.AddDays(15),
+            Content = """
+                # 1. Cấu trúc nhật ký tuần chất lượng (trước 23:59 Chủ nhật)
+                Tránh viết chung chung như "Tìm hiểu tài liệu" hoặc "Fix bug". Hãy trình bày theo 4 mục rõ ràng: (1) Công việc cụ thể đã làm trong tuần kèm số giờ/đầu việc; (2) Kết quả định lượng đạt được (ví dụ: hoàn thành API đăng nhập, viết 5 unit test, kiểm tra 20 bộ hồ sơ); (3) Vướng mắc gặp phải và cách tự tìm hiểu; (4) Kế hoạch tuần tới. Đính kèm ảnh chụp hoặc PDF minh chứng khi cần.
+
+                # 2. Quy tắc làm việc hiệu quả với Mentor
+                Áp dụng "quy tắc 15–30 phút": trước khi hỏi Mentor, tự tra cứu log/tài liệu và ghi lại 2 hướng bạn đã thử. Khi hỏi, nêu ngắn gọn: mục tiêu đang làm, lỗi gặp phải và những gì đã thử. Chủ động xin phản hồi ngắn vào chiều thứ Sáu để Mentor dễ dàng xác nhận nhật ký tuần của bạn.
+
+                # 3. Bảo vệ điều kiện ≥ 80% nhật ký nộp báo cáo
+                Đặt lịch nhắc cố định vào 20:00 Chủ nhật hằng tuần để không bị trễ hạn. Thiếu từ 2 tuần trở lên sẽ kích hoạt cảnh báo chậm tiến độ gửi tới GVHD (BR-24); nếu không đạt 80% số tuần nhật ký, hệ thống sẽ khóa quyền nộp báo cáo cuối kỳ.
+                """
+        };
+
+        // 24. Bộ Câu hỏi Phỏng vấn Thực tập Thường gặp & Gợi ý Trả lời
+        yield return new KbDocument
+        {
+            Title = "Bộ Câu hỏi Phỏng vấn Thực tập Thường gặp & Gợi ý Trả lời Chuẩn",
+            Category = "FAQ",
+            VisibilityRoles = "Guest,Student,Admin",
+            FileName = "Bo_Cau_hoi_Phong_van_Thuc_tap.md",
+            Summary = "Tổng hợp câu hỏi phỏng vấn kỹ thuật nền tảng, câu hỏi hành vi theo mô hình STAR và câu hỏi ngược dành cho HR/Mentor.",
+            UpdatedByName = "Ban Hỗ trợ Sinh viên",
+            CreatedAt = at.AddDays(15),
+            Content = """
+                # 1. Nhóm câu hỏi kỹ thuật nền tảng hay gặp
+                - OOP: phân biệt interface và abstract class, tính đa hình, đóng gói áp dụng trong đồ án của bạn như thế nào?
+                - Cơ sở dữ liệu: phân biệt INNER JOIN vs LEFT JOIN, index giúp tăng tốc truy vấn ra sao, khi nào dùng transaction?
+                - Web & API: vòng đời request HTTP, khác biệt GET/POST/PUT/PATCH, mã trạng thái 400/401/403/404/409/500, cơ chế JWT.
+                - Git & Kiểm thử: giải thích pull request, xử lý conflict, cách viết unit test hoặc kiểm tra dữ liệu biên.
+
+                # 2. Nhóm câu hỏi hành vi (trả lời theo mô hình STAR)
+                Khi được hỏi về một lần gặp khó khăn trong đồ án nhóm hoặc trễ deadline, hãy trả lời theo 4 bước: Situation (Bối cảnh ngắn) → Task (Nhiệm vụ của bạn) → Action (Hành động cụ thể bạn đã làm để giải quyết) → Result (Kết quả đo lường được và bài học rút ra).
+
+                # 3. Câu hỏi thông minh nên hỏi lại nhà tuyển dụng
+                Cuối buổi phỏng vấn, hãy hỏi: "Trong 2 tháng đầu thực tập, em sẽ tham gia dự án hoặc mảng nghiệp vụ nào?", "Đội nhóm hiện có quy trình code review hay Mentor đồng hành ra sao?", "Tiêu chí đánh giá thực tập sinh đạt yêu cầu để có cơ hội tiếp tục gắn bó là gì?".
+                """
+        };
+
+        // 25. Cẩm nang Giảng viên: Quản lý Rủi ro, Duyệt Đề cương & Phản biện Khách quan
+        yield return new KbDocument
+        {
+            Title = "Cẩm nang Giảng viên: Quản lý Sinh viên Chậm tiến độ, Duyệt Đề cương & Phản biện",
+            Category = "Hướng dẫn",
+            VisibilityRoles = "Lecturer,Admin",
+            FileName = "Cam_nang_Giang_vien_Nang_cao.md",
+            Summary = "Checklist rà soát đề cương TTTN, xử lý cảnh báo BR-24, phát hiện báo cáo sơ sài/đạo văn và khung câu hỏi phản biện theo rubric 40%.",
+            UpdatedByName = "Giáo vụ Khoa CNTT",
+            CreatedAt = at.AddDays(16),
+            Content = """
+                # 1. Xử lý sớm cảnh báo chậm tiến độ (BR-24)
+                Khi hệ thống cảnh báo sinh viên thiếu từ 2 nhật ký tuần quá hạn, GVHD nên gửi nhắc nhở trực tiếp qua chức năng Thông báo của hệ thống, kiểm tra xem sinh viên có vướng mắc tại doanh nghiệp hay không và phối hợp Mentor xác nhận tiến độ thực tế.
+
+                # 2. Checklist duyệt Đề cương Thực tập Tốt nghiệp (TTTN)
+                Trước khi phê duyệt đề cương, GVHD kiểm tra 4 điểm: (1) Đề tài phù hợp chuyên ngành và phạm vi 10–15 tuần; (2) Mục tiêu và sản phẩm đầu ra đo lường được; (3) Có kế hoạch công việc từng tuần; (4) Không vi phạm quy định bảo mật dữ liệu nội bộ của đơn vị tiếp nhận.
+
+                # 3. Khung câu hỏi Phản biện độc lập (40% điểm TTTN)
+                GVPB (phải khác GVHD) tập trung 3 nhóm câu hỏi: (1) Hiểu bản chất kiến trúc/quy trình đã nêu trong báo cáo; (2) Giải thích chi tiết phần công việc sinh viên trực tiếp thực hiện để loại trừ sao chép; (3) Tình huống mở rộng/xử lý ngoại lệ thực tế. Điểm thành phần giữ 2 chữ số thập phân, khóa ngay khi nộp.
+                """
+        };
+
+        // 26. FAQ Toàn diện cho Sinh viên Thực tập
+        yield return new KbDocument
+        {
+            Title = "FAQ Toàn diện cho Sinh viên Thực tập (Remote, Phụ cấp, Hủy đơn & Lên Chính thức)",
+            Category = "FAQ",
+            VisibilityRoles = "Guest,Student,Admin",
+            FileName = "FAQ_Sinh_vien_Toan_dien.md",
+            Summary = "Giải đáp về thực tập Remote/Hybrid, giới hạn 5 đơn ứng tuyển, chế độ phụ cấp, rút đơn trước Offer và chia sẻ chứng nhận Blockchain.",
+            UpdatedByName = "Ban Hỗ trợ Sinh viên",
+            CreatedAt = at.AddDays(16),
+            Content = """
+                # 1. Thực tập Remote hoặc Hybrid có được Khoa công nhận không?
+                Có, miễn là doanh nghiệp đã được Giáo vụ xác thực MST (hoặc có Giấy tiếp nhận BM01 hợp lệ), có Mentor hướng dẫn và sinh viên nộp đủ nhật ký tuần (≥ 80%) cùng báo cáo cuối kỳ đúng quy định.
+
+                # 2. Nếu lỡ nộp nhầm đơn hoặc đã nhận Offer khác thì sao?
+                Trong một đợt, sinh viên được gửi tối đa 5 đơn ứng tuyển. Đơn đang ở trạng thái Mới nộp hoặc Đang xem xét có thể tự rút lại nếu chưa nhận Offer. Khi đã bấm Chấp nhận 1 Offer, hệ thống tự tạo hồ sơ thực tập và khóa nhận thêm Offer khác để đảm bảo công bằng chỉ tiêu.
+
+                # 3. Làm sao tăng cơ hội được tuyển chính thức sau thực tập?
+                Duy trì kỷ luật giờ giấc, hoàn thành đúng hạn các task Mentor giao, chủ động viết tài liệu/test sạch sẽ và tích cực tham gia review cùng nhóm. Sau khi hoàn tất học phần Đạt và nhận chứng nhận Blockchain, hãy gắn mã QR / link xác minh `/verify?recordId=...` vào CV và LinkedIn để nhà tuyển dụng kiểm chứng ngay.
+                """
+        };
+
+        foreach (var doc in LoadMarkdownResources(at))
+            yield return doc;
+    }
+
+    private static IEnumerable<KbDocument> LoadMarkdownResources(DateTime baseTime)
+    {
+        var assembly = typeof(KnowledgeBaseSeeder).Assembly;
+        const string marker = ".Persistence.KbMarkdown.";
+        var resourceNames = assembly.GetManifestResourceNames()
+            .Where(name => name.Contains(marker, StringComparison.OrdinalIgnoreCase)
+                        && name.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var resourceName in resourceNames)
+        {
+            using var stream = assembly.GetManifestResourceStream(resourceName);
+            if (stream is null) continue;
+            using var reader = new System.IO.StreamReader(stream, System.Text.Encoding.UTF8);
+            var raw = reader.ReadToEnd().Replace("\r\n", "\n", StringComparison.Ordinal).TrimStart('\uFEFF');
+
+            if (!raw.StartsWith("---\n", StringComparison.Ordinal))
+                continue;
+
+            var endIdx = raw.IndexOf("\n---\n", 4, StringComparison.Ordinal);
+            if (endIdx < 0)
+                continue;
+
+            var frontmatter = raw[4..endIdx];
+            var body = raw[(endIdx + 5)..].Trim();
+            if (string.IsNullOrWhiteSpace(body))
+                continue;
+
+            var meta = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var line in frontmatter.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var colon = line.IndexOf(':');
+                if (colon <= 0) continue;
+                var key = line[..colon].Trim();
+                var val = line[(colon + 1)..].Trim();
+                meta[key] = val;
+            }
+
+            if (!meta.TryGetValue("title", out var title) || string.IsNullOrWhiteSpace(title))
+                continue;
+
+            var category = meta.TryGetValue("category", out var cat) && !string.IsNullOrWhiteSpace(cat)
+                ? cat
+                : "Hướng dẫn";
+            var rolesCsv = meta.TryGetValue("visibilityRoles", out var roles) && !string.IsNullOrWhiteSpace(roles)
+                ? roles
+                : All;
+            var summary = meta.TryGetValue("summary", out var sum) ? sum : string.Empty;
+            var updatedBy = meta.TryGetValue("updatedBy", out var upd) && !string.IsNullOrWhiteSpace(upd)
+                ? upd
+                : "Giáo vụ Khoa";
+
+            var markerIdx = resourceName.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            var fileName = markerIdx >= 0 ? resourceName[(markerIdx + marker.Length)..] : resourceName;
+
+            yield return new KbDocument
+            {
+                Title = title,
+                Category = category,
+                VisibilityRoles = KbVisibility.Normalize(rolesCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)),
+                FileName = fileName,
+                Summary = summary,
+                UpdatedByName = updatedBy,
+                CreatedAt = baseTime,
+                Content = body
+            };
+        }
     }
 }

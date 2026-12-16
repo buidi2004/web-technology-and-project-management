@@ -24,9 +24,15 @@ export function LecturerAppointmentsPage() {
   const [openCreate, setOpenCreate] = useState(false);
   const [editingMinutes, setEditingMinutes] = useState<Appointment | null>(null);
   const [minutesText, setMinutesText] = useState('');
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [minutesError, setMinutesError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const myInternships = useMemo(
-    () => state.internships.filter((i) => i.lecturerId === session?.userId),
+    () =>
+      state.internships.filter(
+        (i) => i.lecturerId === session?.userId && !['draft', 'rejected', 'cancelled'].includes(i.status),
+      ),
     [state.internships, session?.userId],
   );
   const myAppointments = useMemo(
@@ -44,20 +50,42 @@ export function LecturerAppointmentsPage() {
     agenda: '',
   });
 
-  function submitCreate() {
+  async function submitCreate() {
     const intern = myInternships.find((i) => i.id === form.internshipId) ?? myInternships[0];
-    if (!intern || !session || !form.scheduledAt || !form.agenda.trim()) return;
-    void createAppointment({
-      internshipId: intern.id,
-      lecturerId: session.userId,
-      studentId: intern.studentId,
-      scheduledAt: form.scheduledAt,
-      locationOrLink: form.locationOrLink.trim() || 'Văn phòng Khoa CNTT',
-      agenda: form.agenda.trim(),
-    }).then(() => {
+    if (!intern || !session) {
+      setCreateError('Không có sinh viên hợp lệ để tạo lịch hẹn.');
+      return;
+    }
+    if (!form.scheduledAt) {
+      setCreateError('Vui lòng chọn thời gian buổi gặp.');
+      return;
+    }
+    if (!form.locationOrLink.trim()) {
+      setCreateError('Vui lòng nhập địa điểm hoặc đường dẫn cuộc họp.');
+      return;
+    }
+    if (!form.agenda.trim()) {
+      setCreateError('Vui lòng nhập nội dung trao đổi.');
+      return;
+    }
+    setCreateError(null);
+    setSubmitting(true);
+    try {
+      await createAppointment({
+        internshipId: intern.id,
+        lecturerId: session.userId,
+        studentId: intern.studentId,
+        scheduledAt: form.scheduledAt,
+        locationOrLink: form.locationOrLink.trim(),
+        agenda: form.agenda.trim(),
+      });
       setOpenCreate(false);
       setForm({ internshipId: '', scheduledAt: '', locationOrLink: 'Phòng B2.04 hoặc Google Meet', agenda: '' });
-    });
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : 'Không tạo được lịch hẹn.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -117,6 +145,7 @@ export function LecturerAppointmentsPage() {
                     onClick={() => {
                       setEditingMinutes(apt);
                       setMinutesText(apt.minutes ?? '');
+                      setMinutesError(null);
                     }}
                   >
                     <FileText /> {apt.minutes ? 'Sửa biên bản' : 'Ghi biên bản'}
@@ -124,7 +153,7 @@ export function LecturerAppointmentsPage() {
                   {apt.status === 'scheduled' && (
                     <Button
                       size="xs"
-                      onClick={() => void updateAppointment(apt.id, { status: 'completed' })}
+                      onClick={() => void updateAppointment(apt.id, { status: 'completed' }).catch(() => undefined)}
                     >
                       <CheckCircle2 /> Hoàn thành
                     </Button>
@@ -180,10 +209,15 @@ export function LecturerAppointmentsPage() {
                 placeholder="VD: Góp ý đề cương, kiểm tra tiến độ tuần 3..."
               />
             </Field>
+            {createError && (
+              <p role="alert" className="m-0 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-small text-destructive">
+                {createError}
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenCreate(false)}>Hủy</Button>
-            <Button onClick={submitCreate}><Plus /> Tạo lịch hẹn</Button>
+            <Button disabled={submitting} onClick={() => void submitCreate()}><Plus /> Tạo lịch hẹn</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -203,15 +237,34 @@ export function LecturerAppointmentsPage() {
               placeholder="Sinh viên đã hoàn thành các phần..., cần bổ sung..."
             />
           </Field>
+          {minutesError && (
+            <p role="alert" className="m-0 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-small text-destructive">
+              {minutesError}
+            </p>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingMinutes(null)}>Đóng</Button>
             <Button
-              onClick={() => {
-                if (!editingMinutes || !minutesText.trim()) return;
-                void updateAppointment(editingMinutes.id, {
-                  minutes: minutesText.trim(),
-                  status: 'completed',
-                }).then(() => setEditingMinutes(null));
+              disabled={submitting}
+              onClick={async () => {
+                if (!editingMinutes) return;
+                if (!minutesText.trim()) {
+                  setMinutesError('Vui lòng nhập nội dung biên bản buổi gặp.');
+                  return;
+                }
+                setMinutesError(null);
+                setSubmitting(true);
+                try {
+                  await updateAppointment(editingMinutes.id, {
+                    minutes: minutesText.trim(),
+                    status: 'completed',
+                  });
+                  setEditingMinutes(null);
+                } catch (err) {
+                  setMinutesError(err instanceof Error ? err.message : 'Không lưu được biên bản.');
+                } finally {
+                  setSubmitting(false);
+                }
               }}
             >
               Lưu biên bản

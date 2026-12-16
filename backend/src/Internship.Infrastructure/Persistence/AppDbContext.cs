@@ -89,6 +89,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<InternshipPeriod>(e =>
         {
             e.HasIndex(x => x.Status);
+            e.HasIndex(x => x.ReportDeadline);
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         });
@@ -114,8 +115,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<InternshipEntity>(e =>
         {
             e.HasIndex(x => new { x.PeriodId, x.Status });
+            e.HasIndex(x => new { x.Status, x.StartDate });
             e.HasIndex(x => x.StudentId);
             e.HasIndex(x => x.LecturerId);
+            e.HasIndex(x => x.ReviewerId);
             e.HasIndex(x => x.CompanyId);
             e.Property(x => x.Source).HasConversion<string>().HasMaxLength(30);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
@@ -152,6 +155,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(30);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
         });
+        b.Entity<Meeting>(e =>
+        {
+            e.HasIndex(x => new { x.InternshipId, x.ScheduledAt });
+            e.Property(x => x.LocationOrLink).HasMaxLength(300);
+        });
+        b.Entity<CompanyFeedback>(e =>
+        {
+            e.HasIndex(x => x.InternshipId).IsUnique();
+        });
         b.Entity<Notification>(e =>
         {
             e.HasIndex(x => new { x.UserId, x.IsRead });
@@ -167,6 +179,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.HasIndex(x => x.RecordIdHex).IsUnique();
             e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.HasIndex(x => new { x.InternshipId, x.RecordType, x.Status });
             e.HasIndex(x => x.InternshipId);
             e.Property(x => x.RecordType).HasConversion<string>().HasMaxLength(30);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
@@ -205,6 +218,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.ToTable("chat_messages");
             e.HasIndex(x => new { x.SessionId, x.CreatedAt });
+            e.HasIndex(x => new { x.Sender, x.CreatedAt });
             e.Property(x => x.Sender).HasMaxLength(20);
             e.HasOne(x => x.Session).WithMany(x => x.Messages).HasForeignKey(x => x.SessionId);
         });

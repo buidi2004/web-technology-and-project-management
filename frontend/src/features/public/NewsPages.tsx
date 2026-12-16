@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -7,17 +7,27 @@ import {
   CalendarDays,
   Camera,
   Check,
+  ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   Link2,
   Newspaper,
   Printer,
   Search,
   UserRound,
+  ZoomIn,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { TypeBadge } from '@/components/shared';
@@ -26,6 +36,68 @@ import type { PortalNews } from '@/data/types';
 import { daysLeft, formatDate, initials } from '@/lib/format';
 
 const newsCategories = ['Tất cả', 'Tin tức', 'Thông báo', 'Sự kiện', 'Hội thảo'] as const;
+const FALLBACK_DTHU_IMAGE = '/images/dthu/dthu-12.png';
+
+function handleImgError(e: SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget;
+  if (img.dataset.fallbackApplied === '1') return;
+  img.dataset.fallbackApplied = '1';
+  img.src = FALLBACK_DTHU_IMAGE;
+}
+
+function isSafeImageSrc(url: string): boolean {
+  return url.startsWith('/images/') || /^https?:\/\//i.test(url);
+}
+
+function renderInlineText(text: string): ReactNode {
+  const tokenRegex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s)>,.;!?]+)/g;
+  const parts: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const label = match[1] ?? match[3];
+    const href = match[2] ?? match[3];
+    parts.push(
+      <a
+        key={`${match.index}-${href}`}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+      >
+        <span>{label}</span>
+        <ExternalLink className="size-3 shrink-0" />
+      </a>,
+    );
+    lastIndex = tokenRegex.lastIndex;
+  }
+  if (lastIndex === 0) return text;
+  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
+  return parts;
+}
+
+function extractArticleImages(article: PortalNews): { url: string; caption: string }[] {
+  const list: { url: string; caption: string }[] = [];
+  const seen = new Set<string>();
+  if (article.imageUrl && isSafeImageSrc(article.imageUrl)) {
+    seen.add(article.imageUrl);
+    list.push({ url: article.imageUrl, caption: article.title });
+  }
+  const imgLineRe = /^!\[([^\]]*)\]\(([^)]+)\)$/gm;
+  let m: RegExpExecArray | null;
+  while ((m = imgLineRe.exec(article.content)) !== null) {
+    const caption = m[1].trim() || article.title;
+    const url = m[2].trim();
+    if (url && isSafeImageSrc(url) && !seen.has(url)) {
+      seen.add(url);
+      list.push({ url, caption });
+    }
+  }
+  return list;
+}
 
 function estimateReadingMinutes(article: PortalNews): number {
   const words = `${article.summary} ${article.content}`.trim().split(/\s+/).filter(Boolean).length;
@@ -38,7 +110,7 @@ function categoryBadgeVariant(category: PortalNews['category']): 'warning' | 'in
   return 'info';
 }
 
-function renderFormattedBody(content: string) {
+function renderFormattedBody(content: string, onOpenImage?: (url: string) => void) {
   const blocks = content
     .replace(/\r\n/g, '\n')
     .split(/\n\s*\n/)
@@ -49,26 +121,59 @@ function renderFormattedBody(content: string) {
 
   return blocks.map((block, idx) => {
     const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lines.length === 1 && /^#{1,3}\s+/.test(lines[0])) {
-      return (
-        <h2 key={idx} className="m-0 pt-2 text-title font-bold tracking-tight text-foreground">
-          {lines[0].replace(/^#{1,3}\s+/, '')}
-        </h2>
-      );
+    if (lines.length === 1) {
+      const imgMatch = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(lines[0]);
+      if (imgMatch && isSafeImageSrc(imgMatch[2].trim())) {
+        const caption = imgMatch[1].trim();
+        const url = imgMatch[2].trim();
+        return (
+          <figure key={idx} className="m-0 my-1">
+            <button
+              type="button"
+              onClick={() => onOpenImage?.(url)}
+              className="group relative block w-full cursor-pointer overflow-hidden rounded-xl border bg-muted/40 p-0 text-left focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`Phóng to ảnh: ${caption || 'Hình ảnh bài viết'}`}
+            >
+              <img
+                src={url}
+                alt={caption || 'Hình ảnh hoạt động Trường Đại học Đồng Tháp'}
+                loading="lazy"
+                onError={handleImgError}
+                className="max-h-[480px] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+              />
+              <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-dthu-navy-dark/80 px-2.5 py-1 text-micro font-medium text-white opacity-90 shadow-xs backdrop-blur-xs transition-opacity group-hover:opacity-100">
+                <ZoomIn className="size-3.5" /> Phóng to
+              </span>
+            </button>
+            {caption && (
+              <figcaption className="mt-2 text-center text-micro italic text-muted-foreground">
+                {caption}
+              </figcaption>
+            )}
+          </figure>
+        );
+      }
+      if (/^#{1,3}\s+/.test(lines[0])) {
+        return (
+          <h2 key={idx} className="m-0 pt-2 text-title font-bold tracking-tight text-foreground">
+            {lines[0].replace(/^#{1,3}\s+/, '')}
+          </h2>
+        );
+      }
     }
     const isList = lines.length > 1 && lines.every((l) => /^[-•*]\s+/.test(l));
     if (isList) {
       return (
         <ul key={idx} className="m-0 grid list-disc gap-2 pl-5 text-[15px] leading-[1.8] text-foreground/90">
           {lines.map((l, i) => (
-            <li key={i}>{l.replace(/^[-•*]\s+/, '')}</li>
+            <li key={i}>{renderInlineText(l.replace(/^[-•*]\s+/, ''))}</li>
           ))}
         </ul>
       );
     }
     return (
       <p key={idx} className="m-0 text-[15px] leading-[1.85] whitespace-pre-line text-foreground/90">
-        {block}
+        {renderInlineText(block)}
       </p>
     );
   });
@@ -84,6 +189,7 @@ export function NewsPage() {
   const { state, session } = useStore();
   const [category, setCategory] = useState<(typeof newsCategories)[number]>('Tất cả');
   const [q, setQ] = useState('');
+  const [visibleCount, setVisibleCount] = useState(12);
 
   const publishedAll = useMemo(
     () =>
@@ -154,7 +260,10 @@ export function NewsPage() {
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setVisibleCount(12);
+                }}
                 placeholder="Tìm kiếm bài viết, thông báo..."
                 aria-label="Tìm kiếm tin tức"
                 className="pl-9"
@@ -172,7 +281,10 @@ export function NewsPage() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setCategory(cat)}
+                  onClick={() => {
+                    setCategory(cat);
+                    setVisibleCount(12);
+                  }}
                   className={`inline-flex flex-none cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-small font-semibold transition-colors ${
                     active
                       ? 'border-dthu-navy bg-dthu-navy text-white'
@@ -230,6 +342,7 @@ export function NewsPage() {
                       <img
                         src={heroArticle.imageUrl}
                         alt={heroArticle.title}
+                        onError={handleImgError}
                         className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <div className="absolute top-3 left-3 flex items-center gap-1.5">
@@ -277,6 +390,7 @@ export function NewsPage() {
                           <img
                             src={art.imageUrl}
                             alt={art.title}
+                            onError={handleImgError}
                             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         </div>
@@ -349,7 +463,7 @@ export function NewsPage() {
                 </div>
 
                 <div className="divide-y divide-border rounded-2xl border bg-card">
-                  {feedItems.map((item) => (
+                  {feedItems.slice(0, visibleCount).map((item) => (
                     <Link
                       key={item.id}
                       to={`/tin-tuc/${item.id}`}
@@ -360,6 +474,8 @@ export function NewsPage() {
                           <img
                             src={item.imageUrl}
                             alt={item.title}
+                            loading="lazy"
+                            onError={handleImgError}
                             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         </div>
@@ -392,6 +508,24 @@ export function NewsPage() {
                     </Link>
                   ))}
                 </div>
+
+                {feedItems.length > visibleCount && (
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setVisibleCount((prev) => prev + 12)}
+                    >
+                      Xem thêm bài viết (còn {feedItems.length - visibleCount} bài)
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setVisibleCount(feedItems.length)}
+                    >
+                      Hiện tất cả ({feedItems.length})
+                    </Button>
+                  </div>
+                )}
               </div>
 
               {/* Sidebar phải 4 cột */}
@@ -448,6 +582,8 @@ export function NewsPage() {
                           <img
                             src={g.imageUrl}
                             alt={g.title}
+                            loading="lazy"
+                            onError={handleImgError}
                             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         </Link>
@@ -473,6 +609,15 @@ export function NewsDetailPage() {
   const { id } = useParams();
   const { state, session, notify } = useStore();
   const [copied, setCopied] = useState(false);
+  const [lightboxState, setLightboxState] = useState<{ articleId: string | undefined; index: number } | null>(null);
+  const lightboxIndex = lightboxState && lightboxState.articleId === id ? lightboxState.index : null;
+  const setLightboxIndex = (next: number | null | ((prev: number | null) => number | null)) => {
+    setLightboxState((prevState) => {
+      const current = prevState && prevState.articleId === id ? prevState.index : null;
+      const resolved = typeof next === 'function' ? next(current) : next;
+      return resolved === null ? null : { articleId: id, index: resolved };
+    });
+  };
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -487,6 +632,30 @@ export function NewsDetailPage() {
     () => state.news.find((n) => n.id === id) ?? null,
     [state.news, id],
   );
+
+  const articleImages = useMemo(
+    () => (article ? extractArticleImages(article) : []),
+    [article],
+  );
+
+  useEffect(() => {
+    if (lightboxIndex === null || articleImages.length <= 1) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'ArrowLeft') {
+        setLightboxState((prevState) => {
+          const cur = prevState && prevState.articleId === id ? prevState.index : 0;
+          return { articleId: id, index: (cur - 1 + articleImages.length) % articleImages.length };
+        });
+      } else if (e.key === 'ArrowRight') {
+        setLightboxState((prevState) => {
+          const cur = prevState && prevState.articleId === id ? prevState.index : 0;
+          return { articleId: id, index: (cur + 1) % articleImages.length };
+        });
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIndex, articleImages.length, id]);
 
   const related = useMemo(() => {
     if (!article) return [];
@@ -609,6 +778,11 @@ export function NewsDetailPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
+                  {articleImages.length > 1 && (
+                    <Button size="xs" variant="ghost" onClick={() => setLightboxIndex(0)}>
+                      <Camera className="text-primary" /> {articleImages.length} ảnh
+                    </Button>
+                  )}
                   <Button size="xs" variant="outline" onClick={() => void copyLink()}>
                     {copied ? <Check className="text-success" /> : <Link2 />}
                     {copied ? 'Đã sao chép' : 'Sao chép link'}
@@ -629,13 +803,22 @@ export function NewsDetailPage() {
               {/* Ảnh bìa bài viết */}
               {article.imageUrl && (
                 <figure className="m-0 mt-6">
-                  <div className="overflow-hidden rounded-xl border bg-muted">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(0)}
+                    className="group relative block w-full cursor-pointer overflow-hidden rounded-xl border bg-muted p-0 text-left focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label="Xem ảnh bìa kích thước lớn"
+                  >
                     <img
                       src={article.imageUrl}
                       alt={article.title}
-                      className="max-h-[440px] w-full object-cover"
+                      onError={handleImgError}
+                      className="max-h-[440px] w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
                     />
-                  </div>
+                    <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-dthu-navy-dark/80 px-2.5 py-1 text-micro font-medium text-white opacity-90 shadow-xs backdrop-blur-xs transition-opacity group-hover:opacity-100">
+                      <ZoomIn className="size-3.5" /> Xem ảnh lớn
+                    </span>
+                  </button>
                   <figcaption className="mt-2 text-center text-micro italic text-muted-foreground">
                     {article.title} — Ảnh: Cổng Thực tập số ĐH Đồng Tháp.
                   </figcaption>
@@ -643,7 +826,12 @@ export function NewsDetailPage() {
               )}
 
               {/* Nội dung chi tiết */}
-              <div className="mt-6 grid gap-4">{renderFormattedBody(article.content)}</div>
+              <div className="mt-6 grid gap-4">
+                {renderFormattedBody(article.content, (url) => {
+                  const foundIdx = articleImages.findIndex((img) => img.url === url);
+                  setLightboxIndex(foundIdx >= 0 ? foundIdx : 0);
+                })}
+              </div>
 
               {/* Chân bài viết */}
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
@@ -689,6 +877,8 @@ export function NewsDetailPage() {
                           <img
                             src={item.imageUrl}
                             alt={item.title}
+                            loading="lazy"
+                            onError={handleImgError}
                             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         </div>
@@ -731,6 +921,8 @@ export function NewsDetailPage() {
                           <img
                             src={item.imageUrl}
                             alt={item.title}
+                            loading="lazy"
+                            onError={handleImgError}
                             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         </div>
@@ -783,6 +975,66 @@ export function NewsDetailPage() {
           </aside>
         </div>
       </div>
+
+      <Dialog open={lightboxIndex !== null} onOpenChange={(v) => !v && setLightboxIndex(null)}>
+        <DialogContent className="max-w-4xl">
+          {lightboxIndex !== null && articleImages[lightboxIndex] && (
+            <>
+              <DialogHeader>
+                <div className="mb-1 flex items-center gap-2">
+                  <Badge variant="secondary">{article.category}</Badge>
+                  <span className="text-micro font-semibold text-muted-foreground tabular-nums">
+                    Ảnh {lightboxIndex + 1} / {articleImages.length}
+                  </span>
+                </div>
+                <DialogTitle className="line-clamp-2">{articleImages[lightboxIndex].caption}</DialogTitle>
+                <DialogDescription>{article.title}</DialogDescription>
+              </DialogHeader>
+              <div className="relative overflow-hidden rounded-xl border bg-muted/40">
+                <img
+                  src={articleImages[lightboxIndex].url}
+                  alt={articleImages[lightboxIndex].caption}
+                  onError={handleImgError}
+                  className="max-h-[72vh] w-full object-contain"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                <div className="flex items-center gap-2">
+                  {articleImages.length > 1 && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setLightboxIndex((prev) =>
+                            prev === null ? 0 : (prev - 1 + articleImages.length) % articleImages.length,
+                          )
+                        }
+                      >
+                        <ChevronLeft /> Trước
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setLightboxIndex((prev) => (prev === null ? 0 : (prev + 1) % articleImages.length))
+                        }
+                      >
+                        Sau <ChevronRight />
+                      </Button>
+                    </>
+                  )}
+                </div>
+                <Button size="sm" variant="ghost" asChild>
+                  <a href={articleImages[lightboxIndex].url} target="_blank" rel="noopener noreferrer">
+                    Mở ảnh gốc <ExternalLink />
+                  </a>
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

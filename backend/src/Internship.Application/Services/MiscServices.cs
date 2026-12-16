@@ -114,8 +114,12 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
     {
         var uid = me.GetRequiredUserId();
         var students = await db.Internships.CountAsync(i => i.LecturerId == uid && (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading), ct);
-        var pendingLogs = await db.WeeklyLogs.CountAsync(l => l.Internship.LecturerId == uid && l.LecturerReviewedAt == null, ct);
-        var pendingProposals = await db.Reports.CountAsync(r => r.Internship.LecturerId == uid && r.Type == ReportType.Proposal && r.Status == ReportStatus.Submitted, ct);
+        var pendingLogs = await db.WeeklyLogs.CountAsync(
+            l => l.Internship.LecturerId == uid && l.LecturerReviewedAt == null
+                && l.Internship.Status != InternshipStatus.Cancelled && l.Internship.Status != InternshipStatus.Rejected, ct);
+        var pendingProposals = await db.Reports.CountAsync(
+            r => r.Internship.LecturerId == uid && r.Type == ReportType.Proposal && r.Status == ReportStatus.Submitted
+                && r.Internship.Status != InternshipStatus.Cancelled && r.Internship.Status != InternshipStatus.Rejected, ct);
         var toGrade = await db.Internships.CountAsync(i => i.LecturerId == uid && i.Status == InternshipStatus.Grading && !i.IsScoreLocked, ct);
         return new { students, pendingLogs, pendingProposals, toGrade, lagging = await tracking.LaggingAsync(ct) };
     }

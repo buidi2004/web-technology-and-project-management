@@ -156,45 +156,50 @@ export function MaintenanceRoute() {
 export function LegalRoute() {
   const navigate = useNavigate();
   return (
-    <LegalPage
-      title="Quy định & Điều khoản sử dụng"
-      effective="Áp dụng từ Học kỳ 1 · 2026–2027"
-      version="1.0"
-      intro="Quy định chung về đăng ký, theo dõi nhật ký, đánh giá kết quả thực tập và xác thực chứng nhận số tại Trường Đại học Đồng Tháp."
-      brand={authBrand.brand}
-      onBack={() => navigate(-1)}
-      sections={[
-        {
-          id: 'dieu-kien',
-          title: '1. Điều kiện đăng ký thực tập',
-          body: (
-            <p>
-              Sinh viên đăng ký Thực tập công sở (TTCS) cần tích lũy tối thiểu 70 tín chỉ; Thực tập tốt nghiệp (TTTN)
-              cần tối thiểu 110 tín chỉ và đã hoàn thành TTCS theo quy chế đào tạo hiện hành.
-            </p>
-          ),
-        },
-        {
-          id: 'nhat-ky',
-          title: '2. Nhật ký tuần và báo cáo',
-          body: (
-            <p>
-              Sinh viên phải nộp nhật ký thực tập hằng tuần đúng hạn. Báo cáo cuối kỳ chỉ mở khi sinh viên đạt tối thiểu
-              80% số tuần nhật ký hợp lệ và có xác nhận của mentor doanh nghiệp cùng giảng viên hướng dẫn.
-            </p>
-          ),
-        },
-        {
-          id: 'chung-nhan',
-          title: '3. Chứng nhận số & Blockchain',
-          body: (
-            <p>
-              Mỗi chứng nhận thực tập hoàn thành được cấp mã định danh duy nhất và ghi nhận mã băm lên mạng Polygon Amoy
-              để nhà tuyển dụng có thể tra cứu, xác minh công khai tính toàn vẹn.
-            </p>
-          ),
-        },
-      ]}
-    />
+    <div className="min-h-screen w-full bg-[var(--boxed-canvas)]">
+      <div className="mx-auto min-h-screen w-full max-w-[1180px] 2xl:max-w-[1260px] border-x border-[#b7d3ea]/80 bg-background shadow-[0_0_32px_rgba(0,70,134,0.10)] dark:border-border">
+        <LegalPage
+          title="Quy định & Điều khoản sử dụng"
+          effective="Áp dụng từ Học kỳ 1 · 2026–2027"
+          version="1.0"
+          intro="Quy định chung về đăng ký, theo dõi nhật ký, đánh giá kết quả thực tập và xác thực chứng nhận số tại Trường Đại học Đồng Tháp."
+          brand={authBrand.brand}
+          onBack={() => navigate(-1)}
+          className="min-h-screen w-full bg-background text-foreground"
+          sections={[
+            {
+              id: 'dieu-kien',
+              title: '1. Điều kiện đăng ký thực tập',
+              body: (
+                <p>
+                  Sinh viên đăng ký Thực tập công sở (TTCS) cần tích lũy tối thiểu 70 tín chỉ; Thực tập tốt nghiệp (TTTN)
+                  cần tối thiểu 110 tín chỉ và đã hoàn thành TTCS theo quy chế đào tạo hiện hành.
+                </p>
+              ),
+            },
+            {
+              id: 'nhat-ky',
+              title: '2. Nhật ký tuần và báo cáo',
+              body: (
+                <p>
+                  Sinh viên phải nộp nhật ký thực tập hằng tuần đúng hạn. Báo cáo cuối kỳ chỉ mở khi sinh viên đạt tối thiểu
+                  80% số tuần nhật ký hợp lệ và có xác nhận của mentor doanh nghiệp cùng giảng viên hướng dẫn.
+                </p>
+              ),
+            },
+            {
+              id: 'chung-nhan',
+              title: '3. Chứng nhận số & Blockchain',
+              body: (
+                <p>
+                  Mỗi chứng nhận thực tập hoàn thành được cấp mã định danh duy nhất và ghi nhận mã băm lên mạng Polygon Amoy
+                  để nhà tuyển dụng có thể tra cứu, xác minh công khai tính toàn vẹn.
+                </p>
+              ),
+            },
+          ]}
+        />
+      </div>
+    </div>
   );
 }

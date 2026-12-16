@@ -214,7 +214,9 @@ export function VerifyPage() {
       setVerifyError(err instanceof Error && err.message ? err.message : 'Không thể xác minh chứng nhận từ máy chủ. Vui lòng thử lại.');
     }
   }
-  runRef.current = run;
+  useEffect(() => {
+    runRef.current = run;
+  });
 
   // Mở từ link QR (/xac-minh?code=... hoặc /verify?recordId=...): tự tra cứu ngay.
   const autoRan = useRef(false);

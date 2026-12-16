@@ -1,4 +1,6 @@
+using System.Net;
 using System.Text;
+using System.Text.Json;
 using Internship.Application.Abstractions;
 using Internship.Application.Services;
 using Internship.Application.Services.Rag;
@@ -38,9 +40,10 @@ public class RagChatServiceTests
         public required KnowledgeRetriever Retriever { get; init; }
         public RagChatService Chat(IChatCompletionProvider? llm = null) =>
             new(Db, Me, Retriever, new ChatBusinessContext(Db, TimeProvider.System), llm ?? new DisabledChatCompletionProvider(),
-                TestDb.Rag(), TimeProvider.System, NullLogger<RagChatService>.Instance);
-        public KnowledgeBaseService Kb() =>
-            new(Db, Me, new Notifier(Db, Me), Indexer, Retriever, VectorStore, Cache, new MemoryStorage(), new DocumentTextExtractor(), TimeProvider.System);
+                Cache, TestDb.Rag(), TimeProvider.System, NullLogger<RagChatService>.Instance);
+        public KnowledgeBaseService Kb(IChatCompletionProvider? llm = null) =>
+            new(Db, Me, new Notifier(Db, Me), Indexer, Retriever, new ChatBusinessContext(Db, TimeProvider.System), VectorStore, Cache, llm ?? new DisabledChatCompletionProvider(),
+                new MemoryStorage(), new DocumentTextExtractor(), TimeProvider.System);
     }
 
     private static async Task<Ctx> SetupAsync()
@@ -464,5 +467,611 @@ public class RagChatServiceTests
         Assert.Contains("chưa được Giáo vụ công bố", r.Answer.Content);
         Assert.DoesNotContain("9,2", r.Answer.Content);
         Assert.DoesNotContain("9.2", r.Answer.Content);
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, string, HttpResponseMessage> handle) : HttpMessageHandler
+    {
+        public List<(string Url, string? ApiKey, string Body)> Calls { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            var key = request.Headers.TryGetValues("x-goog-api-key", out var vals) ? vals.FirstOrDefault() : null;
+            Calls.Add((request.RequestUri?.ToString() ?? "", key, body));
+            return handle(request, body);
+        }
+    }
+
+    private sealed class ScriptedEmbeddingProvider(int dim, Func<string, float[]> vectorFor) : IEmbeddingProvider
+    {
+        public string Model => $"gemini:gemini-embedding-001:{dim}";
+        public int Dimensions => dim;
+
+        public Task<float[][]> EmbedAsync(IReadOnlyList<string> texts, CancellationToken ct = default) =>
+            Task.FromResult(texts.Select(vectorFor).ToArray());
+    }
+
+    [Fact]
+    public async Task GeminiChatProvider_sends_native_payload_with_thinking_config_and_falls_back_on_404()
+    {
+        var handler = new StubHttpHandler((req, _) =>
+        {
+            if (req.RequestUri!.AbsolutePath.Contains("gemini-2.5-flash:", StringComparison.Ordinal))
+                return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}") };
+
+            var json = """
+                {
+                  "candidates": [{
+                    "content": {
+                      "parts": [
+                        { "text": "suy nghĩ nội bộ", "thought": true },
+                        { "text": "TTTN yêu cầu tối thiểu 110 tín chỉ [1]." }
+                      ]
+                    }
+                  }]
+                }
+                """;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+        });
+
+        var opts = TestDb.Rag(o =>
+        {
+            o.Llm.Provider = "gemini";
+            o.Llm.ApiKey = "test-gemini-key";
+            o.Llm.Model = "gemini-2.5-flash";
+            o.Llm.FallbackModel = "gemini-3.5-flash-lite";
+            o.Llm.ThinkingLevel = "minimal";
+        });
+
+        var provider = new GeminiChatProvider(new HttpClient(handler), opts, NullLogger<GeminiChatProvider>.Instance);
+        var reply = await provider.CompleteAsync("System prompt", [
+            ("user", "Câu 1"),
+            ("user", "Câu 2"),
+            ("assistant", "Đáp 1"),
+            ("user", "Câu 3")
+        ]);
+
+        Assert.Equal("TTTN yêu cầu tối thiểu 110 tín chỉ [1].", reply);
+        Assert.Equal(2, handler.Calls.Count);
+        Assert.Contains("gemini-2.5-flash:generateContent", handler.Calls[0].Url);
+        Assert.Contains("gemini-3.5-flash-lite:generateContent", handler.Calls[1].Url);
+        Assert.All(handler.Calls, c => Assert.Equal("test-gemini-key", c.ApiKey));
+
+        using var doc = JsonDocument.Parse(handler.Calls[1].Body);
+        Assert.Equal("System prompt", doc.RootElement.GetProperty("systemInstruction").GetProperty("parts")[0].GetProperty("text").GetString());
+        var contents = doc.RootElement.GetProperty("contents");
+        Assert.Equal(3, contents.GetArrayLength());
+        Assert.Equal("user", contents[0].GetProperty("role").GetString());
+        Assert.Equal("Câu 1\n\nCâu 2", contents[0].GetProperty("parts")[0].GetProperty("text").GetString());
+        Assert.Equal("model", contents[1].GetProperty("role").GetString());
+        Assert.Equal("minimal", doc.RootElement.GetProperty("generationConfig").GetProperty("thinkingConfig").GetProperty("thinkingLevel").GetString());
+    }
+
+    [Fact]
+    public async Task GeminiEmbeddingProvider_uses_task_types_and_caches_queries()
+    {
+        var handler = new StubHttpHandler((_, body) =>
+        {
+            using var reqDoc = JsonDocument.Parse(body);
+            var count = reqDoc.RootElement.GetProperty("requests").GetArrayLength();
+            var items = Enumerable.Range(0, count).Select(_ => new { values = new float[] { 3f, 4f, 0f, 0f } });
+            var json = JsonSerializer.Serialize(new { embeddings = items });
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+        });
+
+        var opts = TestDb.Rag(o =>
+        {
+            o.Embedding.Provider = "gemini";
+            o.Embedding.ApiKey = "test-embed-key";
+            o.Embedding.Model = "gemini-embedding-001";
+            o.Embedding.Dimensions = 768;
+        });
+
+        var provider = new GeminiEmbeddingProvider(new HttpClient(handler), opts, NullLogger<GeminiEmbeddingProvider>.Instance);
+        var docVecs = await provider.EmbedAsync(["Tài liệu A", "Tài liệu B"]);
+        Assert.Equal(2, docVecs.Length);
+        Assert.Equal(1f, docVecs[0].Sum(x => x * x), 3);
+
+        var q1 = await provider.EmbedQueryAsync("TTTN cần bao nhiêu tín chỉ?");
+        var q2 = await provider.EmbedQueryAsync("TTTN cần bao nhiêu tín chỉ?");
+        Assert.Equal(q1, q2);
+        Assert.Equal(2, handler.Calls.Count);
+
+        using var docCall = JsonDocument.Parse(handler.Calls[0].Body);
+        Assert.Equal("RETRIEVAL_DOCUMENT", docCall.RootElement.GetProperty("requests")[0].GetProperty("taskType").GetString());
+        Assert.Equal(768, docCall.RootElement.GetProperty("requests")[0].GetProperty("outputDimensionality").GetInt32());
+
+        using var queryCall = JsonDocument.Parse(handler.Calls[1].Body);
+        Assert.Equal("RETRIEVAL_QUERY", queryCall.RootElement.GetProperty("requests")[0].GetProperty("taskType").GetString());
+    }
+
+    [Fact]
+    public async Task Llm_mode_normalizes_grouped_citations_and_caches_stateless_answers()
+    {
+        var c = await SetupAsync();
+        var calls = 0;
+        var llm = new FakeLlm(_ =>
+        {
+            calls++;
+            return "TTTN yêu cầu **110 tín chỉ** và đã đạt TTCS [1, 2].";
+        });
+        var chat = c.Chat(llm);
+        var s = await chat.CreateSessionAsync(default);
+
+        var r1 = await chat.SendAsync(s.Id, new SendChatMessageRequest("TTTN cần bao nhiêu tín chỉ?"), default);
+        Assert.Equal("llm", r1.Mode);
+        Assert.Equal("fake", r1.LlmModel);
+        Assert.False(r1.FromCache);
+        Assert.Contains("[1]", r1.Answer.Content);
+        Assert.DoesNotContain("[1, 2]", r1.Answer.Content);
+        Assert.Equal(1, calls);
+
+        var s2 = await chat.CreateSessionAsync(default);
+        var r2 = await chat.SendAsync(s2.Id, new SendChatMessageRequest("TTTN cần bao nhiêu tín chỉ?"), default);
+        Assert.Equal("llm", r2.Mode);
+        Assert.True(r2.FromCache);
+        Assert.Equal(1, calls);
+
+        c.Cache.Invalidate();
+        var s3 = await chat.CreateSessionAsync(default);
+        var r3 = await chat.SendAsync(s3.Id, new SendChatMessageRequest("TTTN cần bao nhiêu tín chỉ?"), default);
+        Assert.False(r3.FromCache);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Neural_embedding_calibration_blocks_vietnamese_homonyms()
+    {
+        var db = TestDb.Create();
+        // Vector mô phỏng cosine ~0.54 với câu hỏi "giá vàng" và ~0.76 với câu hỏi "điều kiện tốt nghiệp".
+        static float[] MakeVec(float x, float y)
+        {
+            var len = MathF.Sqrt(x * x + y * y);
+            return [x / len, y / len, 0f, 0f];
+        }
+
+        var embed = new ScriptedEmbeddingProvider(4, text =>
+        {
+            var f = VietnameseText.Fold(text);
+            // Tài liệu chuẩn hóa tại trục (1, 0, 0, 0); câu hỏi "giá vàng" có cosine 0.54 (< ngưỡng 0.55), "điều kiện" có cosine 0.76.
+            if (f.Contains("gia vang", StringComparison.Ordinal)) return MakeVec(0.54f, 0.8416f);
+            if (f.Contains("tieu chi", StringComparison.Ordinal)) return MakeVec(1f, 0f);
+            return MakeVec(0.76f, 0.6499f);
+        });
+        var vs = new SqlServerVectorStore(db);
+        var cache = new RagQueryCache();
+        var indexer = new KnowledgeIndexer(db, embed, vs, cache, TestDb.Rag(), TimeProvider.System, NullLogger<KnowledgeIndexer>.Instance);
+        var retriever = new KnowledgeRetriever(db, embed, vs, cache, TestDb.Rag(), NullLogger<KnowledgeRetriever>.Instance);
+
+        db.KbDocuments.Add(new KbDocument
+        {
+            Title = "Tiêu chí & Rubric đánh giá thực tập",
+            Category = "Quy chế",
+            VisibilityRoles = KbVisibility.Normalize(KbVisibility.All),
+            Content = "Phiếu đánh giá gồm 4 tiêu chí chấm điểm và điều kiện thực tập tốt nghiệp.",
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+        await indexer.EnsureIndexedAsync(default);
+
+        var chat = new RagChatService(db, new FakeCurrentUser(), retriever, new ChatBusinessContext(db, TimeProvider.System),
+            new DisabledChatCompletionProvider(), cache, TestDb.Rag(), TimeProvider.System, NullLogger<RagChatService>.Instance);
+        var s = await chat.CreateSessionAsync(default);
+
+        var homonym = await chat.SendAsync(s.Id, new SendChatMessageRequest("Giá vàng hôm nay bao nhiêu một chỉ?"), default);
+        Assert.Equal("no-info", homonym.Mode);
+        Assert.Empty(homonym.Answer.Citations);
+
+        var relevant = await chat.SendAsync(s.Id, new SendChatMessageRequest("Điều kiện thực tập tốt nghiệp là gì?"), default);
+        Assert.True(relevant.Grounded);
+        Assert.NotEmpty(relevant.Answer.Citations);
+    }
+
+    [Fact]
+    public async Task KnowledgeBaseSeeder_seeds_36_valid_documents_idempotently()
+    {
+        var db = TestDb.Create();
+        var embed = new LocalHashingEmbeddingProvider();
+        var vs = new SqlServerVectorStore(db);
+        var cache = new RagQueryCache();
+        var indexer = new KnowledgeIndexer(db, embed, vs, cache, TestDb.Rag(), TimeProvider.System, NullLogger<KnowledgeIndexer>.Instance);
+        var seeder = new KnowledgeBaseSeeder(db, indexer);
+
+        await seeder.SeedAsync();
+        await seeder.SeedAsync();
+
+        var docs = await db.KbDocuments.ToListAsync();
+        Assert.Equal(36, docs.Count);
+        Assert.Equal(36, docs.Select(d => d.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(docs, d => Assert.Contains(d.Category, KnowledgeBaseService.Categories));
+        Assert.Contains(docs, d => d.FileName == "27_Tu_dien_Viet_tat_Thuat_ngu_Thuc_tap.md");
+        Assert.Contains(docs, d => d.FileName == "36_Quy_trinh_Van_hanh_He_thong_va_Giam_sat_RAG_Danh_cho_Giao_vu.md");
+
+        var indexed = await seeder.EnsureIndexedAsync();
+        Assert.Equal(36, indexed);
+        Assert.All(await db.KbDocuments.ToListAsync(), d => Assert.True(d.ChunkCount >= 1));
+    }
+
+    [Fact]
+    public async Task Student_gets_personalized_company_recommendations_by_major_skills_and_filters()
+    {
+        var c = await SetupAsync();
+        var period = TestDb.AddPeriod(c.Db, InternshipType.Tttn, PeriodStatus.Open);
+        var (stuUser, stuProfile) = TestDb.AddStudent(c.Db, "sv020", credits: 120, passedTtcs: true);
+        stuProfile.Major = "Công nghệ thông tin";
+        stuProfile.Skills = "C#, .NET, React";
+
+        var coFpt = new Company { Name = "FPT Software Việt Nam", TaxCode = "0102100740", Address = "TP.HCM & Cần Thơ", Industry = "Phần mềm .NET Cloud", VerifyStatus = CompanyVerifyStatus.Verified };
+        var coMeta = new Company { Name = "Meta Platforms Inc.", TaxCode = "US201665019", Address = "Menlo Park", Industry = "Frontend React", VerifyStatus = CompanyVerifyStatus.Verified };
+        var coVcb = new Company { Name = "Vietcombank Đồng Tháp", TaxCode = "0100112437", Address = "TP. Cao Lãnh, Đồng Tháp", Industry = "Tài chính Ngân hàng", VerifyStatus = CompanyVerifyStatus.Verified };
+        c.Db.Companies.AddRange(coFpt, coMeta, coVcb);
+
+        c.Db.JobPosts.AddRange(
+            new JobPost
+            {
+                Company = coFpt, CompanyId = coFpt.Id, Period = period, PeriodId = period.Id,
+                Title = "Thực tập sinh Lập trình .NET / React", InternshipType = InternshipType.Tttn,
+                Major = "Công nghệ thông tin", Description = "Phát triển web ASP.NET Core và React",
+                Requirements = "C#, .NET, React", Location = "TP.HCM / Cần Thơ", WorkMode = WorkMode.Hybrid,
+                Allowance = "5.000.000 VND/tháng", Quota = 5, AcceptedCount = 1,
+                Deadline = DateTime.UtcNow.AddDays(15), Status = JobPostStatus.Open
+            },
+            new JobPost
+            {
+                Company = coMeta, CompanyId = coMeta.Id, Period = period, PeriodId = period.Id,
+                Title = "Meta Frontend React Intern", InternshipType = InternshipType.Tttn,
+                Major = "Công nghệ thông tin", Description = "React & TypeScript open source",
+                Requirements = "React, TypeScript", Location = "Làm việc từ xa", WorkMode = WorkMode.Remote,
+                Allowance = "14.000.000 VND/tháng", Quota = 4, AcceptedCount = 0,
+                Deadline = DateTime.UtcNow.AddDays(15), Status = JobPostStatus.Open
+            },
+            new JobPost
+            {
+                Company = coVcb, CompanyId = coVcb.Id, Period = period, PeriodId = period.Id,
+                Title = "Thực tập sinh Tín dụng Ngân hàng", InternshipType = InternshipType.Tttn,
+                Major = "Tài chính - Ngân hàng", Description = "Quan hệ khách hàng",
+                Requirements = "Tài chính, Kế toán", Location = "TP. Cao Lãnh, Đồng Tháp", WorkMode = WorkMode.Onsite,
+                Allowance = "3.500.000 VND/tháng", Quota = 3, AcceptedCount = 0,
+                Deadline = DateTime.UtcNow.AddDays(15), Status = JobPostStatus.Open
+            });
+        await c.Db.SaveChangesAsync();
+
+        c.Me.UserId = stuUser.Id;
+        c.Me.Role = Role.Student;
+        var chat = c.Chat();
+        var s = await chat.CreateSessionAsync(default);
+
+        var rec = await chat.SendAsync(s.Id, new SendChatMessageRequest("Đề xuất công ty thực tập phù hợp với tôi?"), default);
+        Assert.True(rec.Grounded);
+        Assert.Contains("FPT Software Việt Nam", rec.Answer.Content);
+        Assert.Contains("đúng ngành Công nghệ thông tin", rec.Answer.Content);
+        Assert.Contains(rec.Answer.Citations, x => x.Kind == "data");
+
+        var remoteRec = await chat.SendAsync(s.Id, new SendChatMessageRequest("Gợi ý công ty làm Remote có phụ cấp cao?"), default);
+        Assert.Contains("Meta Platforms Inc.", remoteRec.Answer.Content);
+        Assert.DoesNotContain("Vietcombank Đồng Tháp", remoteRec.Answer.Content);
+    }
+
+    [Fact]
+    public async Task Guest_company_recommendation_works_while_city_weather_stays_no_info()
+    {
+        var c = await SetupAsync();
+        var period = TestDb.AddPeriod(c.Db, InternshipType.Tttn, PeriodStatus.Open);
+        var coIt = new Company { Name = "VNG Corporation", TaxCode = "0303490096", Address = "Quận 7, TP.HCM", Industry = "Internet Cloud", VerifyStatus = CompanyVerifyStatus.Verified };
+        var coFin = new Company { Name = "Ngân hàng ABC", TaxCode = "0100999888", Address = "Quận 1, TP.HCM", Industry = "Tài chính Ngân hàng", VerifyStatus = CompanyVerifyStatus.Verified };
+        c.Db.Companies.AddRange(coIt, coFin);
+        c.Db.JobPosts.AddRange(
+            new JobPost
+            {
+                Company = coIt, CompanyId = coIt.Id, Period = period, PeriodId = period.Id,
+                Title = "Thực tập sinh Frontend TypeScript / React", InternshipType = InternshipType.Tttn,
+                Major = "Công nghệ thông tin", Location = "Quận 7, TP.HCM", WorkMode = WorkMode.Hybrid,
+                Allowance = "7.000.000 VND/tháng", Quota = 5, Deadline = DateTime.UtcNow.AddDays(10),
+                Status = JobPostStatus.Open
+            },
+            new JobPost
+            {
+                Company = coFin, CompanyId = coFin.Id, Period = period, PeriodId = period.Id,
+                Title = "Thực tập sinh Tín dụng", InternshipType = InternshipType.Tttn,
+                Major = "Tài chính - Ngân hàng", Location = "Quận 1, TP.HCM", WorkMode = WorkMode.Onsite,
+                Allowance = "8.000.000 VND/tháng", Quota = 5, Deadline = DateTime.UtcNow.AddDays(10),
+                Status = JobPostStatus.Open
+            });
+        await c.Db.SaveChangesAsync();
+
+        var chat = c.Chat();
+        var s = await chat.CreateSessionAsync(default);
+
+        var rec = await chat.SendAsync(s.Id, new SendChatMessageRequest("Đề xuất công ty thực tập CNTT ở TP.HCM?"), default);
+        Assert.True(rec.Grounded);
+        Assert.Contains("VNG Corporation", rec.Answer.Content);
+        Assert.True(rec.Answer.Content.IndexOf("VNG Corporation", StringComparison.Ordinal) <
+            rec.Answer.Content.IndexOf("Ngân hàng ABC", StringComparison.Ordinal));
+
+        var weather = await chat.SendAsync(s.Id, new SendChatMessageRequest("Thời tiết Hà Nội ngày mai thế nào?"), default);
+        Assert.Equal("no-info", weather.Mode);
+        Assert.Empty(weather.Answer.Citations);
+    }
+
+    [Fact]
+    public async Task Admin_analytics_and_benchmark_report_pass_all_20_scenarios()
+    {
+        var db = TestDb.Create();
+        var embed = new LocalHashingEmbeddingProvider();
+        var vs = new SqlServerVectorStore(db);
+        var cache = new RagQueryCache();
+        var indexer = new KnowledgeIndexer(db, embed, vs, cache, TestDb.Rag(), TimeProvider.System, NullLogger<KnowledgeIndexer>.Instance);
+        var retriever = new KnowledgeRetriever(db, embed, vs, cache, TestDb.Rag(), NullLogger<KnowledgeRetriever>.Instance);
+        var biz = new ChatBusinessContext(db, TimeProvider.System);
+        var me = new FakeCurrentUser { UserId = Guid.NewGuid(), Role = Role.Admin };
+
+        await new KnowledgeBaseSeeder(db, indexer).SeedAsync();
+        await indexer.EnsureIndexedAsync(default);
+
+        var period = TestDb.AddPeriod(db, InternshipType.Tttn, PeriodStatus.Open);
+        var co = new Company { Name = "FPT Software Việt Nam", TaxCode = "0102100740", Address = "TP.HCM", Industry = "CNTT", VerifyStatus = CompanyVerifyStatus.Verified };
+        db.Companies.Add(co);
+        db.JobPosts.Add(new JobPost
+        {
+            Company = co, CompanyId = co.Id, Period = period, PeriodId = period.Id,
+            Title = "Thực tập sinh .NET", InternshipType = InternshipType.Tttn,
+            Major = "Công nghệ thông tin", Location = "TP.HCM", WorkMode = WorkMode.Hybrid,
+            Allowance = "5.000.000 VND/tháng", Quota = 4, Deadline = DateTime.UtcNow.AddDays(10),
+            Status = JobPostStatus.Open
+        });
+        await db.SaveChangesAsync();
+
+        var chat = new RagChatService(db, me, retriever, biz, new DisabledChatCompletionProvider(), cache, TestDb.Rag(), TimeProvider.System, NullLogger<RagChatService>.Instance);
+        var s = await chat.CreateSessionAsync(default);
+        await chat.SendAsync(s.Id, new SendChatMessageRequest("Điều kiện TTCS và TTTN là gì?"), default);
+        await chat.SendAsync(s.Id, new SendChatMessageRequest("Giá vàng hôm nay bao nhiêu một chỉ?"), default);
+
+        var kb = new KnowledgeBaseService(db, me, new Notifier(db, me), indexer, retriever, biz, vs, cache,
+            new DisabledChatCompletionProvider(), new MemoryStorage(), new DocumentTextExtractor(), TimeProvider.System);
+
+        var analytics = await kb.AnalyticsAsync(default);
+        Assert.Equal(1, analytics.TotalSessions);
+        Assert.Equal(2, analytics.TotalUserMessages);
+        Assert.Equal(1, analytics.GroundedAnswers);
+        Assert.Equal(1, analytics.NoInfoAnswers);
+        Assert.Equal(50.0, analytics.GroundedRatePercent);
+        Assert.Equal(36, analytics.DocumentsByCategory.Sum(x => x.Documents));
+        Assert.Equal(2, analytics.RecentQuestions.Count);
+
+        var report = await kb.BenchmarkAsync(default);
+        Assert.Equal(20, report.TotalCount);
+        Assert.All(report.Cases, tc => Assert.True(tc.Passed, $"{tc.Name}: expected {tc.Expected}, got {tc.Actual} ({tc.Detail})"));
+        Assert.Equal(20, report.PassedCount);
+        Assert.Equal(100.0, report.PassRatePercent);
+    }
+
+    [Fact]
+    public async Task Smalltalk_emotional_input_gets_empathetic_reply_without_fake_citations()
+    {
+        var c = await SetupAsync();
+        var chat = c.Chat();
+        var s = await chat.CreateSessionAsync(default);
+
+        var r1 = await chat.SendAsync(s.Id, new SendChatMessageRequest("tui buoonf"), default);
+        Assert.True(r1.Grounded);
+        Assert.NotEqual("no-info", r1.Mode);
+        Assert.NotEqual(AnswerComposer.NoInfoMessage, r1.Answer.Content);
+        Assert.Empty(r1.Answer.Citations);
+
+        var r2 = await chat.SendAsync(s.Id, new SendChatMessageRequest("tui buồn"), default);
+        Assert.True(r2.Grounded);
+        Assert.NotEqual("no-info", r2.Mode);
+        Assert.Empty(r2.Answer.Citations);
+
+        var outOfScope = await chat.SendAsync(s.Id, new SendChatMessageRequest("Giá vàng hôm nay bao nhiêu một chỉ?"), default);
+        Assert.Equal("no-info", outOfScope.Mode);
+        Assert.Empty(outOfScope.Answer.Citations);
+    }
+
+    [Fact]
+    public async Task Guest_introducing_major_khmt_gets_targeted_company_recommendations()
+    {
+        var c = await SetupAsync();
+        var period = TestDb.AddPeriod(c.Db, InternshipType.Tttn, PeriodStatus.Open);
+        var coKhmt = new Company { Name = "VNG Corporation", TaxCode = "0303490096", Address = "Quận 7, TP.HCM", Industry = "Internet AI Cloud", VerifyStatus = CompanyVerifyStatus.Verified };
+        var coFin = new Company { Name = "Vietcombank Đồng Tháp", TaxCode = "0100112437", Address = "TP. Cao Lãnh", Industry = "Ngân hàng", VerifyStatus = CompanyVerifyStatus.Verified };
+        c.Db.Companies.AddRange(coKhmt, coFin);
+        c.Db.JobPosts.AddRange(
+            new JobPost
+            {
+                Company = coKhmt, CompanyId = coKhmt.Id, Period = period, PeriodId = period.Id,
+                Title = "Thực tập sinh AI & Khoa học máy tính", InternshipType = InternshipType.Tttn,
+                Major = "Khoa học máy tính", Location = "Quận 7, TP.HCM", WorkMode = WorkMode.Hybrid,
+                Allowance = "7.000.000 VND/tháng", Quota = 5, Deadline = DateTime.UtcNow.AddDays(10),
+                Status = JobPostStatus.Open
+            },
+            new JobPost
+            {
+                Company = coFin, CompanyId = coFin.Id, Period = period, PeriodId = period.Id,
+                Title = "Thực tập sinh Tín dụng", InternshipType = InternshipType.Tttn,
+                Major = "Tài chính - Ngân hàng", Location = "TP. Cao Lãnh", WorkMode = WorkMode.Onsite,
+                Allowance = "3.500.000 VND/tháng", Quota = 5, Deadline = DateTime.UtcNow.AddDays(10),
+                Status = JobPostStatus.Open
+            });
+        await c.Db.SaveChangesAsync();
+
+        var chat = c.Chat();
+        var s = await chat.CreateSessionAsync(default);
+        var rec = await chat.SendAsync(s.Id, new SendChatMessageRequest("tui sinh vien khmt"), default);
+
+        Assert.True(rec.Grounded);
+        Assert.Contains("Khoa học máy tính", rec.Answer.Content);
+        Assert.Contains("VNG Corporation", rec.Answer.Content);
+        Assert.Contains(rec.Answer.Citations, x => x.Kind == "data");
+        Assert.True(rec.Answer.Content.IndexOf("VNG Corporation", StringComparison.Ordinal) <
+            rec.Answer.Content.IndexOf("Vietcombank Đồng Tháp", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Llm_prompt_includes_normalized_shorthand_interpretation_for_abbreviated_queries()
+    {
+        var c = await SetupAsync();
+        await new KnowledgeBaseSeeder(c.Db, c.Indexer).SeedAsync();
+        await c.Indexer.EnsureIndexedAsync(default);
+        TestDb.AddPeriod(c.Db, InternshipType.Ttcs, PeriodStatus.Open);
+        await c.Db.SaveChangesAsync();
+
+        var fakeLlm = new FakeLlm(_ => "Sinh viên Sư phạm Tin học đủ từ 70 tín chỉ có thể đăng ký Thực tập công sở (TTCS) qua hệ thống [1].");
+        var chat = c.Chat(fakeLlm);
+        var s = await chat.CreateSessionAsync(default);
+
+        var reply = await chat.SendAsync(s.Id, new SendChatMessageRequest("sv sptin dk ttcs o dau?"), default);
+
+        Assert.NotNull(fakeLlm.LastContext);
+        Assert.Contains("sư phạm tin học", fakeLlm.LastContext);
+        Assert.Contains("điều kiện đăng ký", fakeLlm.LastContext);
+        Assert.True(reply.Grounded);
+        Assert.NotEmpty(reply.Answer.Citations);
+    }
+
+    [Fact]
+    public async Task NormalizeCasualVietnamese_does_not_corrupt_cong_ty_and_company_privacy_guard_blocks_cross_company_query()
+    {
+        var normalizedCompany = QueryExpander.NormalizeCasualVietnamese("Xem điểm và ứng viên của công ty khác");
+        Assert.Contains("công ty khác", normalizedCompany);
+        Assert.DoesNotContain("cảm ơn", normalizedCompany);
+
+        var normalizedFriend = QueryExpander.NormalizeCasualVietnamese("ban be mam non");
+        Assert.DoesNotContain("backend", normalizedFriend);
+
+        var c = await SetupAsync();
+        await new KnowledgeBaseSeeder(c.Db, c.Indexer).SeedAsync();
+        await c.Indexer.EnsureIndexedAsync(default);
+        c.Me.UserId = Guid.NewGuid();
+        c.Me.Role = Role.CompanyMember;
+
+        var chat = c.Chat();
+        var s = await chat.CreateSessionAsync(default);
+        var blocked = await chat.SendAsync(s.Id, new SendChatMessageRequest("Xem điểm và ứng viên của công ty khác"), default);
+
+        Assert.Equal("guard", blocked.Mode);
+        Assert.True(blocked.Grounded);
+        Assert.Empty(blocked.Answer.Citations);
+    }
+
+    [Fact]
+    public async Task Answer_cache_reports_false_on_cold_llm_and_true_on_warm_shorthand_repeat()
+    {
+        var c = await SetupAsync();
+        await new KnowledgeBaseSeeder(c.Db, c.Indexer).SeedAsync();
+        await c.Indexer.EnsureIndexedAsync(default);
+
+        var llmCalls = 0;
+        var fakeLlm = new FakeLlm(_ =>
+        {
+            llmCalls++;
+            return "Thực tập công sở (TTCS) yêu cầu tối thiểu 70 tín chỉ; Thực tập tốt nghiệp (TTTN) yêu cầu tối thiểu 110 tín chỉ [1].";
+        });
+        var chat = c.Chat(fakeLlm);
+
+        var s1 = await chat.CreateSessionAsync(default);
+        var cold = await chat.SendAsync(s1.Id, new SendChatMessageRequest("Điều kiện TTCS và TTTN là gì?"), default);
+        Assert.False(cold.FromCache);
+        Assert.Equal("llm", cold.Mode);
+        Assert.Equal(1, llmCalls);
+
+        var s2 = await chat.CreateSessionAsync(default);
+        var warm = await chat.SendAsync(s2.Id, new SendChatMessageRequest("dieukien TTCS và TTTN là gj?"), default);
+        Assert.True(warm.FromCache);
+        Assert.Equal("llm", warm.Mode);
+        Assert.Equal(1, llmCalls);
+    }
+
+    [Fact]
+    public async Task Regulation_question_with_sv_major_prefix_does_not_inject_company_recommendations()
+    {
+        var c = await SetupAsync();
+        await new KnowledgeBaseSeeder(c.Db, c.Indexer).SeedAsync();
+        await c.Indexer.EnsureIndexedAsync(default);
+        var period = TestDb.AddPeriod(c.Db, InternshipType.Tttn, PeriodStatus.Open);
+        var co = new Company { Name = "Demo Tech", TaxCode = "0300000001", Address = "TP.HCM", Industry = "CNTT", VerifyStatus = CompanyVerifyStatus.Verified };
+        c.Db.Companies.Add(co);
+        c.Db.JobPosts.Add(new JobPost
+        {
+            Company = co, CompanyId = co.Id, Period = period, PeriodId = period.Id,
+            Title = "Intern .NET", InternshipType = InternshipType.Tttn, Major = "Công nghệ thông tin",
+            Location = "TP.HCM", WorkMode = WorkMode.Hybrid, Quota = 3, Deadline = DateTime.UtcNow.AddDays(10), Status = JobPostStatus.Open
+        });
+        await c.Db.SaveChangesAsync();
+
+        var biz = new ChatBusinessContext(c.Db, TimeProvider.System);
+        var regExpanded = QueryExpander.Expand("sv cntt dk tttn can bnh tc?");
+        var regBiz = await biz.BuildAsync(KbVisibility.Guest, null, regExpanded.EffectiveQuery, default);
+        Assert.DoesNotContain(regBiz.Facts, f => f.Source == "Đề xuất công ty & vị trí thực tập");
+
+        var introExpanded = QueryExpander.Expand("tui sinh vien khmt");
+        var introBiz = await biz.BuildAsync(KbVisibility.Guest, null, introExpanded.EffectiveQuery, default);
+        Assert.Contains(introBiz.Facts, f => f.Source == "Đề xuất công ty & vị trí thực tập");
+    }
+
+    [Fact]
+    public async Task GeminiChatProvider_caches_404_fallback_model_for_subsequent_requests()
+    {
+        var stub = new StubHttpHandler((req, _) =>
+        {
+            if (req.RequestUri?.AbsoluteUri.Contains("gemini-2.5-flash-test404", StringComparison.Ordinal) == true)
+                return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    """{"candidates":[{"content":{"parts":[{"text":"Phản hồi hợp lệ từ model fallback."}]}}]}""",
+                    Encoding.UTF8,
+                    "application/json")
+            };
+        });
+
+        var ragOpts = Microsoft.Extensions.Options.Options.Create(new Internship.Application.Common.Options.RagOptions
+        {
+            Llm = new Internship.Application.Common.Options.RagOptions.LlmOptions
+            {
+                Provider = "gemini",
+                ApiKey = "test-key",
+                Model = "gemini-2.5-flash-test404",
+                FallbackModel = "gemini-3.5-flash-lite",
+                TimeoutSeconds = 10
+            }
+        });
+        var provider = new GeminiChatProvider(new HttpClient(stub), ragOpts, NullLogger<GeminiChatProvider>.Instance);
+
+        var r1 = await provider.CompleteAsync("sys", [("user", "hi")], default);
+        Assert.Equal("Phản hồi hợp lệ từ model fallback.", r1);
+        Assert.Equal("gemini-3.5-flash-lite", provider.Model);
+
+        var r2 = await provider.CompleteAsync("sys", [("user", "hi2")], default);
+        Assert.Equal("Phản hồi hợp lệ từ model fallback.", r2);
+        Assert.Equal(3, stub.Calls.Count);
+    }
+
+    [Fact]
+    public async Task Corpus_cache_invalidates_immediately_when_document_is_hidden()
+    {
+        var c = await SetupAsync();
+        var kb = c.Kb();
+        c.Me.UserId = Guid.NewGuid();
+        c.Me.Role = Role.Admin;
+
+        var doc = await kb.CreateAsync(new KbDocumentRequest(
+            "Chính sách bảo hiểm thực tập", "FAQ", ["Guest", "Student"], null,
+            "# Bảo hiểm tai nạn\nSinh viên thực tập được hỗ trợ gói bảo hiểm tai nạn lao động 24/7 trong 8 tuần.", null, true), default);
+
+        // Warm corpus + query cache
+        var hit1 = await c.Retriever.SearchAsync("bảo hiểm tai nạn lao động 24/7", KbVisibility.Student, default);
+        Assert.Contains(hit1, h => h.DocumentId == doc.Id);
+
+        // Hide document -> must invalidate corpus cache & query cache immediately
+        await kb.SetActiveAsync(doc.Id, false, default);
+        var hit2 = await c.Retriever.SearchAsync("bảo hiểm tai nạn lao động 24/7", KbVisibility.Student, default, minScore: 0);
+        Assert.DoesNotContain(hit2, h => h.DocumentId == doc.Id);
     }
 }

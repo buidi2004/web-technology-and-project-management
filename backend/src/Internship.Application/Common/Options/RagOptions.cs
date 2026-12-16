@@ -36,22 +36,25 @@ public sealed class RagOptions
 
     public sealed class EmbeddingOptions
     {
-        /// <summary>"local" (băm đặc trưng đa cấp unigram+bigram+char-ngram, chạy offline) hoặc "openai".</summary>
+        /// <summary>"local" (băm đặc trưng đa cấp unigram+bigram+char-ngram, chạy offline), "gemini" (native batchEmbedContents) hoặc "openai".</summary>
         public string Provider { get; set; } = "local";
         public string BaseUrl { get; set; } = "https://api.openai.com/v1";
         public string ApiKey { get; set; } = "";
         public string Model { get; set; } = "text-embedding-3-small";
-        /// <summary>Số chiều cho bộ embedding cục bộ.</summary>
+        /// <summary>Số chiều cho bộ embedding cục bộ hoặc Gemini outputDimensionality.</summary>
         public int Dimensions { get; set; } = 1024;
     }
 
     public sealed class LlmOptions
     {
-        /// <summary>"none" (tổng hợp tự nhiên dựa trên trích đoạn, grounded 100%) hoặc "openai" (chat/completions).</summary>
+        /// <summary>"none" (tổng hợp tự nhiên dựa trên trích đoạn, grounded 100%), "gemini" (Google AI Studio native) hoặc "openai" (chat/completions).</summary>
         public string Provider { get; set; } = "none";
         public string BaseUrl { get; set; } = "https://api.openai.com/v1";
         public string ApiKey { get; set; } = "";
         public string Model { get; set; } = "gpt-4o-mini";
+        public string FallbackModel { get; set; } = "gemini-3.5-flash-lite";
+        public string ThinkingLevel { get; set; } = "minimal";
+        public int MaxOutputTokens { get; set; } = 768;
         public double Temperature { get; set; } = 0.15;
         public int TimeoutSeconds { get; set; } = 30;
     }

@@ -44,6 +44,7 @@
   --chart-5: #d0453b;
   --page-from: #ecf8ff;
   --page-to: #ffffff;
+  --boxed-canvas: #d8e9f8;
   --shadow-sm: 0 1px 2px #101c2c12;
   --shadow-lg: 0 10px 24px #101c2c21, 0 2px 6px #101c2c12;
   --faculty-navy: #134d8b;
@@ -110,6 +111,7 @@
   --chart-5: #e5645b;
   --page-from: #0d1c29;
   --page-to: #0f1720;
+  --boxed-canvas: #08121e;
   --faculty-navy: #1d5fa6;
   --faculty-navy-hover: #134d8b;
   --faculty-blue: #3b82f6;

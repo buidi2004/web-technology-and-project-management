@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  Download,
   FileText,
   GraduationCap,
   Mail,
@@ -29,6 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Progress } from '@/components/ui/progress';
 import { useStore } from '@/data/store';
+import { api } from '@/lib/api';
 import { criteriaTemplates } from '@/lib/rubric';
 import type { Criterion, Internship, Report, WeeklyLog } from '@/data/types';
 import { formatDate, formatDateTime, formatScore, totalWeeks } from '@/lib/format';
@@ -38,18 +40,36 @@ function useLecturerInternships() {
   const lecturers = state.lecturers;
   const lecturer = lecturers.find((l) => l.id === session?.userId);
   const internships = state.internships.filter((i) => i.lecturerId === session?.userId);
-  return { lecturer, internships };
+  return { lecturer, internships, session };
 }
 
 function studentOf(state: ReturnType<typeof useStore>['state'], internship: Internship) {
   return state.students.find((s) => s.id === internship.studentId);
 }
 
-function logStats(state: ReturnType<typeof useStore>['state'], internship: Internship) {
+function weeklyLogDeadlineMs(startIso: string, weekNo: number): number {
+  const d = new Date(startIso);
+  if (Number.isNaN(d.getTime())) return Number.POSITIVE_INFINITY;
+  const utcDayStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  const weekStart = new Date(utcDayStart + (weekNo - 1) * 7 * 86_400_000);
+  const daysUntilSunday = (7 - weekStart.getUTCDay()) % 7;
+  return weekStart.getTime() + daysUntilSunday * 86_400_000 + (16 * 3600 + 59 * 60 + 59) * 1000;
+}
+
+function logStats(state: ReturnType<typeof useStore>['state'], internship: Internship, nowMs?: number) {
   const weeks = totalWeeks(internship.startDate, internship.endDate);
   const logs = state.logs.filter((l) => l.internshipId === internship.id);
   const eligible = logs.filter((l) => ['approved', 'confirmed', 'submitted', 'late'].includes(l.status)).length;
-  return { weeks, logs, eligible, missing: Math.max(0, weeks - eligible) };
+  const submittedWeeks = new Set(logs.map((l) => l.weekNo));
+  let overdueMissing = 0;
+  if (internship.status === 'active' && nowMs !== undefined) {
+    for (let w = 1; w <= weeks; w++) {
+      if (weeklyLogDeadlineMs(internship.startDate, w) < nowMs && !submittedWeeks.has(w)) {
+        overdueMissing++;
+      }
+    }
+  }
+  return { weeks, logs, eligible, missing: overdueMissing };
 }
 
 /* ------------------------------------------------------------------ */
@@ -59,14 +79,19 @@ function logStats(state: ReturnType<typeof useStore>['state'], internship: Inter
 export function LecturerStudentsPage() {
   const { state, sendGroupNotice } = useStore();
   const { internships } = useLecturerInternships();
+  const [nowMs] = useState(() => Date.now());
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [noticeTitle, setNoticeTitle] = useState('Nhắc tiến độ thực tập');
   const [noticeBody, setNoticeBody] = useState('');
   const [noticeError, setNoticeError] = useState('');
 
-  const slow = internships.filter((i) => logStats(state, i).missing >= 2);
+  const laggingByInternshipId = useMemo(
+    () => new Map(state.laggingStudents.map((x) => [x.internshipId, x.missingLogs])),
+    [state.laggingStudents],
+  );
+  const slow = internships.filter((i) => (laggingByInternshipId.get(i.id) ?? 0) >= 2);
   const pendingLogs = internships.reduce(
-    (total, i) => total + state.logs.filter((l) => l.internshipId === i.id && ['submitted', 'late', 'revision'].includes(l.status)).length,
+    (total, i) => total + state.logs.filter((l) => l.internshipId === i.id && ['submitted', 'late'].includes(l.status)).length,
     0,
   );
   const grading = internships.filter((i) => i.status === 'grading').length;
@@ -92,7 +117,7 @@ export function LecturerStudentsPage() {
       header: 'Nơi thực tập',
       cell: (i) => (
         <div className="min-w-0">
-          <span className="block truncate text-body font-medium">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? '—'}</span>
+          <span className="block truncate text-body font-medium">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.companyName ?? '—'}</span>
           <span className="block truncate text-small text-muted-foreground">{i.position}</span>
         </div>
       ),
@@ -102,7 +127,8 @@ export function LecturerStudentsPage() {
       header: 'Nhật ký',
       width: 150,
       cell: (i) => {
-        const { weeks, eligible, missing } = logStats(state, i);
+        const { weeks, eligible } = logStats(state, i, nowMs);
+        const missing = laggingByInternshipId.get(i.id) ?? 0;
         return (
           <div className="grid gap-1">
             <span className="flex items-center gap-1.5 text-small tabular-nums">
@@ -144,13 +170,13 @@ export function LecturerStudentsPage() {
               ['MSSV', 'Họ tên', 'Lớp', 'Đợt', 'Doanh nghiệp', 'Nhật ký hợp lệ', 'Tổng tuần', 'Điểm', 'Trạng thái'],
               ...internships.map((i) => {
                 const student = studentOf(state, i);
-                const stats = logStats(state, i);
+                const stats = logStats(state, i, nowMs);
                 return [
                   student?.code ?? '',
                   student?.name ?? '',
                   student?.className ?? '',
                   state.periods.find((p) => p.id === i.periodId)?.code ?? '',
-                  state.companies.find((c) => c.id === i.companyId)?.name ?? i.mentorName,
+                  state.companies.find((c) => c.id === i.companyId)?.name ?? i.companyName ?? i.mentorName,
                   stats.eligible,
                   stats.weeks,
                   i.finalScore?.toFixed(1) ?? '',
@@ -238,10 +264,13 @@ export function LecturerStudentsPage() {
 
 export function LecturerStudentDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { state } = useStore();
-  const { internships } = useLecturerInternships();
+  const { state, decideCancellation } = useStore();
+  const { internships, session } = useLecturerInternships();
   const internship = internships.find((i) => i.studentId === id);
   const student = state.students.find((s) => s.id === id);
+  const [crNote, setCrNote] = useState('');
+  const [submittingCr, setSubmittingCr] = useState(false);
+  const [nowMs] = useState(() => Date.now());
 
   if (!student || !internship) {
     return (
@@ -253,7 +282,7 @@ export function LecturerStudentDetailPage() {
     );
   }
 
-  const { weeks, logs, eligible, missing } = logStats(state, internship);
+  const { weeks, logs, eligible, missing } = logStats(state, internship, nowMs);
   const reports = state.reports.filter((r) => r.internshipId === internship.id);
   const evaluations = state.evaluations.filter((e) => e.internshipId === internship.id);
   const company = state.companies.find((c) => c.id === internship.companyId);
@@ -271,7 +300,7 @@ export function LecturerStudentDetailPage() {
         <Stat label="Tiến độ nhật ký" value={Math.round((eligible / Math.max(1, weeks)) * 100)} unit="%" description={`${eligible}/${weeks} tuần · thiếu ${missing}`} />
         <Stat label="Điểm doanh nghiệp" value={formatScore(evaluations.find((e) => e.evaluatorRole === 'company')?.score)} unit="/10" />
         <Stat label="Điểm tổng kết" value={formatScore(internship.finalScore)} unit="/10" highlight={internship.published} />
-        <Stat label="Trạng thái" value={<span className="text-lead">{internship.status === 'grading' ? 'Chờ chấm' : internship.status === 'active' ? 'Đang thực tập' : internship.status === 'passed' ? 'Hoàn thành' : 'Đã duyệt'}</span>} description={period?.code} />
+        <Stat label="Trạng thái" value={<InternshipStatusBadge status={internship.status} />} description={period?.code} />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -295,7 +324,7 @@ export function LecturerStudentDetailPage() {
             <InternshipStatusBadge status={internship.status} />
           </CardHeader>
           <CardContent className="grid gap-2">
-            <InfoRow label="Doanh nghiệp" value={company?.name ?? '—'} icon={<CalendarClock />} />
+            <InfoRow label="Doanh nghiệp" value={company?.name ?? internship.companyName ?? '—'} icon={<CalendarClock />} />
             <InfoRow label="Vị trí" value={internship.position} />
             <InfoRow label="Mentor" value={`${internship.mentorName} · ${internship.mentorEmail}`} />
             <InfoRow label="Thời gian" value={`${formatDate(internship.startDate)} – ${formatDate(internship.endDate)}`} />
@@ -331,6 +360,11 @@ export function LecturerStudentDetailPage() {
               <div key={report.id} className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
                 <FileText className="size-4 text-primary" />
                 <span className="min-w-0 flex-1 truncate text-body">{report.fileName}</span>
+                {report.fileUrl && (
+                  <Button type="button" size="xs" variant="ghost" title="Tải tài liệu" onClick={() => void api.downloadFile(report.fileUrl!, report.fileName)}>
+                    <Download />
+                  </Button>
+                )}
                 <Badge variant="outline">v{report.version}</Badge>
                 <ReportStatusBadge status={report.status} />
               </div>
@@ -355,6 +389,96 @@ export function LecturerStudentDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {internship.cancelRequest && (
+        <Card>
+          <CardHeader className="items-center justify-between">
+            <CardTitle>Yêu cầu đổi / hủy nơi thực tập (Cấp 1 · GVHD)</CardTitle>
+            <Badge
+              variant={
+                internship.cancelRequest.status === 'pending'
+                  ? 'warning'
+                  : internship.cancelRequest.status === 'lecturer_approved'
+                    ? 'secondary'
+                    : internship.cancelRequest.status === 'approved'
+                      ? 'success'
+                      : 'destructive'
+              }
+            >
+              {internship.cancelRequest.status === 'pending'
+                ? 'Chờ GVHD duyệt'
+                : internship.cancelRequest.status === 'lecturer_approved'
+                  ? 'GVHD đã duyệt · chờ Giáo vụ'
+                  : internship.cancelRequest.status === 'approved'
+                    ? 'Đã duyệt'
+                    : 'Đã từ chối'}
+            </Badge>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <InfoRow label="Loại yêu cầu" value={internship.cancelRequest.kind === 'cancel' ? 'Hủy thực tập' : 'Đổi nơi thực tập'} />
+              <InfoRow label="Ngày gửi" value={formatDate(internship.cancelRequest.requestedAt)} />
+              <InfoRow className="sm:col-span-2" label="Lý do sinh viên nêu" value={internship.cancelRequest.reason} />
+              {internship.cancelRequest.newCompanyName && (
+                <InfoRow
+                  className="sm:col-span-2"
+                  label="Đơn vị thực tập mới"
+                  value={`${internship.cancelRequest.newCompanyName}${internship.cancelRequest.newCompanyTaxCode ? ` · MST ${internship.cancelRequest.newCompanyTaxCode}` : ''}${internship.cancelRequest.newAddress ? ` · ${internship.cancelRequest.newAddress}` : ''}`}
+                />
+              )}
+            </div>
+            {internship.cancelRequest.status === 'pending' &&
+              internship.lecturerId === session?.userId &&
+              ['approved', 'active'].includes(internship.status) && (
+              <div className="grid gap-2 border-t pt-3">
+                <Field label="Nhận xét của GVHD" htmlFor="gv-cr-note" hint="Tùy chọn">
+                  <Textarea
+                    id="gv-cr-note"
+                    value={crNote}
+                    onChange={(e) => setCrNote(e.target.value)}
+                    placeholder="Ví dụ: Đồng ý cho sinh viên chuyển đơn vị thực tập, giữ nguyên nhật ký các tuần trước."
+                  />
+                </Field>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    disabled={submittingCr}
+                    onClick={async () => {
+                      setSubmittingCr(true);
+                      try {
+                        await decideCancellation(internship.id, true, crNote.trim() || undefined);
+                      } catch {
+                        // Error toast handled by store
+                      } finally {
+                        setSubmittingCr(false);
+                      }
+                    }}
+                  >
+                    <CheckCircle2 /> Duyệt chuyển Giáo vụ
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={submittingCr}
+                    onClick={async () => {
+                      setSubmittingCr(true);
+                      try {
+                        await decideCancellation(internship.id, false, crNote.trim() || undefined);
+                      } catch {
+                        // Error toast handled by store
+                      } finally {
+                        setSubmittingCr(false);
+                      }
+                    }}
+                  >
+                    Từ chối yêu cầu
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </AppPage>
   );
 }
@@ -365,10 +489,11 @@ export function LecturerStudentDetailPage() {
 
 export function OutlineReviewsPage() {
   const { state, reviewReport } = useStore();
-  const { internships } = useLecturerInternships();
+  const { internships, session } = useLecturerInternships();
   const [selected, setSelected] = useState<Report | null>(null);
   const [comment, setComment] = useState('');
   const [decision, setDecision] = useState<'approved' | 'revision'>('approved');
+  const [submitting, setSubmitting] = useState(false);
 
   const reports = useMemo(
     () =>
@@ -377,6 +502,14 @@ export function OutlineReviewsPage() {
         .sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1)),
     [state.reports, internships],
   );
+
+  const latestVersionByInternship = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of reports) {
+      map.set(r.internshipId, Math.max(map.get(r.internshipId) ?? 0, r.version));
+    }
+    return map;
+  }, [reports]);
 
   function open(report: Report, next: 'approved' | 'revision') {
     setSelected(report);
@@ -399,7 +532,26 @@ export function OutlineReviewsPage() {
         );
       },
     },
-    { key: 'file', header: 'Tệp', cell: (r) => <span className="block max-w-64 truncate text-small">{r.fileName}</span> },
+    {
+      key: 'file',
+      header: 'Tệp',
+      cell: (r) => (
+        <div className="flex items-center gap-1.5">
+          <span className="block max-w-56 truncate text-small">{r.fileName}</span>
+          {r.fileUrl && (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              title="Tải tệp đề cương"
+              onClick={() => void api.downloadFile(r.fileUrl!, r.fileName)}
+            >
+              <Download />
+            </Button>
+          )}
+        </div>
+      ),
+    },
     { key: 'version', header: 'Phiên bản', width: 90, cell: (r) => <Badge variant="outline">v{r.version}</Badge> },
     { key: 'submittedAt', header: 'Nộp', width: 110, cell: (r) => <span className="text-small tabular-nums">{formatDate(r.submittedAt)}</span> },
     { key: 'status', header: 'Trạng thái', width: 120, cell: (r) => <ReportStatusBadge status={r.status} /> },
@@ -407,18 +559,32 @@ export function OutlineReviewsPage() {
       key: '__actions',
       header: '',
       width: 160,
-      cell: (r) => (
-        <div className="flex justify-end gap-1.5">
-          {r.status === 'pending' ? (
-            <>
-              <Button size="xs" onClick={() => open(r, 'approved')}>Duyệt</Button>
-              <Button size="xs" variant="outline" onClick={() => open(r, 'revision')}>Yêu cầu sửa</Button>
-            </>
-          ) : (
-            <Button size="xs" variant="ghost" onClick={() => open(r, 'revision')}>Gửi nhận xét</Button>
-          )}
-        </div>
-      ),
+      cell: (r) => {
+        const internship = internships.find((i) => i.id === r.internshipId);
+        const closed = internship?.status === 'cancelled' || internship?.status === 'rejected';
+        const isLatest = r.version >= (latestVersionByInternship.get(r.internshipId) ?? r.version);
+        const isSupervisor = internship?.lecturerId === session?.userId;
+        return (
+          <div className="flex justify-end gap-1.5">
+            {r.status === 'locked' ? (
+              <span className="text-small text-muted-foreground">Đã khóa</span>
+            ) : closed ? (
+              <span className="text-small text-muted-foreground">Hồ sơ đã đóng</span>
+            ) : !isLatest ? (
+              <span className="text-small text-muted-foreground">Bản cũ</span>
+            ) : !isSupervisor ? (
+              <span className="text-small text-muted-foreground">Chỉ xem (GVPB)</span>
+            ) : r.status === 'pending' ? (
+              <>
+                <Button size="xs" onClick={() => open(r, 'approved')}>Duyệt</Button>
+                <Button size="xs" variant="outline" onClick={() => open(r, 'revision')}>Yêu cầu sửa</Button>
+              </>
+            ) : (
+              <Button size="xs" variant="ghost" onClick={() => open(r, 'revision')}>Gửi nhận xét</Button>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -440,9 +606,21 @@ export function OutlineReviewsPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{decision === 'approved' ? 'Duyệt đề cương' : 'Yêu cầu chỉnh sửa đề cương'}</DialogTitle>
-            <DialogDescription>{selected?.fileName}</DialogDescription>
+            <DialogDescription className="flex flex-wrap items-center gap-2">
+              <span>{selected?.fileName}</span>
+              {selected?.fileUrl && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => void api.downloadFile(selected.fileUrl!, selected.fileName)}
+                >
+                  <Download /> Tải tệp
+                </Button>
+              )}
+            </DialogDescription>
           </DialogHeader>
-          <Field label="Nhận xét cho sinh viên" htmlFor="outline-comment" required hint="Nêu rõ điểm cần bổ sung để sinh viên sửa đúng.">
+          <Field label="Nhận xét cho sinh viên" htmlFor="outline-comment" required={decision === 'revision'} hint="Nêu rõ điểm cần bổ sung để sinh viên sửa đúng.">
             <Textarea
               id="outline-comment"
               className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
@@ -453,9 +631,19 @@ export function OutlineReviewsPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)}>Hủy</Button>
             <Button
-              onClick={() => {
-                if (selected && comment.trim()) reviewReport(selected.id, decision, comment.trim());
-                setSelected(null);
+              disabled={submitting || (decision === 'revision' && !comment.trim())}
+              onClick={async () => {
+                if (!selected) return;
+                if (decision === 'revision' && !comment.trim()) return;
+                setSubmitting(true);
+                try {
+                  await reviewReport(selected.id, decision, comment.trim() || 'Đề cương đạt yêu cầu.');
+                  setSelected(null);
+                } catch {
+                  // Error toast handled by store; keep modal open with comment preserved
+                } finally {
+                  setSubmitting(false);
+                }
               }}
             >
               {decision === 'approved' ? 'Duyệt đề cương' : 'Gửi yêu cầu sửa'}
@@ -473,11 +661,12 @@ export function OutlineReviewsPage() {
 
 export function LogReviewsPage() {
   const { state, reviewLog } = useStore();
-  const { internships } = useLecturerInternships();
+  const { internships, session } = useLecturerInternships();
   const [selected, setSelected] = useState<WeeklyLog | null>(null);
   const [comment, setComment] = useState('');
   const [studentFilter, setStudentFilter] = useState('');
   const [decision, setDecision] = useState<'approved' | 'revision'>('approved');
+  const [submitting, setSubmitting] = useState(false);
 
   const logs = useMemo(
     () =>
@@ -527,7 +716,17 @@ export function LogReviewsPage() {
       width: 170,
       cell: (l) => (
         <div className="flex justify-end gap-1.5">
-          <Button size="xs" variant="outline" onClick={() => { setSelected(l); }}>Xem</Button>
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              setSelected(l);
+              setComment(l.lecturerComment ?? '');
+              setDecision(l.status === 'revision' ? 'revision' : 'approved');
+            }}
+          >
+            Xem
+          </Button>
           {['submitted', 'late'].includes(l.status) && (
             <>
               <Button size="xs" onClick={() => decide(l, 'approved')}>Duyệt</Button>
@@ -582,11 +781,45 @@ export function LogReviewsPage() {
                 <div><div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Khó khăn</div><p className="m-0 mt-0.5 text-muted-foreground">{selected.difficulty}</p></div>
                 <div className="sm:col-span-2"><div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Kế hoạch tuần sau</div><p className="m-0 mt-0.5 text-muted-foreground">{selected.plan}</p></div>
               </div>
-              {selected.fileName && <span className="flex items-center gap-1.5 text-small text-primary"><FileText className="size-3.5" /> {selected.fileName}</span>}
-              <Field label="Nhận xét của giảng viên" htmlFor="log-comment" required>
+              {(selected.attachmentUrl || selected.fileName) && (
+                selected.attachmentUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => void api.downloadFile(selected.attachmentUrl!, selected.fileName ?? `minh-chung-tuan-${selected.weekNo}`)}
+                    className="flex w-fit cursor-pointer items-center gap-1.5 text-small text-primary hover:underline"
+                  >
+                    <FileText className="size-3.5" /> {selected.fileName ?? 'Tải tệp minh chứng'}
+                  </button>
+                ) : (
+                  <span className="flex items-center gap-1.5 text-small text-primary"><FileText className="size-3.5" /> {selected.fileName}</span>
+                )
+              )}
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-small">
+                <span className="font-medium text-foreground">Xác nhận của Mentor:</span>
+                {selected.mentorConfirmed ? (
+                  <Badge variant="success">Đã xác nhận</Badge>
+                ) : (
+                  <Badge variant="warning">Chưa xác nhận</Badge>
+                )}
+                {selected.mentorNote && <span className="text-muted-foreground">· {selected.mentorNote}</span>}
+              </div>
+              {selected.status !== 'approved' && (
+                <Field label="Quyết định" htmlFor="log-decision" required>
+                  <NativeSelect
+                    id="log-decision"
+                    value={decision}
+                    onChange={(e) => setDecision(e.target.value as 'approved' | 'revision')}
+                  >
+                    <option value="approved">Duyệt Đạt</option>
+                    <option value="revision">Yêu cầu bổ sung</option>
+                  </NativeSelect>
+                </Field>
+              )}
+              <Field label="Nhận xét của giảng viên" htmlFor="log-comment" required={selected.status !== 'approved' && decision === 'revision'}>
                 <Textarea
                   id="log-comment"
                   className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
+                  disabled={selected.status === 'approved'}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                 />
@@ -595,16 +828,30 @@ export function LogReviewsPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)}>Đóng</Button>
-            {selected && ['submitted', 'late', 'approved', 'revision'].includes(selected.status) && (
-              <Button
-                onClick={() => {
-                  if (selected && comment.trim()) reviewLog(selected.id, decision, comment.trim());
-                  setSelected(null);
-                }}
-              >
-                {decision === 'approved' ? <><CheckCircle2 /> Duyệt nhật ký</> : <><Send /> Gửi yêu cầu bổ sung</>}
-              </Button>
-            )}
+            {selected && selected.status !== 'approved' && (() => {
+              const intern = internships.find((i) => i.id === selected.internshipId);
+              const canEdit = intern?.lecturerId === session?.userId && intern?.status !== 'cancelled' && intern?.status !== 'rejected';
+              return canEdit ? (
+                <Button
+                  disabled={submitting || (decision === 'revision' && !comment.trim())}
+                  onClick={async () => {
+                    if (!selected) return;
+                    if (decision === 'revision' && !comment.trim()) return;
+                    setSubmitting(true);
+                    try {
+                      await reviewLog(selected.id, decision, comment.trim() || 'Đạt yêu cầu.');
+                      setSelected(null);
+                    } catch {
+                      // Error toast handled by store
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                >
+                  {decision === 'approved' ? <><CheckCircle2 /> Duyệt nhật ký</> : <><Send /> Gửi yêu cầu bổ sung</>}
+                </Button>
+              ) : null;
+            })()}
           </DialogFooter>
         </DialogContent>
       </Dialog>

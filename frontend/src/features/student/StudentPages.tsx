@@ -290,6 +290,11 @@ export function InternshipRegisterPage() {
     }
     if ((submit || values.mentorEmail.trim()) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.mentorEmail)) {
       next.mentorEmail = 'Email mentor không hợp lệ';
+    } else if (student?.email && values.mentorEmail.trim().toLowerCase() === student.email.trim().toLowerCase()) {
+      next.mentorEmail = 'Email mentor phải khác email sinh viên';
+    }
+    if (submit && !values.acceptanceFile && !editable?.acceptanceLetterUrl) {
+      next.acceptanceFileName = 'Cần tải lên giấy tiếp nhận của doanh nghiệp';
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -437,9 +442,20 @@ export function InternshipRegisterPage() {
               <Field label="Điện thoại mentor" htmlFor="reg-mentor-phone" required error={errors.mentorPhone}>
                 <Input id="reg-mentor-phone" value={values.mentorPhone} onChange={(e) => set('mentorPhone', e.target.value)} />
               </Field>
-              <Field label="Giấy tiếp nhận" htmlFor="reg-accept" hint="PDF/JPG, tối đa 5 MB (mô phỏng)">
+              <Field
+                label="Giấy tiếp nhận"
+                htmlFor="reg-accept"
+                required
+                error={errors.acceptanceFileName}
+                hint="PDF, JPG hoặc PNG, tối đa 5 MB"
+              >
                 <label htmlFor="reg-accept" className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-dashed bg-secondary/50 px-3 py-2 text-small text-muted-foreground hover:border-primary">
-                  <span className="flex min-w-0 items-center gap-1.5"><Upload className="size-3.5 flex-none" /><span className="truncate">{values.acceptanceFileName || 'Chưa chọn file'}</span></span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <Upload className="size-3.5 flex-none" />
+                    <span className="truncate">
+                      {values.acceptanceFileName || (editable?.acceptanceLetterUrl ? 'Đã có giấy tiếp nhận (chọn tệp mới để thay thế)' : 'Chưa chọn file')}
+                    </span>
+                  </span>
                   <span>Chọn</span>
                   <input
                     id="reg-accept"
@@ -455,6 +471,15 @@ export function InternshipRegisterPage() {
                     }}
                   />
                 </label>
+                {editable?.acceptanceLetterUrl && !values.acceptanceFileName && (
+                  <button
+                    type="button"
+                    onClick={() => void api.downloadFile(editable.acceptanceLetterUrl!, editable.acceptanceFileName ?? 'giay-tiep-nhan.pdf')}
+                    className="mt-1 inline-block cursor-pointer text-left text-micro text-primary hover:underline"
+                  >
+                    Tải giấy tiếp nhận đã tải lên trước đó
+                  </button>
+                )}
               </Field>
               <Field label="Ghi chú" htmlFor="reg-note" className="sm:col-span-2">
                 <Textarea
@@ -523,6 +548,11 @@ export function InternshipRegisterPage() {
                     )}
                     {i.status === 'draft' && <span className="text-small text-warning">Bản nháp — chưa gửi Giáo vụ.</span>}
                     {i.status === 'revision' && <span className="text-small text-warning">Cần bổ sung theo yêu cầu của Giáo vụ.</span>}
+                    {i.rejectReason && (
+                      <span className={`text-small ${i.status === 'rejected' ? 'text-destructive' : 'text-warning'}`}>
+                        Phản hồi Giáo vụ: {i.rejectReason}
+                      </span>
+                    )}
                     {i.note && <span className="text-small text-warning">{i.note}</span>}
                     {editableRow && (
                       <Button
@@ -587,7 +617,7 @@ export function WeeklyLogPage() {
     setOpen(true);
   }
 
-  function save() {
+  async function save() {
     if (!current) return;
     if (locked) {
       setError('Nhật ký đã được duyệt nên không thể chỉnh sửa. Liên hệ giảng viên nếu cần bổ sung.');
@@ -601,18 +631,22 @@ export function WeeklyLogPage() {
       setError('Vui lòng nêu kết quả đạt được trong tuần.');
       return;
     }
-    submitLog({
-      internshipId: current.id,
-      weekNo,
-      content: values.content.trim(),
-      result: values.result.trim(),
-      difficulty: values.difficulty.trim() || 'Không có khó khăn đáng kể.',
-      plan: values.plan.trim() || 'Tiếp tục theo kế hoạch.',
-      file: values.file,
-      fileName: values.fileName || undefined,
-    });
-    setOpen(false);
-    setValues(emptyLog);
+    try {
+      await submitLog({
+        internshipId: current.id,
+        weekNo,
+        content: values.content.trim(),
+        result: values.result.trim(),
+        difficulty: values.difficulty.trim() || 'Không có khó khăn đáng kể.',
+        plan: values.plan.trim() || 'Tiếp tục theo kế hoạch.',
+        file: values.file,
+        fileName: values.fileName || undefined,
+      });
+      setOpen(false);
+      setValues(emptyLog);
+    } catch {
+      // Thông báo lỗi đã được store hiển thị; giữ nguyên nội dung để sinh viên chỉnh lại.
+    }
   }
 
   if (!current) {
@@ -630,15 +664,21 @@ export function WeeklyLogPage() {
   }
 
   const company = state.companies.find((c) => c.id === current.companyId);
+  const companyLabel = company?.shortName ?? current.companyName ?? '';
   const lecturer = state.lecturers.find((l) => l.id === current.lecturerId);
   const openLog = logs.find((l) => l.weekNo === weekNo);
   const locked = openLog ? ['approved', 'confirmed'].includes(openLog.status) : false;
+  const nextWeekNo = Array.from({ length: weeks }, (_, idx) => idx + 1).find((w) => !logs.some((l) => l.weekNo === w)) ?? weeks;
 
   return (
     <AppPage
       title="Nhật ký tuần"
-      description={`${company?.shortName ?? ''} · Tuần ${logs.length}/${weeks} · GVHD ${lecturer?.name ?? 'chưa phân công'}`}
-      actions={<Button size="toolbar" onClick={() => openWeek(Math.min(weeks, logs.length + 1))}><ClipboardCheck /> Nộp nhật ký</Button>}
+      description={`${companyLabel ? `${companyLabel} · ` : ''}Tuần ${logs.length}/${weeks} · GVHD ${lecturer?.name ?? 'chưa phân công'}`}
+      actions={
+        <Button size="toolbar" disabled={current.status !== 'active'} onClick={() => openWeek(nextWeekNo, logs.find((l) => l.weekNo === nextWeekNo))}>
+          <ClipboardCheck /> Nộp nhật ký
+        </Button>
+      }
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Tuần đã nộp" value={logs.length} unit={`/${weeks}`} description={`${approved} tuần hợp lệ`} />
@@ -702,8 +742,24 @@ export function WeeklyLogPage() {
                 <div><div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Khó khăn</div><p className="m-0 mt-0.5 text-muted-foreground">{log.difficulty}</p></div>
                 <div className="sm:col-span-2"><div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Kế hoạch tuần sau</div><p className="m-0 mt-0.5 text-muted-foreground">{log.plan}</p></div>
               </div>
-              {log.fileName && (
-                <span className="flex items-center gap-1.5 text-small text-primary"><FileText className="size-3.5" /> {log.fileName}</span>
+              {(log.attachmentUrl || log.fileName) && (
+                log.attachmentUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => void api.downloadFile(log.attachmentUrl!, log.fileName ?? `minh-chung-tuan-${log.weekNo}`)}
+                    className="flex w-fit cursor-pointer items-center gap-1.5 text-small text-primary hover:underline"
+                  >
+                    <FileText className="size-3.5" /> {log.fileName ?? 'Tải tệp minh chứng'}
+                  </button>
+                ) : (
+                  <span className="flex items-center gap-1.5 text-small text-primary"><FileText className="size-3.5" /> {log.fileName}</span>
+                )
+              )}
+              {log.mentorConfirmed && log.mentorNote && (
+                <div className="rounded-lg bg-secondary/60 px-3 py-2 text-small text-muted-foreground">
+                  <strong className="block text-micro text-foreground uppercase">Ghi chú của Mentor</strong>
+                  {log.mentorNote}
+                </div>
               )}
               {log.lecturerComment && (
                 <div className={`rounded-lg px-3 py-2 text-small ${log.status === 'revision' ? 'bg-destructive/10 text-destructive' : 'bg-accent text-primary'}`}>
@@ -723,7 +779,7 @@ export function WeeklyLogPage() {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Nhật ký tuần {weekNo}</DialogTitle>
-            <DialogDescription>{student?.name} · {current.position} · {company?.shortName}</DialogDescription>
+            <DialogDescription>{student?.name} · {current.position}{companyLabel ? ` · ${companyLabel}` : ''}</DialogDescription>
           </DialogHeader>
           {locked && (
             <p className="m-0 flex items-start gap-2 rounded-lg border border-success/30 bg-success/5 px-3 py-2 text-small text-success">
@@ -767,27 +823,35 @@ export function WeeklyLogPage() {
               <Field label="Kế hoạch tuần sau" htmlFor="log-plan" className="sm:col-span-2">
                 <Input id="log-plan" value={values.plan} disabled={locked} onChange={(e) => setValues((v) => ({ ...v, plan: e.target.value }))} placeholder="Dự kiến công việc và mục tiêu" />
               </Field>
-              <Field label="Minh chứng" htmlFor="log-file" hint="Ảnh chụp, file báo cáo tuần (mô phỏng)" className="sm:col-span-2">
-                <label htmlFor="log-file" className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-dashed bg-secondary/50 px-3 py-2 text-small text-muted-foreground hover:border-primary">
-                  <span className="flex min-w-0 items-center gap-1.5"><Upload className="size-3.5 flex-none" /><span className="truncate">{values.fileName || 'Chưa chọn file'}</span></span>
-                  <span>Chọn</span>
-                  <input
-                    id="log-file"
-                    type="file"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) setValues((v) => ({ ...v, file, fileName: file.name }));
-                    }}
-                  />
-                </label>
+              <Field label="Minh chứng" htmlFor="log-file" hint="Ảnh chụp hoặc tệp báo cáo tuần (PDF, DOCX, JPG, PNG ≤ 5 MB)" className="sm:col-span-2">
+                {locked ? (
+                  <p className="m-0 rounded-md border bg-secondary/40 px-3 py-2 text-small text-muted-foreground">
+                    {values.fileName || 'Không có tệp đính kèm'}
+                  </p>
+                ) : (
+                  <label htmlFor="log-file" className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-dashed bg-secondary/50 px-3 py-2 text-small text-muted-foreground hover:border-primary">
+                    <span className="flex min-w-0 items-center gap-1.5"><Upload className="size-3.5 flex-none" /><span className="truncate">{values.fileName || 'Chưa chọn file'}</span></span>
+                    <span>Chọn</span>
+                    <input
+                      id="log-file"
+                      type="file"
+                      accept=".pdf,.docx,.jpg,.jpeg,.png"
+                      disabled={locked}
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) setValues((v) => ({ ...v, file, fileName: file.name }));
+                      }}
+                    />
+                  </label>
+                )}
               </Field>
             </div>
             {error && <p role="alert" className="m-0 text-small text-destructive">{error}</p>}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>{locked ? 'Đóng' : 'Hủy'}</Button>
-            {!locked && <Button onClick={save}><Send /> Gửi nhật ký</Button>}
+            {!locked && <Button onClick={() => void save()}><Send /> Gửi nhật ký</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -799,6 +863,105 @@ export function WeeklyLogPage() {
 /* Báo cáo & đề cương                                                  */
 /* ------------------------------------------------------------------ */
 
+function ReportSection({
+  title,
+  description,
+  items,
+  type,
+  locked,
+  onOpenSubmit,
+}: {
+  title: string;
+  description: string;
+  items: Report[];
+  type: 'outline' | 'final';
+  locked?: boolean;
+  onOpenSubmit: (type: 'outline' | 'final') => void;
+}) {
+  const latest = items[0];
+  const canUploadNew =
+    !locked &&
+    latest?.status !== 'pending' &&
+    latest?.status !== 'locked' &&
+    !(type === 'outline' && latest?.status === 'approved');
+  return (
+    <Card>
+      <CardHeader className="items-center justify-between">
+        <div>
+          <CardTitle>{title}</CardTitle>
+          <p className="m-0 text-small text-muted-foreground">{description}</p>
+        </div>
+        {latest && <ReportStatusBadge status={latest.status} />}
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {latest ? (
+          <div className="grid gap-2 rounded-lg border px-3 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <FileText className="size-4 text-primary" />
+              <span className="text-body font-semibold">{latest.fileName}</span>
+              <Badge variant="outline">v{latest.version}</Badge>
+              <span className="ml-auto text-small text-muted-foreground">{formatDate(latest.submittedAt)}</span>
+            </div>
+            {latest.comment && (
+              <p className={`m-0 rounded-md px-2.5 py-2 text-small ${latest.status === 'revision' ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-muted-foreground'}`}>
+                <strong>Nhận xét: </strong>{latest.comment}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {latest.fileUrl ? (
+                <Button size="sm" variant="outline" onClick={() => void api.downloadFile(latest.fileUrl!, latest.fileName)}>
+                  <Download /> Tải file
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" disabled><Download /> Tải file</Button>
+              )}
+              {canUploadNew && (
+                <Button size="sm" onClick={() => onOpenSubmit(type)}>
+                  <Upload /> Nộp bản mới
+                </Button>
+              )}
+              {latest.status === 'pending' && <span className="self-center text-small text-muted-foreground">Đang chờ giảng viên duyệt…</span>}
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-2">
+            <EmptyBlock>Chưa nộp {type === 'outline' ? 'đề cương' : 'báo cáo'}.</EmptyBlock>
+            <div>
+              <Button size="sm" disabled={locked} onClick={() => onOpenSubmit(type)}>
+                <Upload /> {type === 'outline' ? 'Nộp đề cương' : 'Nộp báo cáo cuối kỳ'}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {items.length > 0 && (
+          <div className="grid gap-1.5">
+            <span className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Lịch sử phiên bản</span>
+            {items.map((report) => (
+              <div key={report.id} className="flex flex-wrap items-center gap-2 rounded-md bg-secondary/60 px-2.5 py-1.5 text-small">
+                <span className="font-semibold">v{report.version}</span>
+                {report.fileUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => void api.downloadFile(report.fileUrl!, report.fileName)}
+                    className="cursor-pointer truncate text-left text-primary hover:underline"
+                  >
+                    {report.fileName}
+                  </button>
+                ) : (
+                  <span className="truncate text-muted-foreground">{report.fileName}</span>
+                )}
+                <span className="ml-auto text-muted-foreground">{formatDate(report.submittedAt)}</span>
+                <ReportStatusBadge status={report.status} />
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function ReportsPage() {
   const { state, current } = useMyInternship();
   const { submitReport } = useStore();
@@ -806,13 +969,18 @@ export function ReportsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
 
+  const period = current ? state.periods.find((p) => p.id === current.periodId) : undefined;
   const reports = current ? state.reports.filter((r) => r.internshipId === current.id) : [];
   const outline = reports.filter((r) => r.type === 'outline').sort((a, b) => b.version - a.version);
   const finals = reports.filter((r) => r.type === 'final').sort((a, b) => b.version - a.version);
   const logs = current ? state.logs.filter((l) => l.internshipId === current.id) : [];
   const weeks = current ? totalWeeks(current.startDate, current.endDate) : 0;
   const eligibleLogs = logs.filter((l) => ['approved', 'confirmed', 'submitted', 'late'].includes(l.status)).length;
-  const canSubmitFinal = weeks > 0 && eligibleLogs / weeks >= 0.8;
+  const minLogPercent = period?.minLogPercent ?? 80;
+  const hasEnoughLogs = weeks > 0 && eligibleLogs * 100 >= weeks * minLogPercent;
+  const requireProposal = period?.type === 'TTTN';
+  const proposalApproved = outline.some((r) => r.status === 'approved' || r.status === 'locked');
+  const canSubmitFinal = hasEnoughLogs && (!requireProposal || proposalApproved);
 
   if (!current) {
     return (
@@ -824,85 +992,51 @@ export function ReportsPage() {
     );
   }
 
-  function submit() {
-    if (!current) return;
+  async function submit() {
+    if (!current || !dialog) return;
     if (!file) {
-      setError('Vui lòng chọn file báo cáo.');
+      setError('Vui lòng chọn tệp báo cáo.');
       return;
     }
-    submitReport(current.id, dialog!.type, file);
-    setDialog(null);
+    try {
+      await submitReport(current.id, dialog.type, file);
+      setDialog(null);
+      setFile(null);
+      setError('');
+    } catch {
+      // Thông báo lỗi đã được store hiển thị.
+    }
+  }
+
+  const openSubmit = (type: 'outline' | 'final') => {
+    setDialog({ type });
     setFile(null);
     setError('');
-  }
+  };
 
-  function Section({ title, description, items, type, locked }: { title: string; description: string; items: Report[]; type: 'outline' | 'final'; locked?: boolean }) {
-    const latest = items[0];
-    return (
-      <Card>
-        <CardHeader className="items-center justify-between">
-          <div>
-            <CardTitle>{title}</CardTitle>
-            <p className="m-0 text-small text-muted-foreground">{description}</p>
-          </div>
-          {latest && <ReportStatusBadge status={latest.status} />}
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          {latest ? (
-            <div className="grid gap-2 rounded-lg border px-3 py-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <FileText className="size-4 text-primary" />
-                <span className="text-body font-semibold">{latest.fileName}</span>
-                <Badge variant="outline">v{latest.version}</Badge>
-                <span className="ml-auto text-small text-muted-foreground">{formatDate(latest.submittedAt)}</span>
-              </div>
-              {latest.comment && (
-                <p className={`m-0 rounded-md px-2.5 py-2 text-small ${latest.status === 'revision' ? 'bg-destructive/10 text-destructive' : 'bg-secondary text-muted-foreground'}`}>
-                  <strong>Nhận xét: </strong>{latest.comment}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline"><Download /> Tải file</Button>
-                {!locked && latest.status !== 'pending' && (
-                  <Button size="sm" onClick={() => { setDialog({ type }); setFile(null); setError(''); }}>
-                    <Upload /> Nộp bản mới
-                  </Button>
-                )}
-                {latest.status === 'pending' && <span className="self-center text-small text-muted-foreground">Đang chờ giảng viên duyệt…</span>}
-              </div>
-            </div>
-          ) : (
-            <EmptyBlock>Chưa nộp {type === 'outline' ? 'đề cương' : 'báo cáo'}.</EmptyBlock>
-          )}
-
-          {items.length > 0 && (
-            <div className="grid gap-1.5">
-              <span className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Lịch sử phiên bản</span>
-              {items.map((report) => (
-                <div key={report.id} className="flex flex-wrap items-center gap-2 rounded-md bg-secondary/60 px-2.5 py-1.5 text-small">
-                  <span className="font-semibold">v{report.version}</span>
-                  <span className="truncate text-muted-foreground">{report.fileName}</span>
-                  <span className="ml-auto text-muted-foreground">{formatDate(report.submittedAt)}</span>
-                  <ReportStatusBadge status={report.status} />
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    );
-  }
+  const finalDescription = canSubmitFinal
+    ? `Đã đủ điều kiện nộp (${eligibleLogs}/${weeks} nhật ký${requireProposal ? ', đề cương đã duyệt' : ''}).`
+    : !hasEnoughLogs
+      ? `Cần tối thiểu ${minLogPercent}% nhật ký hợp lệ (${eligibleLogs}/${weeks}).`
+      : 'Cần GVHD duyệt đề cương trước khi nộp báo cáo cuối (BR-12).';
 
   return (
-    <AppPage title="Báo cáo & đề cương" description={`${current.position} · ${state.companies.find((c) => c.id === current.companyId)?.shortName ?? ''}`}>
+    <AppPage title="Báo cáo & đề cương" description={`${current.position} · ${state.companies.find((c) => c.id === current.companyId)?.shortName ?? current.companyName ?? ''}`}>
       <div className="grid gap-3 lg:grid-cols-2">
-        <Section title="Đề cương thực tập" description="Nộp trước khi bắt đầu thực tập, được GVHD duyệt." items={outline} type="outline" />
-        <Section
+        <ReportSection
+          title="Đề cương thực tập"
+          description={requireProposal ? 'Bắt buộc đối với TTTN, được GVHD duyệt trước khi nộp báo cáo cuối.' : 'Nộp cho GVHD góp ý nếu đợt có yêu cầu.'}
+          items={outline}
+          type="outline"
+          onOpenSubmit={openSubmit}
+        />
+        <ReportSection
           title="Báo cáo cuối kỳ"
-          description={canSubmitFinal ? `Đã đủ điều kiện nộp (${eligibleLogs}/${weeks} nhật ký).` : `Cần tối thiểu 80% nhật ký hợp lệ (${eligibleLogs}/${weeks}).`}
+          description={finalDescription}
           items={finals}
           type="final"
           locked={!canSubmitFinal}
+          onOpenSubmit={openSubmit}
         />
       </div>
 
@@ -916,16 +1050,16 @@ export function ReportsPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{dialog?.type === 'outline' ? 'Nộp đề cương' : 'Nộp báo cáo cuối kỳ'}</DialogTitle>
-            <DialogDescription>Chọn file PDF. Phiên bản mới được đánh số và thay thế bản trước khi chấm điểm.</DialogDescription>
+            <DialogDescription>Chọn tệp PDF hoặc DOCX (tối đa 20 MB). Phiên bản mới được đánh số và thay thế bản trước khi chấm điểm.</DialogDescription>
           </DialogHeader>
-          <Field label="File PDF" htmlFor="report-file" required error={error}>
+          <Field label="Tệp PDF / DOCX (tối đa 20 MB)" htmlFor="report-file" required error={error}>
             <label htmlFor="report-file" className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed bg-secondary/50 px-3 py-3 text-body text-muted-foreground hover:border-primary">
-              <span className="flex min-w-0 items-center gap-2"><Upload className="size-4 flex-none" /><span className="truncate">{file?.name || 'Chọn file PDF'}</span></span>
+              <span className="flex min-w-0 items-center gap-2"><Upload className="size-4 flex-none" /><span className="truncate">{file?.name || 'Chọn tệp PDF / DOCX'}</span></span>
               <span className="text-small">Tải lên</span>
               <input
                 id="report-file"
                 type="file"
-                accept=".pdf,.doc,.docx"
+                accept=".pdf,.docx"
                 className="sr-only"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -936,7 +1070,7 @@ export function ReportsPage() {
           </Field>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialog(null)}>Hủy</Button>
-            <Button onClick={submit}><Send /> Nộp</Button>
+            <Button onClick={() => void submit()}><Send /> Nộp</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1036,8 +1170,8 @@ function ResultCard({ internship }: { internship: Internship }) {
 function InternshipFeedback({ internship }: { internship: Internship }) {
   const { state, requestCancellation, reviewCompany } = useStore();
   const company = state.companies.find((c) => c.id === internship.companyId);
-  const canReview = internship.published || ['passed', 'failed'].includes(internship.status);
-  const canRequest = ['approved', 'active', 'grading'].includes(internship.status);
+  const canReview = internship.published || ['grading', 'passed', 'failed'].includes(internship.status);
+  const canRequest = ['approved', 'active'].includes(internship.status);
   const request = internship.cancelRequest;
 
   const [rating, setRating] = useState(internship.companyReview?.rating ?? 0);
@@ -1045,7 +1179,12 @@ function InternshipFeedback({ internship }: { internship: Internship }) {
   const [openCancel, setOpenCancel] = useState(false);
   const [kind, setKind] = useState<'cancel' | 'change'>('change');
   const [reason, setReason] = useState('');
+  const [newCompanyName, setNewCompanyName] = useState('');
+  const [newCompanyTaxCode, setNewCompanyTaxCode] = useState('');
+  const [newAddress, setNewAddress] = useState('');
   const [error, setError] = useState('');
+  const [submittingFeedback, setSubmittingFeedback] = useState(false);
+  const [submittingCancel, setSubmittingCancel] = useState(false);
 
   if (!canReview && !canRequest) return null;
 
@@ -1090,8 +1229,17 @@ function InternshipFeedback({ internship }: { internship: Internship }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={rating === 0}
-                  onClick={() => reviewCompany(internship.id, rating, comment.trim())}
+                  disabled={rating === 0 || submittingFeedback}
+                  onClick={async () => {
+                    setSubmittingFeedback(true);
+                    try {
+                      await reviewCompany(internship.id, rating, comment.trim());
+                    } catch {
+                      // Error toast handled by store
+                    } finally {
+                      setSubmittingFeedback(false);
+                    }
+                  }}
                 >
                   <Send /> Gửi đánh giá
                 </Button>
@@ -1105,14 +1253,43 @@ function InternshipFeedback({ internship }: { internship: Internship }) {
             <strong className="text-body font-semibold">Yêu cầu đổi / hủy nơi thực tập</strong>
             {request ? (
               <div className="grid gap-1">
-                <Badge variant={request.status === 'pending' ? 'warning' : request.status === 'approved' ? 'success' : 'destructive'} className="w-fit">
-                  {request.status === 'pending' ? 'Đang chờ Giáo vụ xử lý' : request.status === 'approved' ? 'Đã được duyệt' : 'Bị từ chối'}
+                <Badge
+                  variant={
+                    request.status === 'pending'
+                      ? 'warning'
+                      : request.status === 'lecturer_approved'
+                        ? 'secondary'
+                        : request.status === 'approved'
+                          ? 'success'
+                          : 'destructive'
+                  }
+                  className="w-fit"
+                >
+                  {request.status === 'pending'
+                    ? 'Đang chờ GVHD duyệt'
+                    : request.status === 'lecturer_approved'
+                      ? 'GVHD đã duyệt · chờ Giáo vụ'
+                      : request.status === 'approved'
+                        ? 'Đã được duyệt'
+                        : 'Bị từ chối'}
                 </Badge>
                 <p className="m-0 text-small text-muted-foreground">
                   {request.kind === 'cancel' ? 'Hủy thực tập' : 'Đổi nơi thực tập'} · {formatDate(request.requestedAt)}
                 </p>
                 <p className="m-0 text-small text-muted-foreground">{request.reason}</p>
+                {request.newCompanyName && (
+                  <p className="m-0 text-small text-muted-foreground">
+                    Đơn vị mới: {request.newCompanyName}
+                    {request.newCompanyTaxCode ? ` · MST ${request.newCompanyTaxCode}` : ''}
+                    {request.newAddress ? ` · ${request.newAddress}` : ''}
+                  </p>
+                )}
                 {request.response && <p className="m-0 text-small text-muted-foreground">Phản hồi: {request.response}</p>}
+                {request.status === 'rejected' && (
+                  <Button size="sm" variant="outline" className="mt-1 w-fit" onClick={() => { setOpenCancel(true); setError(''); }}>
+                    <AlertTriangle /> Gửi yêu cầu mới
+                  </Button>
+                )}
               </div>
             ) : (
               <>
@@ -1130,7 +1307,7 @@ function InternshipFeedback({ internship }: { internship: Internship }) {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Yêu cầu đổi / hủy nơi thực tập</DialogTitle>
-            <DialogDescription>{company?.name} · {internship.position}</DialogDescription>
+            <DialogDescription>{company?.name ?? internship.companyName ?? 'Đơn vị thực tập'} · {internship.position}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <Field label="Loại yêu cầu" htmlFor="cancel-kind" required>
@@ -1149,16 +1326,70 @@ function InternshipFeedback({ internship }: { internship: Internship }) {
                 placeholder="Ví dụ: Doanh nghiệp ngừng tiếp nhận thực tập sinh từ tháng 1."
               />
             </Field>
+            {kind === 'change' && (
+              <>
+                <Field label="Tên doanh nghiệp mới" htmlFor="cancel-new-company" required>
+                  <Input
+                    id="cancel-new-company"
+                    value={newCompanyName}
+                    onChange={(e) => { setNewCompanyName(e.target.value); setError(''); }}
+                    placeholder="Ví dụ: Công ty TNHH Phần mềm ABC"
+                  />
+                </Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Mã số thuế mới" htmlFor="cancel-new-tax" hint="10 hoặc 13 chữ số">
+                    <Input
+                      id="cancel-new-tax"
+                      value={newCompanyTaxCode}
+                      onChange={(e) => setNewCompanyTaxCode(e.target.value)}
+                      placeholder="0312345678"
+                    />
+                  </Field>
+                  <Field label="Địa chỉ thực tập mới" htmlFor="cancel-new-address">
+                    <Input
+                      id="cancel-new-address"
+                      value={newAddress}
+                      onChange={(e) => setNewAddress(e.target.value)}
+                      placeholder="TP. Cao Lãnh, Đồng Tháp"
+                    />
+                  </Field>
+                </div>
+              </>
+            )}
             {error && <p className="m-0 text-small text-destructive">{error}</p>}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenCancel(false)}>Hủy</Button>
             <Button
-              onClick={() => {
+              disabled={submittingCancel}
+              onClick={async () => {
                 if (reason.trim().length < 10) { setError('Vui lòng nhập lý do ít nhất 10 ký tự.'); return; }
-                requestCancellation(internship.id, kind, reason.trim());
-                setOpenCancel(false);
-                setReason('');
+                if (kind === 'change' && !newCompanyName.trim()) {
+                  setError('Vui lòng nhập tên doanh nghiệp mới khi xin đổi nơi thực tập.');
+                  return;
+                }
+                if (kind === 'change' && newCompanyTaxCode.trim() && !/^\d{10}(\d{3})?$/.test(newCompanyTaxCode.trim())) {
+                  setError('Mã số thuế mới phải gồm 10 hoặc 13 chữ số.');
+                  return;
+                }
+                setSubmittingCancel(true);
+                try {
+                  await requestCancellation(
+                    internship.id,
+                    kind,
+                    reason.trim(),
+                    kind === 'change' ? { name: newCompanyName, taxCode: newCompanyTaxCode, address: newAddress } : undefined,
+                  );
+                  setOpenCancel(false);
+                  setReason('');
+                  setNewCompanyName('');
+                  setNewCompanyTaxCode('');
+                  setNewAddress('');
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Không gửi được yêu cầu.');
+                } finally {
+                  setSubmittingCancel(false);
+                }
               }}
             >
               <Send /> Gửi yêu cầu
@@ -1294,7 +1525,7 @@ export function MyCertificatesPage() {
               <div className="grid gap-2 sm:grid-cols-2">
                 <InfoRow label="Sinh viên" value={cert.studentName ?? student?.name ?? '—'} />
                 <InfoRow label="Mã số sinh viên" value={cert.studentCode ?? student?.code ?? '—'} />
-                <InfoRow label="Đơn vị tiếp nhận" value={company?.name ?? '—'} />
+                <InfoRow label="Đơn vị tiếp nhận" value={company?.name ?? internship?.companyName ?? '—'} />
                 <InfoRow label="Thời gian" value={internship ? `${formatDate(internship.startDate)} – ${formatDate(internship.endDate)}` : '—'} />
                 <InfoRow label="Mã chứng nhận" value={<span className="font-mono text-small break-all">{cert.recordId}</span>} />
                 <InfoRow label="Điểm tổng kết" value={formatScore(internship?.finalScore)} />

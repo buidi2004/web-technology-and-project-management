@@ -120,7 +120,7 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
 
     public async Task<IReadOnlyList<EvaluationDto>> ListAsync(Guid internshipId, CancellationToken ct)
     {
-        var i = await internships.LoadForUserAsync(internshipId, ct, false);
+        var i = await internships.AuthorizeReadAsync(internshipId, ct);
         var q = db.Evaluations.AsNoTracking().Where(e => e.InternshipId == i.Id);
         var uid = me.GetRequiredUserId();
         if (me.Role == Role.Student)

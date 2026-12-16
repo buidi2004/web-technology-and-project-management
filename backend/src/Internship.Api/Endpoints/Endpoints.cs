@@ -160,10 +160,12 @@ public static class EndpointRegistration
         ad.MapPost("/{id:guid}/reject", (Guid id, ReviewRequest r, InternshipService s, CancellationToken ct) => s.RejectAsync(id, r, false, ct));
         ad.MapPost("/{id:guid}/request-revision", (Guid id, ReviewRequest r, InternshipService s, CancellationToken ct) => s.RejectAsync(id, r, true, ct));
         ad.MapPost("/{id:guid}/assign", (Guid id, AssignRequest r, InternshipService s, CancellationToken ct) => s.AssignAsync(id, r, ct));
+        ad.MapPost("/{id:guid}/assign-company", (Guid id, AssignCompanyRequest r, InternshipService s, CancellationToken ct) => s.AssignCompanyAsync(id, r, ct));
         ad.MapPost("/{id:guid}/cancel", async (Guid id, [FromBody] RejectRequest r, InternshipService s, CancellationToken ct) => { await s.CancelAsync(id, r.Reason, ct); return Results.NoContent(); });
 
         var cr = g.MapGroup("/change-requests").WithTags("Internships");
-        cr.MapGet("", (InternshipService s, CancellationToken ct) => s.ListChangeRequestsAsync(ct));
+        cr.MapGet("", (InternshipService s, CancellationToken ct) => s.ListChangeRequestsAsync(ct))
+            .RequireAuthorization(p => p.RequireRole(Student, Lecturer, Admin));
         cr.MapPost("/{id:guid}/decision", async (Guid id, ChangeDecisionRequest r, InternshipService s, CancellationToken ct) => { await s.DecideChangeRequestAsync(id, r, ct); return Results.NoContent(); })
             .RequireAuthorization(p => p.RequireRole(Lecturer, Admin));
     }
@@ -180,6 +182,7 @@ public static class EndpointRegistration
         g.MapPost("/reports", (ReportRequest r, TrackingService s, CancellationToken ct) => s.SubmitReportAsync(r, ct)).RequireAuthorization(p => p.RequireRole(Student)).WithTags("Tracking");
         g.MapPost("/reports/{id:guid}/review", (Guid id, ReportReviewRequest r, TrackingService s, CancellationToken ct) => s.ReviewReportAsync(id, r, ct)).RequireAuthorization(p => p.RequireRole(Lecturer)).WithTags("Tracking");
         g.MapPost("/meetings", async (MeetingRequest r, TrackingService s, CancellationToken ct) => new { id = await s.CreateMeetingAsync(r, ct) }).RequireAuthorization(p => p.RequireRole(Lecturer)).WithTags("Tracking");
+        g.MapPut("/meetings/{id:guid}", (Guid id, UpdateMeetingRequest r, TrackingService s, CancellationToken ct) => s.UpdateMeetingAsync(id, r, ct)).RequireAuthorization(p => p.RequireRole(Lecturer, Admin)).WithTags("Tracking");
 
         var logs = g.MapGroup("/logs").WithTags("Tracking");
         logs.MapGet("/pending", (TrackingService s, CancellationToken ct) => s.PendingLogsForLecturerAsync(ct)).RequireAuthorization(p => p.RequireRole(Lecturer));
@@ -255,6 +258,8 @@ public static class EndpointRegistration
         kb.MapPost("/reindex", async (KnowledgeBaseService s, CancellationToken ct) => new { documents = await s.ReindexAllAsync(ct) });
         kb.MapGet("/search", (string q, string? role, KnowledgeBaseService s, CancellationToken ct) => s.SearchAsync(q, role, ct));
         kb.MapGet("/stats", (KnowledgeBaseService s, CancellationToken ct) => s.StatsAsync(ct));
+        kb.MapGet("/analytics", (KnowledgeBaseService s, CancellationToken ct) => s.AnalyticsAsync(ct));
+        kb.MapPost("/benchmark", (KnowledgeBaseService s, CancellationToken ct) => s.BenchmarkAsync(ct));
     }
 
     private static void MapMisc(RouteGroupBuilder g)

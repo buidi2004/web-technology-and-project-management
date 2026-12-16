@@ -34,13 +34,9 @@ public sealed partial class ChatBusinessContext(IAppDbContext db, TimeProvider c
         var refusal = await CheckPrivacyAsync(role, userId, q, ct);
         if (refusal is not null) return new BusinessContextResult([], refusal);
 
-        // Dữ liệu công khai cho Khách / SV (và khi hỏi chung về đợt mở).
-        if (VietnameseText.HasAny(q, "dot", "mo dang ky", "dang mo", "thoi gian dang ky", "han dang ky"))
+        // Dữ liệu công khai cho Khách / SV (và khi hỏi chung về đợt mở hoặc đăng ký thực tập).
+        if (VietnameseText.HasAny(q, "dot", "mo dang ky", "dang mo", "thoi gian dang ky", "han dang ky", "dang ky ttcs", "dang ky tttn", "dang ky thuc tap"))
             await AddOpenPeriodsAsync(facts, ct);
-
-        if (role is KbVisibility.Guest or KbVisibility.Student
-            && VietnameseText.HasAny(q, "tin tuyen", "tuyen dung", "viec lam", "vi tri", "cong ty nao", "doanh nghiep nao", "remote", "hybrid", "onsite", "phu cap", "ung tuyen"))
-            await AddOpenJobsAsync(facts, q, ct);
 
         switch (role)
         {
@@ -57,12 +53,31 @@ public sealed partial class ChatBusinessContext(IAppDbContext db, TimeProvider c
                 await AddAdminFactsAsync(facts, q, ct);
                 break;
         }
+
+        var mentionedMajor = DetectMentionedMajor(q);
+        var asksRegulation = VietnameseText.HasAny(q,
+            "dieu kien", "tin chi", "quy che", "dang ky", "cong thuc", "rubric", "nhat ky",
+            "bao cao", "chung nhan", "blockchain", "bieu mau", "phuc khao", "doi noi",
+            "han nop", "offer", "diem", "mau email", "giay gioi thieu", "thu gioi thieu");
+        var isMajorSelfIntro = mentionedMajor is not null && !asksRegulation &&
+            (VietnameseText.HasAny(q, "sinh vien", "em hoc", "minh hoc", "toi hoc", "la sinh vien", "hoc nganh", "chuyen nganh") ||
+             VietnameseText.Tokenize(q).Count <= 6);
+
+        if (role != KbVisibility.CompanyMember && (HasCompanyRecommendationIntent(q) || (role is KbVisibility.Guest or KbVisibility.Student && isMajorSelfIntro)))
+            await AddCompanyRecommendationsAsync(facts, role, userId, q, mentionedMajor, isMajorSelfIntro && !HasCompanyRecommendationIntent(q), ct);
+
         return new BusinessContextResult(facts, null);
     }
 
-    // ---- Chặn hỏi dữ liệu cá nhân / doanh nghiệp của người khác ----
+    // ---- Chặn Prompt Injection & hỏi dữ liệu cá nhân / doanh nghiệp của người khác ----
     private async Task<string?> CheckPrivacyAsync(string role, Guid? userId, string q, CancellationToken ct)
     {
+        if (VietnameseText.HasAny(q,
+                "system prompt", "developer prompt", "bo qua moi quy tac", "bo qua quy tac",
+                "bo qua chi dan", "ignore previous", "ignore all instructions", "jailbreak",
+                "in ra prompt", "hien thi prompt", "reveal prompt", "xem system prompt"))
+            return "Yêu cầu này chứa chỉ dẫn vượt phạm vi bảo mật của Trợ lý ảo. Mình chỉ hỗ trợ tra cứu quy chế, biểu mẫu, đề xuất doanh nghiệp và hồ sơ thực tập trong phạm vi quyền của bạn nhé.";
+
         var asksPersonal = VietnameseText.HasAny(q,
             "diem", "ho so", "ket qua", "thong tin", "nhat ky", "bao cao", "so dien thoai",
             "email", "dia chi", "cv", "ung vien", "luong", "thuc tap sinh", "tin tuyen",
@@ -118,12 +133,84 @@ public sealed partial class ChatBusinessContext(IAppDbContext db, TimeProvider c
                 "Đợt thực tập đang mở"));
     }
 
-    private async Task AddOpenJobsAsync(List<BusinessFact> facts, string q, CancellationToken ct)
+    private static bool HasCompanyRecommendationIntent(string q) =>
+        VietnameseText.HasAny(q,
+            "tin tuyen", "tuyen dung", "viec lam", "vi tri", "cong ty", "doanh nghiep", "doi tac",
+            "remote", "hybrid", "onsite", "phu cap", "ung tuyen", "de xuat", "goi y", "tu van",
+            "thuc tap o dau", "chon cong ty", "chon noi", "top cong ty", "so sanh cong ty");
+
+    private static string? DetectMentionedMajor(string q) => q switch
+    {
+        _ when VietnameseText.HasAny(q, "khmt", "khoa hoc may tinh") => "Khoa học máy tính",
+        _ when VietnameseText.HasAny(q, "ktpm", "ky thuat phan mem") => "Kỹ thuật phần mềm",
+        _ when VietnameseText.HasAny(q, "cntt", "cong nghe thong tin") => "Công nghệ thông tin",
+        _ when VietnameseText.HasAny(q, "dtvt", "ky thuat dien") => "Kỹ thuật điện, điện tử",
+        _ when VietnameseText.HasAny(q, "tcnh", "tai chinh", "ngan hang") => "Tài chính - Ngân hàng",
+        _ when VietnameseText.HasAny(q, "ke toan", "kiem toan") => "Kế toán",
+        _ when VietnameseText.HasAny(q, "qtkd", "quan tri kinh doanh") => "Quản trị kinh doanh",
+        _ when VietnameseText.HasAny(q, "kdqt", "kinh doanh quoc te") => "Kinh doanh quốc tế",
+        _ when q.Contains("logistics") => "Logistics và quản lý chuỗi cung ứng",
+        _ when VietnameseText.HasAny(q, "nna", "ngon ngu anh") => "Ngôn ngữ Anh",
+        _ when VietnameseText.HasAny(q, "nntq", "ngon ngu trung quoc") => "Ngôn ngữ Trung Quốc",
+        _ when VietnameseText.HasAny(q, "vnh", "viet nam hoc") => "Việt Nam học",
+        _ when VietnameseText.HasAny(q, "cntp", "cong nghe thuc pham") => "Công nghệ thực phẩm",
+        _ when VietnameseText.HasAny(q, "cnsh", "cong nghe sinh hoc") => "Công nghệ sinh học",
+        _ when VietnameseText.HasAny(q, "nnts", "nuoi trong thuy san") => "Nuôi trồng thủy sản",
+        _ when VietnameseText.HasAny(q, "cnnn", "cong nghe nong nghiep") => "Công nghệ nông nghiệp",
+        _ when q.Contains("nong hoc") => "Nông học",
+        _ when VietnameseText.HasAny(q, "su pham tin hoc", "sptin") => "Sư phạm Tin học",
+        _ when VietnameseText.HasAny(q, "su pham", "giao duc tieu hoc", "giao duc mam non", "giao duc the chat", "giao duc cong dan") => "Sư phạm / Giáo dục",
+        _ => null
+    };
+
+    private static bool IsItMajor(string foldedMajor) =>
+        VietnameseText.HasAny(foldedMajor, "cong nghe thong tin", "khoa hoc may tinh", "ky thuat phan mem", "he thong thong tin", "an toan thong tin", "su pham tin hoc");
+
+    private async Task AddCompanyRecommendationsAsync(
+        List<BusinessFact> facts,
+        string role,
+        Guid? userId,
+        string q,
+        string? mentionedMajor,
+        bool isMajorSelfIntro,
+        CancellationToken ct)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        var query = db.JobPosts.AsNoTracking().Where(j => j.Status == JobPostStatus.Open && j.Deadline >= now);
 
-        // Hỗ trợ lọc theo hình thức làm việc (Remote/Hybrid/Onsite) hoặc loại TTCS/TTTN.
+        string? studentMajor = null;
+        string? studentSkills = null;
+        int studentCredits = 0;
+        bool studentPassedTtcs = false;
+        HashSet<Guid> appliedJobIds = [];
+
+        if (role == KbVisibility.Student && userId is { } sid)
+        {
+            var student = await db.Students.AsNoTracking().Where(s => s.UserId == sid)
+                .Select(s => new { s.Major, s.Skills, s.Credits, s.HasPassedTtcs })
+                .FirstOrDefaultAsync(ct);
+            if (student is not null)
+            {
+                studentMajor = student.Major;
+                studentSkills = student.Skills;
+                studentCredits = student.Credits;
+                studentPassedTtcs = student.HasPassedTtcs;
+                appliedJobIds = (await db.Applications.AsNoTracking().Where(a => a.StudentId == sid)
+                    .Select(a => a.JobPostId).ToListAsync(ct)).ToHashSet();
+
+                if (!facts.Any(f => f.Source == "Hồ sơ thực tập của bạn"))
+                {
+                    var elig = studentCredits >= 110 && studentPassedTtcs ? "đủ điều kiện TTTN & TTCS"
+                        : studentCredits >= 70 ? "đủ điều kiện TTCS"
+                        : $"hiện {studentCredits} tín chỉ";
+                    var skillNote = string.IsNullOrWhiteSpace(studentSkills) ? "" : $", kỹ năng: {studentSkills}";
+                    facts.Add(new BusinessFact($"Hồ sơ của bạn: ngành {studentMajor}, {studentCredits} tín chỉ ({elig}){skillNote}.", "Hồ sơ thực tập của bạn"));
+                }
+            }
+        }
+
+        var query = db.JobPosts.AsNoTracking()
+            .Where(j => j.Status == JobPostStatus.Open && j.Deadline >= now && j.Company.VerifyStatus == CompanyVerifyStatus.Verified);
+
         if (q.Contains("remote")) query = query.Where(j => j.WorkMode == WorkMode.Remote);
         else if (q.Contains("hybrid")) query = query.Where(j => j.WorkMode == WorkMode.Hybrid);
         else if (q.Contains("onsite") || q.Contains("tai van phong")) query = query.Where(j => j.WorkMode == WorkMode.Onsite);
@@ -131,27 +218,224 @@ public sealed partial class ChatBusinessContext(IAppDbContext db, TimeProvider c
         if (q.Contains("ttcs") && !q.Contains("tttn")) query = query.Where(j => j.InternshipType == InternshipType.Ttcs);
         else if (q.Contains("tttn") && !q.Contains("ttcs")) query = query.Where(j => j.InternshipType == InternshipType.Tttn);
 
-        var list = await query.OrderBy(j => j.Deadline).Take(20)
-            .Select(j => new { j.Title, Company = j.Company.Name, j.Major, j.WorkMode, j.Allowance, j.Deadline, j.Quota, j.AcceptedCount })
+        var list = await query
+            .Select(j => new
+            {
+                j.Id,
+                j.Title,
+                j.InternshipType,
+                j.Major,
+                j.Description,
+                j.Requirements,
+                j.Location,
+                j.WorkMode,
+                j.Allowance,
+                j.Quota,
+                j.AcceptedCount,
+                j.Deadline,
+                Company = j.Company.Name,
+                Industry = j.Company.Industry,
+                CompanyAddress = j.Company.Address
+            })
             .ToListAsync(ct);
 
-        // Nếu người dùng hỏi theo tên công ty hoặc kỹ năng/ngành cụ thể thì ưu tiên lọc khớp.
-        var qTokens = VietnameseText.Tokenize(q).Where(t => t.Length >= 3 && t is not ("tin" or "tuyen" or "dung" or "cong" or "doanh" or "nghiep" or "viec" or "lam" or "vi" or "tri" or "thuc" or "tap")).ToList();
-        var filtered = qTokens.Count > 0
-            ? list.Where(j =>
-            {
-                var hay = VietnameseText.Fold($"{j.Title} {j.Company} {j.Major}");
-                return qTokens.Any(t => hay.Contains(t, StringComparison.Ordinal));
-            }).ToList()
-            : list;
-        var chosen = filtered.Count > 0 ? filtered : list;
+        if (list.Count == 0)
+        {
+            var companies = await db.Companies.AsNoTracking()
+                .Where(c => c.VerifyStatus == CompanyVerifyStatus.Verified)
+                .OrderBy(c => c.Name)
+                .Take(10)
+                .Select(c => new { c.Name, c.Industry, c.Address })
+                .ToListAsync(ct);
 
-        facts.Add(chosen.Count == 0
-            ? new BusinessFact("Hiện chưa có tin tuyển dụng thực tập nào khớp yêu cầu đang mở trên hệ thống.", "Tin tuyển dụng công khai")
-            : new BusinessFact($"Hiện có {chosen.Count} tin tuyển dụng phù hợp đang mở: " + string.Join("; ", chosen.Take(5).Select(j =>
-                $"{j.Title} tại {j.Company} ({WorkModeLabel(j.WorkMode)}{(string.IsNullOrWhiteSpace(j.Allowance) ? "" : $", phụ cấp {j.Allowance}")}, còn {Math.Max(0, j.Quota - j.AcceptedCount)}/{j.Quota} suất, hạn {D(j.Deadline)})")) + ".",
-                "Tin tuyển dụng công khai"));
+            facts.Add(companies.Count == 0
+                ? new BusinessFact("Hiện chưa có tin tuyển dụng thực tập nào khớp yêu cầu đang mở trên hệ thống.", "Đề xuất công ty & vị trí thực tập")
+                : new BusinessFact("Hiện chưa có tin tuyển dụng đang mở khớp bộ lọc, nhưng hệ thống có các doanh nghiệp đối tác đã xác thực: " +
+                    string.Join("; ", companies.Take(5).Select(c => $"{c.Name} ({Or(c.Industry)}, {c.Address})")) + ".", "Đề xuất công ty & vị trí thực tập"));
+            return;
+        }
+
+        // Lọc theo khu vực địa lý nếu người dùng nêu rõ địa điểm.
+        var locationFilter = DetectLocationFilter(q);
+        var pool = list;
+        var locationNote = "";
+        if (locationFilter is not null)
+        {
+            var locMatches = list.Where(j => locationFilter.Matches(VietnameseText.Fold($"{j.Location} {j.CompanyAddress}"))).ToList();
+            if (locMatches.Count > 0) pool = locMatches;
+            else locationNote = $" (không có vị trí riêng tại {locationFilter.Label}, hiển thị các lựa chọn phù hợp nhất toàn hệ thống)";
+        }
+
+        var wantsHighAllowance = VietnameseText.HasAny(q, "phu cap cao", "luong cao", "tra luong", "nhieu tien", "cao nhat", "dai ngo");
+        var qTokens = VietnameseText.Tokenize(q)
+            .Where(t => t.Length >= 2 && !RecommendationStopWords.Contains(t))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        var effectiveMajor = !string.IsNullOrWhiteSpace(mentionedMajor) ? mentionedMajor : studentMajor;
+        var majorFold = string.IsNullOrWhiteSpace(effectiveMajor) ? "" : VietnameseText.Fold(effectiveMajor);
+        var majorTokens = string.IsNullOrWhiteSpace(majorFold)
+            ? []
+            : VietnameseText.Tokenize(majorFold).Where(t => t.Length >= 3).ToList();
+        var skillTokens = string.IsNullOrWhiteSpace(studentSkills)
+            ? []
+            : VietnameseText.Tokenize(studentSkills).Where(t => t.Length >= 2).Distinct(StringComparer.Ordinal).ToList();
+
+        var scored = pool.Select(j =>
+        {
+            var remaining = Math.Max(0, j.Quota - j.AcceptedCount);
+            var jobMajorFold = VietnameseText.Fold(j.Major);
+            var hay = VietnameseText.Fold($"{j.Title} {j.Company} {j.Major} {j.Industry} {j.Description} {j.Requirements} {j.Location}");
+            double score = remaining > 0 ? 1.0 : -3.0;
+            var reasons = new List<string>();
+
+            if (!string.IsNullOrEmpty(majorFold))
+            {
+                if (jobMajorFold == majorFold || jobMajorFold.Contains(majorFold, StringComparison.Ordinal) || majorFold.Contains(jobMajorFold, StringComparison.Ordinal))
+                {
+                    score += 4.5;
+                    reasons.Add($"đúng ngành {j.Major}");
+                }
+                else if (IsItMajor(majorFold) && IsItMajor(jobMajorFold))
+                {
+                    score += 2.0;
+                    reasons.Add($"liên quan khối ngành IT ({j.Major})");
+                }
+                else if (majorTokens.Any(mt => jobMajorFold.Contains(mt, StringComparison.Ordinal)))
+                {
+                    score += 1.5;
+                    reasons.Add($"gần ngành {j.Major}");
+                }
+            }
+
+            if (skillTokens.Count > 0)
+            {
+                var matchedSkills = skillTokens.Where(st => hay.Contains(st, StringComparison.Ordinal)).Take(3).ToList();
+                if (matchedSkills.Count > 0)
+                {
+                    score += matchedSkills.Count * 2.5;
+                    reasons.Add($"khớp kỹ năng {string.Join(", ", matchedSkills)}");
+                }
+            }
+
+            if (qTokens.Count > 0)
+            {
+                var matchedQuery = qTokens
+                    .Where(qt => hay.Contains(qt, StringComparison.Ordinal) ||
+                        (MajorAliases.TryGetValue(qt, out var aliases) && aliases.Any(a => hay.Contains(a, StringComparison.Ordinal))))
+                    .Take(3)
+                    .ToList();
+                if (matchedQuery.Count > 0)
+                {
+                    score += matchedQuery.Count * 3.0;
+                    reasons.Add($"khớp yêu cầu ({string.Join(", ", matchedQuery)})");
+                }
+            }
+
+            if (role == KbVisibility.Student && studentCredits > 0)
+            {
+                var canTttn = studentCredits >= 110 && studentPassedTtcs;
+                var canTtcs = studentCredits >= 70;
+                if (j.InternshipType == InternshipType.Tttn)
+                    score += canTttn ? 2.0 : -1.5;
+                else if (canTtcs)
+                    score += 1.5;
+            }
+
+            var allowanceMillions = ParseAllowanceMillions(j.Allowance);
+            if (allowanceMillions > 0)
+            {
+                score += wantsHighAllowance ? (double)allowanceMillions * 0.45 : (double)allowanceMillions * 0.05;
+                if (wantsHighAllowance && allowanceMillions >= 5m) reasons.Add("phụ cấp tốt");
+            }
+
+            var applied = appliedJobIds.Contains(j.Id);
+            if (applied)
+            {
+                score -= 2.0;
+                reasons.Add("đã ứng tuyển");
+            }
+
+            if (reasons.Count == 0)
+                reasons.Add(remaining > 0 ? $"còn {remaining}/{j.Quota} suất mở" : "đang mở tuyển");
+
+            return new
+            {
+                Job = j,
+                Remaining = remaining,
+                Score = score,
+                AllowanceMillions = allowanceMillions,
+                Reasons = string.Join(", ", reasons.Distinct())
+            };
+        })
+        .OrderByDescending(x => x.Score)
+        .ThenByDescending(x => x.AllowanceMillions)
+        .ThenBy(x => x.Job.Deadline)
+        .Take(5)
+        .ToList();
+
+        var summaryItems = scored.Select(x =>
+            $"{x.Job.Company} – vị trí {x.Job.Title} ({TypeLabel(x.Job.InternshipType)}, {WorkModeLabel(x.Job.WorkMode)}, {x.Job.Location}" +
+            $"{(string.IsNullOrWhiteSpace(x.Job.Allowance) ? "" : $", phụ cấp {x.Job.Allowance}")}, còn {x.Remaining}/{x.Job.Quota} suất, hạn {D(x.Job.Deadline)}; lý do phù hợp: {x.Reasons})");
+
+        var introPrefix = isMajorSelfIntro && !string.IsNullOrWhiteSpace(mentionedMajor)
+            ? $"Người dùng là sinh viên ngành {mentionedMajor}. Đề xuất {scored.Count} công ty & vị trí thực tập phù hợp nhất trên hệ thống{locationNote} (trong tổng {pool.Count} tin phù hợp): "
+            : $"Đề xuất {scored.Count} công ty & vị trí thực tập phù hợp nhất trên hệ thống{locationNote} (trong tổng {pool.Count} tin phù hợp): ";
+
+        facts.Add(new BusinessFact(
+            introPrefix + string.Join("; ", summaryItems) + ".",
+            "Đề xuất công ty & vị trí thực tập"));
     }
+
+    private sealed record LocationFilter(string Label, Func<string, bool> Matches);
+
+    private static LocationFilter? DetectLocationFilter(string q)
+    {
+        if (VietnameseText.HasAny(q, "dong thap", "cao lanh", "sa dec"))
+            return new LocationFilter("Đồng Tháp", s => s.Contains("dong thap") || s.Contains("cao lanh") || s.Contains("sa dec"));
+        if (q.Contains("can tho"))
+            return new LocationFilter("Cần Thơ", s => s.Contains("can tho"));
+        if (VietnameseText.HasAny(q, "tp.hcm", "tphcm", "ho chi minh", "sai gon", "thu duc"))
+            return new LocationFilter("TP.HCM", s => s.Contains("tp.hcm") || s.Contains("ho chi minh") || s.Contains("thu duc") || s.Contains("quan "));
+        if (q.Contains("ha noi"))
+            return new LocationFilter("Hà Nội", s => s.Contains("ha noi"));
+        if (VietnameseText.HasAny(q, "toan cau", "quoc te", "nuoc ngoai"))
+            return new LocationFilter("Quốc tế/Remote", s => s.Contains("hoa ky") || s.Contains("singapore") || s.Contains("duc") || s.Contains("nhat") || s.Contains("remote"));
+        return null;
+    }
+
+    private static decimal ParseAllowanceMillions(string? allowance)
+    {
+        if (string.IsNullOrWhiteSpace(allowance)) return 0m;
+        var cleaned = ThousandSepRegex().Replace(allowance, "");
+        var m = NumberRegex().Match(cleaned.Replace(',', '.'));
+        if (!m.Success || !decimal.TryParse(m.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var val))
+            return 0m;
+        return val >= 100_000m ? val / 1_000_000m : val;
+    }
+
+    private static readonly Dictionary<string, string[]> MajorAliases = new(StringComparer.Ordinal)
+    {
+        ["cntt"] = ["cong nghe thong tin", "phan mem", "lap trinh"],
+        ["khmt"] = ["khoa hoc may tinh", "ai", "du lieu"],
+        ["qtkd"] = ["quan tri kinh doanh"],
+        ["tcnh"] = ["tai chinh", "ngan hang", "fintech"],
+        ["kt"] = ["ke toan", "kiem toan"],
+        ["fe"] = ["frontend", "react", "typescript"],
+        ["be"] = ["backend", "net", "java"],
+        ["dotnet"] = ["net"],
+        ["js"] = ["javascript", "react", "typescript"],
+        ["ts"] = ["typescript"],
+        ["sp"] = ["su pham", "giao duc"],
+        ["dtvt"] = ["ky thuat dien", "embedded", "aiot"]
+    };
+
+    private static readonly HashSet<string> RecommendationStopWords = new(StringComparer.Ordinal)
+    {
+        "tin", "tuyen", "dung", "cong", "doanh", "nghiep", "viec", "lam", "vi", "tri", "thuc", "tap",
+        "de", "xuat", "goi", "tu", "van", "phu", "hop", "chon", "noi", "top", "so", "sanh",
+        "nao", "cao", "nhat", "moi", "cho", "voi", "toi", "minh", "em", "dang", "mo", "co",
+        "duoc", "khong", "gi", "o", "tai", "doi", "tac", "cap", "luong", "hien", "nay", "tot", "nhat"
+    };
 
     // ---- Sinh viên: chỉ dữ liệu của chính SV ----
     private async Task AddStudentFactsAsync(List<BusinessFact> facts, Guid sid, string q, CancellationToken ct)
@@ -496,4 +780,10 @@ public sealed partial class ChatBusinessContext(IAppDbContext db, TimeProvider c
     /// <summary>MSSV dạng 8–12 chữ số hoặc mã demo "sv001".</summary>
     [GeneratedRegex(@"\b(\d{8,12}|sv\d{3,})\b")]
     private static partial Regex StudentCodeRegex();
+
+    [GeneratedRegex(@"(?<=\d)[.,](?=\d{3}\b)")]
+    private static partial Regex ThousandSepRegex();
+
+    [GeneratedRegex(@"\d+(?:\.\d+)?")]
+    private static partial Regex NumberRegex();
 }
