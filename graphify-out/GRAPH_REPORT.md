@@ -1,17 +1,17 @@
 # Graph Report - BTL  (2026-12-17)
 
 ## Corpus Check
-- 652 files · ~1,998,146 words
+- 655 files · ~2,000,882 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 10, .css 2, .props 1)
 
 ## Summary
-- 15448 nodes · 51551 edges · 435 communities (392 shown, 43 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 2543 edges (avg confidence: 0.86)
+- 15509 nodes · 51651 edges · 439 communities (397 shown, 42 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 2517 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2e1ebba4`
+- Built from commit: `46e687ba`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,22 +23,22 @@
 - aidlc-utility.ts
 - Fact
 - InternshipEndToEndWorkflowTests.Full_lifecycle_offer_to_blockchain_certificate_across_TV2_TV3_TV4_TV5_TV1
-- main
-- RecruitmentTests
+- aidlc-question-store.ts
+- Notifier
 - .smoke-bundle.mjs
-- api.ts
+- AdminKnowledgePage.tsx
 - aidlc-kiro-ide-workflows.ts
-- InternshipPeriod
-- aidlc-transaction.ts
-- resolveBoltDag
+- DbSeeder
+- AppLayout.tsx
+- harnessDir
 - aidlc-runner-gen.ts
-- aidlc-construction-checkpoints.ts
-- aidlc-machine-config.ts
+- resolveBoltDag
+- handleStatus
 - aidlc.ts
 - aidlc-graph.ts
 - aidlc-deliver-stage-rules.ts
-- aidlc-record-core.ts
-- aidlc-swarm-source.ts
+- die
+- readAllAuditShards
 - aidlc-config-diagnostics.ts
 - aidlc-learnings.ts
 - runtime-integrity.ts
@@ -47,9 +47,9 @@
 - useStore
 - Internship.Application.Abstractions
 - cn
-- button.tsx
+- alert-dialog.tsx
 - aidlc-plugin-emit.ts
-- aidlc-jump.ts
+- getField
 - aidlc-inline-context.ts
 - aidlc-audit.ts
 - aidlc-locks.ts
@@ -62,8 +62,8 @@
 - aidlc-statusline-choice.ts
 - PortalService.GetPublicAsync
 - aidlc-knowledge.ts
-- aidlc-install-paths.ts
-- aidlc-release.ts
+- git
+- ref_node_path
 - aidlc-attest.ts
 - aidlc-plugin-validate.ts
 - aidlc-workspace-sync.ts
@@ -71,7 +71,7 @@
 - aidlc-sensor.ts
 - aidlc-plugin-emit.ts
 - aidlc-runtime.ts
-- runFirstRunWizard
+- CurrentUserService
 - aidlc-validity.ts
 - aidlc-runtime-paths.ts
 - aidlc-sensor-traceability.ts
@@ -79,7 +79,7 @@
 - aidlc-reviewer-scope.ts
 - readRegularFileNoFollowOrThrow
 - writeFileAtomic
-- aidlc-guard-operation.ts
+- parseNextFlags
 - cn
 - aidlc-state-transition-guard.ts
 - review-freeze-command.ts
@@ -89,14 +89,14 @@
 - AdminPages.tsx
 - AGENTS.md
 - ref_react
-- resolveBoltIdentity
+- `aidlc-worktree info` and `list` — Output Schema
 - aidlc-opencode-adapter.ts
 - PolygonAmoyBlockchainGateway
 - aidlc-log.ts
 - aidlc-command.ts
 - aidlc-usage.ts
 - runDoctorAnalysis
-- worktreeSourceExclusionContext
+- intentRepos
 - Testing Guide
 - aidlc-guard-switch.ts
 - aidlc-swarm.ts
@@ -104,36 +104,36 @@
 - aidlc-continue-workflow.ts
 - aidlc-sensor-claim-sources.ts
 - aidlc-message-store.ts
-- aidlc-plan-approval-ask.ts
+- assertNoSymlinkInChainOrThrow
 - buildBundle
-- docsRoot
+- isReadOnlyEngineProbe
 - mobile/package.json
 - Architecture Patterns
-- aidlc-windows-uninstall.ts
+- planCodexEntries
 - yamlScalarValue
-- handlePrepare
+- aidlc-review-records.ts
 - aidlc-doctor.ts
 - Non-Functional Requirement Design Patterns
 - Interaction Design Patterns
-- Stream
+- aidlc-review-freeze.ts
 - aidlc-markdown.ts
 - Internship.Application.csproj
 - Procedure
 - fn
 - aidlc-orchestrate.ts
 - aidlc-metrics.ts
-- aidlc-worktree.ts
+- aidlc-guard-operation.ts
 - Procedure
-- activateReserved
+- handleSurface
 - aidlc-archive.ts
 - compose.ts
 - compose
 - Code Generation Patterns
-- handleMerge
+- claimUnit
 - AWS Cost Optimization Patterns
 - AWS Well-Architected Framework
 - aidlc-doctor-bundle.ts
-- handlePurge
+- cachedUnitClaimOverview
 - ActivityDetailScreen.tsx
 - AWS CDK Best Practices
 - pluginKiroAgentCopy
@@ -144,19 +144,19 @@
 - NFR Requirements Guide
 - e2e/recruitment-tv3.mjs
 - aidlc-init.ts
-- resolveWorkflowSelection
+- aidlc-session-start.ts
 - aidlc-review-brief.ts
 - writeExport
 - Architecture Reviewer
 - UX Guide
 - validSessionId
-- onboard
+- fail
 - Architecture Reviewer
 - User Story Patterns
 - ScanScreen.tsx
 - Delivery Planning Guide
 - Prioritization Frameworks
-- foldTranscriptIntoLedger
+- landGit
 - aidlc-unit.ts
 - expo
 - Product Lead
@@ -170,19 +170,19 @@
 - Wireframing Guide
 - Market Research Methods
 - Requirements Elicitation Techniques
-- aidlc-sensor-type-check.ts
+- transactActiveDirectiveTarget
 - sqlserver
-- Phần B — Phân hệ Thực tập (Đăng ký, Phê duyệt, Phân công) & Theo dõi quá trình
+- deriveReviewFindingsList
 - Stage Protocol
 - Conditions by Surface
 - Functional Design Guide
-- execute
+- approvalDecisions
 - aidlc-plugin-create.ts
-- AskDirectiveBase
+- aidlc-sensor-schema.ts
 - Branching Strategies
-- IReadOnlyList
-- resolveHarnessPath
-- protectedShell
+- Task
+- aidlc-validate.ts
+- kiroPluginAgentPrechecks
 - components.json
 - opencode.json
 - run.sh
@@ -191,12 +191,12 @@
 - Architecture Decision Records (ADRs)
 - Domain-Driven Design Patterns
 - CI/CD Pipeline Patterns
-- aidlc-sensor-required-sections.ts
+- EmbeddingOptions
 - JobPages.tsx
 - compilerOptions
 - Mob Programming Guide
 - aidlc-hook-front-gate.ts
-- aidlc-questions.ts
+- aidlc-record-human-turn.ts
 - .newflow.mjs
 - Steps
 - Infrastructure Guide
@@ -217,7 +217,7 @@
 - Project-Level Rules
 - aidlc-stage-schema.ts
 - auditBlockField
-- rebindDocument
+- installedAidlcLib
 - Project-Level Rules
 - TÀI LIỆU PHÂN TÍCH NGHIỆP VỤ (BA)
 - Core Responsibilities
@@ -232,7 +232,7 @@
 - AI-DLC State Tracking
 - Steps
 - AI-DLC (opencode harness)
-- CompanyMember
+- DateTime
 - runDiagnosis
 - isoTimestamp
 - root-blocks/opencode.json
@@ -244,12 +244,12 @@
 - Steps
 - Team Topologies
 - Product Guide
-- unattendedHumanPresenceHint
+- Stage Definition Format
 - InternshipRegistry
-- aggregateUsageAuditFields
+- renderReviewBrief
 - scripts
 - writeActiveDirectiveMarker
-- Response contract
+- LlmOptions
 - ActivityDetailScreen
 - Core Responsibilities
 - Core Responsibilities
@@ -273,7 +273,7 @@
 - How to Lodge Review Comments
 - Org-Level Rules
 - Team-Level Rules
-- extractDocument
+- idSuffix
 - new-wallet.js
 - Org-Level Rules
 - Team-Level Rules
@@ -287,8 +287,8 @@
 - Core Responsibilities
 - Core Responsibilities
 - Core Responsibilities
-- aidlc-kiro-chat-record.ts
-- readAuditSafely
+- applyPriorReport
+- effectiveSupportAgentsForProject
 - 11. Subagent Return Summary
 - Steps
 - Steps
@@ -303,7 +303,7 @@
 - Test Strategy Patterns
 - AI-DLC Outcomes Pack
 - AI-DLC Session Replay
-- syncDocuments
+- onboard
 - protectedContent
 - aidlc-testing-posture.ts
 - hardhat
@@ -347,13 +347,13 @@
 - Inception Phase Guardrails
 - Operation Phase Guardrails
 - mobile/tsconfig.json
-- aidlc-sensor-upstream-coverage.ts
+- aidlc-sensor-required-sections.ts
 - aidlc-kiro-hooks-off.ts
 - Swarm Protocol Module
 - 13. Phase Boundary Verification
 - aidlc-bolt.ts
 - Automatic Verification — Element-Level Traceability
-- JobPost
+- InternshipEnums.cs
 - CeremonyPolicy
 - GenerateContentResponse
 - .oxlintrc.json
@@ -364,7 +364,8 @@
 - Team Knowledge
 - memory-template.md
 - Question Rendering — opencode harness annex
-- walkDocuments
+- docsRoot
+- findingIsOpen
 - 27_Tu_dien_Viet_tat_Thuat_ngu_Thuc_tap.md
 - Loop-back Protocol Module
 - Sensors Protocol Module
@@ -385,7 +386,7 @@
 - AI-DLC - mvp scope
 - AI-DLC - security-patch scope
 - AI-DLC scopes and stages
-- 12a. Reviewer Invocation
+- renderFindingsContext
 - 28_Dinh_huong_Chuyen_nganh_Kinh_te_Su_pham_Ngon_ngu.md
 - http
 - Thực tập số · Frontend
@@ -430,7 +431,7 @@
 - stage-protocol-summary.md
 - stage-protocol-wave.md
 - composer.md
-- aidlc-fold-usage.ts
+- ledgerStageActivity
 - .mcp.json
 - 29_Cam_nang_De_xuat_Doanh_nghiep_Tu_lien_he.md
 - Hệ thống Quản lý & Đăng ký Thực tập Sinh viên
@@ -438,18 +439,21 @@
 - 30_Chinh_sach_Phu_cap_Hop_dong_va_Bao_hiem_Thuc_tap.md
 - 31_Mau_De_cuong_TTTN_va_Bieu_mau_Chi_tiet.md
 - 32_Mau_Email_Ung_tuyen_Thu_gioi_thieu_va_Phan_hoi_Offer.md
+- aidlc-learned-date.ts
 - 33_Ky_nang_Phong_van_CV_ATS_va_Portfolio.md
+- GuardAttemptState
 - 34_Cam_nang_GVHD_Duyet_De_cuong_va_Cham_Rubric.md
 - 35_Huong_dan_Doanh_nghiep_HR_va_Mentor.md
 - 36_Quy_trinh_Van_hanh_He_thong_va_Giam_sat_RAG_Danh_cho_Giao_vu.md
-- Notifier
+- PeriodConfig
+- linter sensor
+- renderReportMd
 - 10. Content Validation
 - 1. Approval Gates
 - 2. Completion Messages
-- showDocument
+- readAtomicReplacedFileNoFollowOrThrow
 - on
-- handleCreate
-- askChoices
+- aidlc-worktree.ts
 
 ## God Nodes (most connected - your core abstractions)
 1. `auditBlockField()` - 358 edges
@@ -464,16 +468,16 @@
 10. `cn()` - 137 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `8. Database, Migration & Seed dữ liệu` --references--> `DatabaseExtensions`  [INFERRED]
-  SETUP.md → backend/src/Internship.Api/Extensions/DatabaseExtensions.cs
 - `Ứng tuyển, Offer và liên thông` --references--> `Notifier`  [INFERRED]
   docs/BaoCao_ThanhVien3.md → backend/src/Internship.Application/Services/Common.cs
+- `8. Database, Migration & Seed dữ liệu` --references--> `DatabaseExtensions`  [INFERRED]
+  SETUP.md → backend/src/Internship.Api/Extensions/DatabaseExtensions.cs
+- `6.2 Checklist công việc triển khai & kiểm thử` --references--> `BlockchainService`  [INFERRED]
+  docs/BA_ThanhVien5.md → backend/src/Internship.Application/Services/BlockchainService.cs
 - `17. Lộ trình triển khai (16 tuần song song)` --references--> `FileService`  [INFERRED]
   BA_He_thong_Quan_ly_Thuc_tap.md → backend/src/Internship.Application/Services/FileService.cs
 - `2.3 Luồng Lưu trữ Tệp & Xuất bản Cổng thông tin` --references--> `FileService`  [INFERRED]
   docs/BA_ThanhVien4.md → backend/src/Internship.Application/Services/FileService.cs
-- `4. Sai khác có chủ đích so với BA v1.3` --references--> `AnswerComposer`  [INFERRED]
-  docs/BaoCao_ThanhVien1_NhomTruong.md → backend/src/Internship.Application/Services/Rag/AnswerComposer.cs
 
 ## Import Cycles
 - 2-file cycle: `.aidlc/tools/aidlc-orchestrate.ts -> .aidlc/tools/aidlc-state.ts -> .aidlc/tools/aidlc-orchestrate.ts`
@@ -484,119 +488,119 @@
 - 3-file cycle: `.aidlc/tools/aidlc-graph.ts -> .aidlc/tools/aidlc-stage-schema.ts -> .aidlc/tools/aidlc-lib.ts -> .aidlc/tools/aidlc-graph.ts`
 - 4-file cycle: `.aidlc/tools/aidlc-config-diagnostics.ts -> .aidlc/tools/aidlc-kiro-ide-terminal.ts -> .aidlc/tools/aidlc-kiro-ide-workflows.ts -> .aidlc/tools/aidlc-kiro-session.ts -> .aidlc/tools/aidlc-config-diagnostics.ts`
 
-## Communities (435 total, 43 thin omitted)
+## Communities (439 total, 42 thin omitted)
 
 ### Community 0 - "aidlc-lib.ts"
 Cohesion: 0.00
-Nodes (565): GuardFence, ACTIVE_DIRECTIVE_EXIT_HANDLERS, ACTIVE_DIRECTIVE_TRANSACTIONS, ActiveDirectiveAttempt, ActiveDirectiveGuardRecoveryResponse, ActiveDirectiveKind, activeDirectiveMarkerPath(), ActiveDirectiveOutOfDate (+557 more)
+Nodes (557): GuardFence, DEFAULT_AGENTS, globMatches(), KIRO_SESSION_DIR_RE, kiroAlwaysAllows(), kiroChatRecordPaths(), kiroDefaultAgentName(), ACTIVE_DIRECTIVE_EXIT_HANDLERS (+549 more)
 
 ### Community 1 - "AdminPages.tsx"
 Cohesion: 0.03
-Nodes (81): AdminAccountsPage, AdminAssignmentPage, AdminCertificatesPage, AdminCompaniesPage, AdminGradesPage, AdminPeriodsPage, AdminPortalPage, AdminRegistrationsPage (+73 more)
+Nodes (83): AdminAccountsPage, AdminAssignmentPage, AdminCertificatesPage, AdminCompaniesPage, AdminGradesPage, AdminPeriodsPage, AdminPortalPage, AdminRegistrationsPage (+75 more)
 
 ### Community 2 - "aidlc-distribution.ts"
 Cohesion: 0.03
-Nodes (152): changedFrameworkFiles(), copiedAgentsState(), instructionStates(), unbaselinedGenerated(), AIDLC_DISPATCHER, AIDLC_HOOK_COMMAND, AIDLC_HOOK_COMMAND_PREFIX, AIDLC_HOOK_ENTRY_PREFIX (+144 more)
+Nodes (154): copiedAgentsState(), instructionStates(), AIDLC_DISPATCHER, AIDLC_HOOK_COMMAND, AIDLC_HOOK_COMMAND_PREFIX, AIDLC_HOOK_ENTRY_PREFIX, aidlcDispatcherTarget(), aidlcHookRegistrationHashes() (+146 more)
 
 ### Community 3 - "aidlc-lifecycle.ts"
-Cohesion: 0.05
-Nodes (104): isReleaseChannel(), requireReleaseChannel(), readTerminalLine(), activeVersion(), createRuntimeIntegrity(), inspectInstalledVersion(), installedExecutablePath(), packageManagerForExecutable() (+96 more)
+Cohesion: 0.02
+Nodes (271): installedEngine(), readTerminalLine(), isGeneratedCompletion(), projectionFiles(), sha256File(), walkFiles(), configuredDefaultHarness(), executeGlobalSettingsMutation() (+263 more)
 
 ### Community 4 - "aidlc-utility.ts"
-Cohesion: 0.01
-Nodes (337): isSelectedGuardRestartContinuation(), codexHookTrustHash(), trustedCommand(), checkpointStageSlugs(), TEAM_MEMORY_FILES, redactSecretPatterns(), artifactsRegistry(), artifactsRegistryFor() (+329 more)
+Cohesion: 0.02
+Nodes (184): codexHookTrustHash(), trustedCommand(), TEAM_MEMORY_FILES, redactSecretPatterns(), CHECKPOINT_GLOSS, GUARD_FENCE_CONFIG_PREFIX, GUARD_FENCES, GUARD_POLICY_GLOSS (+176 more)
 
 ### Community 5 - "Fact"
 Cohesion: 0.03
-Nodes (55): IChatCompletionProvider, IsEnabled, Model, GrantIssuerRequest, RevokeRequest, KbDocumentRequest, LocalHashingEmbeddingProvider, Dimensions (+47 more)
+Nodes (79): IChatCompletionProvider, IsEnabled, Model, IEmbeddingProvider, Dimensions, Model, RagOptions, CacheSeconds (+71 more)
 
 ### Community 6 - "InternshipEndToEndWorkflowTests.Full_lifecycle_offer_to_blockchain_certificate_across_TV2_TV3_TV4_TV5_TV1"
-Cohesion: 0.06
-Nodes (41): ApplicationDecisionRequest, ApplyRequest, CriterionInput, EvaluationRequest, AssignCompanyRequest, AssignRequest, ChangeDecisionRequest, CreateChangeRequest (+33 more)
+Cohesion: 0.04
+Nodes (60): ApplicationDecisionRequest, ApplyRequest, GrantIssuerRequest, RevokeRequest, VerifyRequest, CriterionInput, EvaluationRequest, UnlockRequest (+52 more)
 
-### Community 7 - "main"
-Cohesion: 0.10
-Nodes (33): adapterFile(), admittedEngineRoute(), basicPolicyError(), canonicalizeLegacyCopilotHookArgv(), launcherRouteUsesPin(), commandHelpRequest(), copilotRunsClaudeRegistration(), delegatedProjectDir() (+25 more)
+### Community 7 - "aidlc-question-store.ts"
+Cohesion: 0.05
+Nodes (91): approvedComposerPlan(), authoritativeProjectDescription(), messageFill(), authoritativeRequest(), carriedCeremonyFlags(), carriedCreationFlags(), carriedRoutingFlags(), changesThatApply() (+83 more)
 
-### Community 8 - "RecruitmentTests"
-Cohesion: 0.06
-Nodes (32): ApplicationDto, ApplicationService, InviteMemberRequest, Application, CoverLetter, CvUrl, InterviewAt, InterviewLocation (+24 more)
+### Community 8 - "Notifier"
+Cohesion: 0.05
+Nodes (21): StatusBody, AuthResult, AuthService, ChangePasswordRequest, CompanyInfo, CompanyReview, LecturerInfo, LoginRequest (+13 more)
 
 ### Community 9 - ".smoke-bundle.mjs"
 Cohesion: 0.01
 Nodes (144): after(), apiRole(), AppLayout(), AppLayout2(), signOut(), assignRef(), at(), before() (+136 more)
 
-### Community 10 - "api.ts"
-Cohesion: 0.05
-Nodes (44): AppLayout(), AppLayoutGroup, AppLayoutLeaf, AppLayoutProps, AppLayoutShortcut, PassedToShell, SignOutDialog(), DEFAULT_ABOUT_LINKS (+36 more)
+### Community 10 - "AdminKnowledgePage.tsx"
+Cohesion: 0.04
+Nodes (54): AdminAuditPage, AdminKnowledgePage, Column, NativeSelectProps, ACCEPTED_EXTENSIONS, pickFile(), allRoles, EditingDoc (+46 more)
 
 ### Community 11 - "aidlc-kiro-ide-workflows.ts"
 Cohesion: 0.03
-Nodes (143): flagsDoctorCheck(), frameworkFilesDoctorCheck(), instructionFileDoctorCheck(), invocationForHarness(), keepOrTakeShipped(), kiroCliWorkflowsDoctorCheck(), kiroIdeTerminalDoctorCheck(), kiroIdeWorkflowsDoctorCheck() (+135 more)
+Nodes (136): kiroIdeWorkflowsDoctorCheck(), TrustStatus, trustStatus(), insertJsoncSetting(), jsoncRootMembers(), jsoncSettingValue(), replaceJsoncSetting(), applyKiroCliWorkflowsAnswer() (+128 more)
 
-### Community 12 - "InternshipPeriod"
-Cohesion: 0.03
-Nodes (52): StatusBody, IPasswordHasher, AccountService, ImportLecturerRow, ImportResult, ImportStudentRow, UpdateStudentProfileRequest, UserListItem (+44 more)
+### Community 12 - "DbSeeder"
+Cohesion: 0.04
+Nodes (30): Action, IFileStorage, StoredFile, IPasswordHasher, AttachmentDto, PasswordHasher, DbSeeder, CrawledCompanySeed (+22 more)
 
-### Community 13 - "aidlc-transaction.ts"
-Cohesion: 0.10
-Nodes (45): installProfileCommand(), pluginCatalogueWarning(), refreshPluginCatalogue(), acquireDirectoryLock(), assertTransactionFilesystem(), BUSY_REMOVE_CODES, canonicalRoot(), clearStaleLock() (+37 more)
+### Community 13 - "AppLayout.tsx"
+Cohesion: 0.06
+Nodes (34): App(), AppErrorBoundary, router, AppLayout(), AppLayoutGroup, AppLayoutLeaf, AppLayoutProps, AppLayoutShortcut (+26 more)
 
-### Community 14 - "resolveBoltDag"
-Cohesion: 0.03
-Nodes (175): Artifact paths are engine-resolved (no stage `.md` hardcodes a root), approvedOverUnfinishedReview(), checkpointPolicyEnabled(), renderEngineInvocation(), approvedConstructionUnits(), ceremonyPolicyValues(), checkSummaryConfirmationEvidence(), completedPipelineLinks() (+167 more)
+### Community 14 - "harnessDir"
+Cohesion: 0.04
+Nodes (103): renderEngineInvocation(), dictatedReviewNotice(), editedReviewNotice(), evaluateGuardRefusal(), finishUnitStepRemedy(), guardAttemptState(), guardLifecycleState(), guardOperation() (+95 more)
 
 ### Community 15 - "aidlc-runner-gen.ts"
-Cohesion: 0.11
-Nodes (45): generatedRunnerSkill(), hasRunnerGenMarker(), pluginsEnabled(), runnerFrontmatterAdditions(), defaultScopeBatch(), defaultSkillsDir(), discoverScopes(), generatedRunnerSlugForPrune() (+37 more)
+Cohesion: 0.10
+Nodes (49): hasRunnerGenMarker(), isPluginEnabled(), isScopeName(), loadScopeMetadataAll(), pluginsEnabled(), runnerFrontmatterAdditions(), scopeGridPath(), defaultScopeBatch() (+41 more)
 
-### Community 16 - "aidlc-construction-checkpoints.ts"
-Cohesion: 0.04
-Nodes (142): retainedUnitWorkRecorded(), Guard Policy Events (5 events), unitFullyLanded(), UnitOwnership, worktreeBaseFields(), Brought, withoutUnitClaims(), afterApprovedSkeleton() (+134 more)
+### Community 16 - "resolveBoltDag"
+Cohesion: 0.06
+Nodes (71): artifactAppliesToUnit(), ArtifactOwnerNode, ArtifactRuntimeUnit, codekbReposFor(), inspectRequiredArtifactInstances(), isCodekbArtifactOwner(), relativeToProject(), RequiredArtifactFailure (+63 more)
 
-### Community 17 - "aidlc-machine-config.ts"
-Cohesion: 0.09
-Nodes (44): BUILD_VERSION_ENV, compareVersions(), PARSED_VERSION, ParsedVersion, PREVIEW_CHANNEL, PREVIEW_VERSION, PREVIEW_VERSION_PATTERN, previewVersion() (+36 more)
+### Community 17 - "handleStatus"
+Cohesion: 0.08
+Nodes (42): killSwitchAdvisories(), applyIntentSettings(), formatPlanApprovalSetting(), parseReviewOverride(), perCheckSettingClearedBy(), planApprovalEnv(), projectSwitchOf(), resolvePlanApprovalSetting() (+34 more)
 
 ### Community 18 - "aidlc.ts"
-Cohesion: 0.04
-Nodes (79): ADAPTER_HARNESS_LEAF, AdapterHarness, Classification, dispatcherWorkspaceUtilityArgv(), COMMAND_FLAG_SUMMARIES, COMMAND_HELP_USAGE, parseDispatcherPluginCommand(), copyChannelToolScripts() (+71 more)
+Cohesion: 0.03
+Nodes (145): ADAPTER_HARNESS_LEAF, adapterFile(), AdapterHarness, admittedEngineRoute(), basicPolicyError(), bunExecutable(), canonicalizeLegacyCopilotHookArgv(), Classification (+137 more)
 
 ### Community 19 - "aidlc-graph.ts"
 Cohesion: 0.02
-Nodes (135): AGENT_FIELD_ORDER, applyPluginSelection(), ApprovedComposerPlan, ARS_PRIOR_ROLES, ArsBand, ArsComponent, ArsDecision, ArsMethod (+127 more)
+Nodes (154): isComposerProposalTarget(), AGENT_FIELD_ORDER, applyPluginSelection(), ApprovedComposerPlan, ARS_PRIOR_ROLES, ArsBand, ArsComponent, ArsDecision (+146 more)
 
 ### Community 20 - "aidlc-deliver-stage-rules.ts"
+Cohesion: 0.06
+Nodes (55): 12a. Reviewer Invocation, Files and commands, Flow, Harness reviewer bindings, opencode, Reviewer Protocol Module, Reviewer Unit Protocol Module, What the reviewer does NOT do (+47 more)
+
+### Community 21 - "die"
 Cohesion: 0.07
-Nodes (51): Reviewer Unit Protocol Module, augmentDispatchRules(), augmentSingleDispatch(), augmentText(), bundleBlock(), currentStage(), deliver(), DISPATCH_TOOLS (+43 more)
+Nodes (54): codekbFingerprintExcludes(), codekbScopeFingerprint(), codekbSourceFingerprint(), codekbSourceRoot(), codekbStoreGeneration(), documentInputRequestFilePath(), extractScopeBlock(), generatedRunnerSkill() (+46 more)
 
-### Community 21 - "aidlc-record-core.ts"
-Cohesion: 0.03
-Nodes (103): anyIntentRecordExists(), appendIntentToRegistry(), createIntent(), dateStamp(), flatMigrationSource(), flatStateSource(), gcSessionPidEntries(), hookDebugEnabled() (+95 more)
-
-### Community 22 - "aidlc-swarm-source.ts"
-Cohesion: 0.19
-Nodes (23): baselineSourceSnapshotMissing(), currentSwarmSourceMergeChain(), currentSwarmSourceOpeningFingerprint(), readBaselineSourceSnapshot(), readSourceSnapshot(), readUnitSourceSnapshot(), recordedSourceListingForCompare(), recordedSourceListingUnderCurrentBoundary() (+15 more)
+### Community 22 - "readAllAuditShards"
+Cohesion: 0.08
+Nodes (31): currentUnitLifecycleMode(), decisionWaitsOnPerson(), hasPendingDecision(), openDecisionMenu(), producesArtifactFile(), producesArtifactUnit(), readAllAuditShards(), reviewedArtifactUnit() (+23 more)
 
 ### Community 23 - "aidlc-config-diagnostics.ts"
-Cohesion: 0.03
-Nodes (155): applyConfigDiagnosticRecords(), applyMcpRegion(), availableScopeNames(), AwsCredentialDiagnostics, BedrockOrientedHarness, binaryProbe(), CLAUDE_BEDROCK_MODEL_KEYS, CLAUDE_PROVIDER_NOT_SET_UP_ID (+147 more)
+Cohesion: 0.02
+Nodes (181): aidlcSkillRel(), aidlcSkillsDirs(), applyConfigDiagnosticRecords(), applyMcpRegion(), applyProjectFlagsToProjection(), AwsCredentialDiagnostics, BedrockOrientedHarness, binaryProbe() (+173 more)
 
 ### Community 24 - "aidlc-learnings.ts"
-Cohesion: 0.05
-Nodes (81): LEARNED_DATE_SOURCE, learnedDate(), TRAILING_LEARNED_DATE, withoutLearnedDate(), assertSelectionsFileHome(), bindSensorToStage(), cidMarker(), contentHash() (+73 more)
+Cohesion: 0.08
+Nodes (41): bindSensorToStage(), cidMarker(), contentHash(), ensureHeading(), escapeRegex(), findStageFile(), handlePersist(), isFrameworkDistributionPath() (+33 more)
 
 ### Community 25 - "runtime-integrity.ts"
-Cohesion: 0.11
-Nodes (39): shellWriteTargets(), writeTargets(), API_MEMBERS, AUDIT_TRAIL_REFUSAL, authoredDevelopmentRoot(), authoredRuntimeRoot(), canonicalExistingPath(), decodeLiteral() (+31 more)
+Cohesion: 0.09
+Nodes (50): shellCommandInvocationDetails(), shellCommandInvocations(), shellWriteTargets(), writeTargets(), API_MEMBERS, AUDIT_TRAIL_REFUSAL, authoredDevelopmentRoot(), authoredRuntimeRoot() (+42 more)
 
 ### Community 26 - "aidlc-state.ts"
-Cohesion: 0.02
-Nodes (319): isPendingDecisionStop(), inspectRequiredArtifactInstances(), artifactFilename(), handleSetAutonomy(), normalizeRetiredGuardPolicyField(), settleGuardPolicyConflict(), approvedTogetherStage(), assertActiveStage() (+311 more)
+Cohesion: 0.03
+Nodes (267): handleSetAutonomy(), templateEligibleArtifacts(), normalizeRetiredGuardPolicyField(), settleGuardPolicyConflict(), answeredBeforeShownStep(), answerModeStageStartedFields(), appendSlug(), approvedTogetherWithField() (+259 more)
 
 ### Community 27 - "aidlc-plugin.ts"
 Cohesion: 0.04
-Nodes (105): projectInvocationTokens(), absolute(), allSurfaceFiles(), announcePrune(), assertOwnedPath(), BaseView, carriesOwnManifest(), claudeInventory() (+97 more)
+Nodes (113): projectInvocationTokens(), writeGuardAgentContext(), subagentCallShape(), absolute(), allSurfaceFiles(), announcePrune(), assertOwnedPath(), BaseView (+105 more)
 
 ### Community 28 - "useStore"
 Cohesion: 0.10
@@ -604,115 +608,115 @@ Nodes (99): AdminAccountsPage(), AdminAssignmentPage(), AdminAuditPage(), AdminC
 
 ### Community 29 - "Internship.Application.Abstractions"
 Cohesion: 0.03
-Nodes (46): ApiServiceCollectionExtensions, Program, IJwtService, JwtToken, JwtOptions, Audience, ExpiryDays, Issuer (+38 more)
+Nodes (35): Program, DependencyInjection, UpdateCompanyRequest, VerifyDecisionRequest, CriterionTemplate, KbActiveRequest, BroadcastRequest, WorkerLoop (+27 more)
 
 ### Community 30 - "cn"
-Cohesion: 0.04
-Nodes (107): AccountMenuItems(), AccountMenuItemsProps, SignOutDialogProps, clone(), dashboardDefaultLayouts, DashboardLayoutPreset, DashboardLayoutState, DashboardNotification (+99 more)
+Cohesion: 0.03
+Nodes (123): AccountMenuItems(), AccountMenuItemsProps, SignOutDialogProps, clone(), dashboardDefaultLayouts, DashboardLayoutPreset, DashboardLayoutState, DashboardNotification (+115 more)
 
-### Community 31 - "button.tsx"
-Cohesion: 0.05
-Nodes (49): App(), AppErrorBoundary, router, ErrorPageProps, ErrorPageStatus, text, OfflinePage(), OfflinePageProps (+41 more)
+### Community 31 - "alert-dialog.tsx"
+Cohesion: 0.11
+Nodes (27): Countdown(), SessionTimeoutDialog(), SessionTimeoutDialogProps, AlertDialog, AlertDialogAction(), AlertDialogCancel(), AlertDialogContent(), AlertDialogDescription() (+19 more)
 
 ### Community 32 - "aidlc-plugin-emit.ts"
-Cohesion: 0.09
-Nodes (43): sharedKnowledgeWithoutFormatDocs(), absorbPluginReviewerKnowledge(), assertBuildPathHasNoSymlinks(), assertPluginBuildOutput(), buildPluginProjection(), BuildPluginProjectionOptions, canonicalOutputPath(), CatalogueEntry (+35 more)
+Cohesion: 0.10
+Nodes (42): TRUSTED_ROUTE_NAMESPACE, sharedKnowledgeWithoutFormatDocs(), absorbPluginReviewerKnowledge(), assertBuildPathHasNoSymlinks(), assertPluginBuildOutput(), buildPluginProjection(), BuildPluginProjectionOptions, canonicalOutputPath() (+34 more)
 
-### Community 33 - "aidlc-jump.ts"
-Cohesion: 0.03
-Nodes (129): artifactAppliesToUnit(), ArtifactOwnerNode, ArtifactRuntimeUnit, codekbReposFor(), isCodekbArtifactOwner(), relativeToProject(), RequiredArtifactFailure, RequiredArtifactInspection (+121 more)
+### Community 33 - "getField"
+Cohesion: 0.05
+Nodes (120): isSelectedGuardRestartContinuation(), checkpointStageSlugs(), composerProposalErrors(), customPlanBase(), guardOperationMatchesRemedy(), keptPolicyLine(), backwardJumpNotice(), effectiveAction() (+112 more)
 
 ### Community 34 - "aidlc-inline-context.ts"
-Cohesion: 0.15
-Nodes (20): capInlineContextPaths(), INLINE_CONTEXT_PATHS_MAX_BYTES, inlineAgentsFor(), InlineContextEntry, markdownFilesUnder(), MINIMAL_INLINE_KNOWLEDGE, omittedContextWarning(), PluginKnowledgeOwners (+12 more)
+Cohesion: 0.16
+Nodes (19): capInlineContextPaths(), INLINE_CONTEXT_PATHS_MAX_BYTES, inlineAgentsFor(), InlineContextEntry, markdownFilesUnder(), MINIMAL_INLINE_KNOWLEDGE, omittedContextWarning(), PluginKnowledgeOwners (+11 more)
 
 ### Community 35 - "aidlc-audit.ts"
-Cohesion: 0.04
-Nodes (110): APT, DNF, installed(), Installer, INSTALLERS, namedByOnePlan(), recordAllowed(), recordInstallQuestion() (+102 more)
+Cohesion: 0.05
+Nodes (105): recordGuardDisabled(), APT, DNF, installed(), Installer, INSTALLERS, namedByOnePlan(), recordAllowed() (+97 more)
 
 ### Community 36 - "aidlc-locks.ts"
-Cohesion: 0.04
-Nodes (108): ActiveDirectiveLockContendedError, ActiveDirectiveLockFolderHeldError, activeDirectiveLockHeldAfterStepLine(), activeDirectiveLockHeldLine(), activeDirectiveLockHeldNote(), assertRecordPathNoFollow(), transactActiveDirectiveTarget(), lockFolderHeldGiveUpMs() (+100 more)
+Cohesion: 0.05
+Nodes (92): acquireNativeGateMutex(), acquireOwnerStampedLock(), acquireOwnerStampedLockFor(), acquireReapClaim(), ACTIVE_DIRECTIVE_LOCK, ACTIVE_SPACE_POINTER, ATOMIC_RENAME_RETRY_CODES, AUDIT_LOCK_DEPTH (+84 more)
 
 ### Community 37 - "store.tsx"
-Cohesion: 0.03
-Nodes (122): 3. Các lỗi trọng yếu & Tối ưu hiệu năng RAG/Blockchain đã hoàn thành, AdminAuditPage, AdminKnowledgePage, Column, appVariant, certVariant, companyVariant, internVariant (+114 more)
+Cohesion: 0.04
+Nodes (92): NotificationsPage, HERO_IMAGES, appVariant, certVariant, companyVariant, internVariant, logVariant, periodVariant (+84 more)
 
 ### Community 38 - "ChatBusinessContext"
-Cohesion: 0.03
-Nodes (51): DatabaseExtensions, KbBenchmarkCaseDto, KbBenchmarkReportDto, AnswerComposer, ComposedAnswer, PickedSentence, Bm25Document, Bm25Scorer (+43 more)
+Cohesion: 0.02
+Nodes (58): DatabaseExtensions, KbBenchmarkCaseDto, KbBenchmarkReportDto, AnswerComposer, ComposedAnswer, PickedSentence, Bm25Document, Bm25Scorer (+50 more)
 
 ### Community 39 - "aidlc-model-policy.ts"
 Cohesion: 0.04
-Nodes (81): applyModelsFlags(), cloneModelPolicy(), effortTradeoff(), groupPolicyEffort(), modelEffortFlag(), modelsRunExplains(), modelStateData(), modelSummaryLines() (+73 more)
+Nodes (84): applyModelsFlags(), cloneModelPolicy(), effortTradeoff(), groupPolicyEffort(), modelEffortFlag(), modelsRunExplains(), modelStateData(), modelSummaryLines() (+76 more)
 
 ### Community 40 - "aidlc-directive.ts"
 Cohesion: 0.03
-Nodes (64): ANSWER_MODE_KEYS, ANSWER_MODE_WAYS, ASK_FIELDS, AskChoice, AskDirective, CHANGE_NOTICES_FIELD, CHANGE_NOTICES_NOTE, CHANGE_NOTICES_NOTE_FIELD (+56 more)
+Nodes (77): ANSWER_MODE_KEYS, ANSWER_MODE_WAYS, ASK_FIELDS, AskChoice, AskDirective, AskDirectiveBase, CHANGE_NOTICES_FIELD, CHANGE_NOTICES_NOTE (+69 more)
 
 ### Community 41 - "Task"
 Cohesion: 0.04
-Nodes (47): EndpointRegistration, ApplicationHistoryItemDto, CertificateDto, IssuerDto, Guard, PagedResult, QueryExtensions, CompanyDto (+39 more)
+Nodes (46): EndpointRegistration, ICurrentUserService, Email, IsAuthenticated, Role, UserId, ApplicationDto, ApplicationHistoryItemDto (+38 more)
 
 ### Community 42 - "aidlc-plan-approval-guard.ts"
-Cohesion: 0.03
-Nodes (149): appendixBlockReason(), approvalEvidenceIsCurrent(), authorityBlockReason(), authorityRemedy(), besideTheBuild(), blockReason(), briefCommand(), BriefTargets (+141 more)
+Cohesion: 0.04
+Nodes (115): appendixBlockReason(), approvalEvidenceIsCurrent(), authorityBlockReason(), authorityRemedy(), besideTheBuild(), blockReason(), briefCommand(), BriefTargets (+107 more)
 
 ### Community 43 - "aidlc-statusline-choice.ts"
-Cohesion: 0.05
-Nodes (85): applyClaudeLocalProvider(), askStatusLine(), claudeStatusLineLeavesTeamFile(), harnessDataPath(), hostLine(), hostRecordsAgentFinishes(), pausedPlugins(), pluginsSelected() (+77 more)
+Cohesion: 0.06
+Nodes (75): applyClaudeLocalProvider(), askStatusLine(), claudeStatusLineLeavesTeamFile(), harnessDataPath(), applyClaudeStatusLineDefault(), applyCodexStatusLineDefault(), applyStatusLineAnswer(), applyStatusLineDefault() (+67 more)
 
 ### Community 44 - "PortalService.GetPublicAsync"
-Cohesion: 0.10
-Nodes (22): Action, AttachmentDto, GalleryPhotoDto, PublicCompanyDto, PublicLecturerDto, PublicPortalDto, PublicPortalStatsDto, PortalSeederTests (+14 more)
+Cohesion: 0.12
+Nodes (12): VerifyMeta, VerifyResult, GalleryPhotoDto, PublicCompanyDto, PublicLecturerDto, PublicPortalDto, PublicPortalStatsDto, VerificationOutcome (+4 more)
 
 ### Community 45 - "aidlc-knowledge.ts"
+Cohesion: 0.04
+Nodes (75): DocumentMetadata, DocumentRow, ExtractionRecord, isCanonicalUuid(), AssociateOutcome, BINARY_MAGICS_FIXED_OFFSET, configuredTimeoutFor(), decodesAsUtf8() (+67 more)
+
+### Community 46 - "git"
+Cohesion: 0.13
+Nodes (30): parseReviewRecordBytes(), approvalDecidesOpenFindings(), affirmedIntegrationBranch(), aidlcOwnRootParts(), approvalOutlivedByRepublish(), candidateReviewCoverage(), candidateReviewFingerprint(), claimOwnerLabel() (+22 more)
+
+### Community 47 - "ref_node_path"
 Cohesion: 0.05
-Nodes (57): DocumentMetadata, DocumentRow, ExtractionRecord, isCanonicalUuid(), AssociateOutcome, BINARY_MAGICS_FIXED_OFFSET, decodesAsUtf8(), DEFAULT_PDF_ARGV (+49 more)
-
-### Community 46 - "aidlc-install-paths.ts"
-Cohesion: 0.09
-Nodes (58): renderCompletion(), sha256File(), walkFiles(), binRoot(), canonicalPolicyPath(), gitBashLauncherRecovery(), inspectProjectPinTarget(), InstalledRuntimeIntegrity (+50 more)
-
-### Community 47 - "aidlc-release.ts"
-Cohesion: 0.11
-Nodes (45): nextPatchVersion(), parseVersion(), releaseBuildVersion(), requireVersion(), resolvedReleaseSettings(), acquireCopyRuntime(), acquireRelease(), assertMetadataSize() (+37 more)
+Nodes (96): BUILD_VERSION_ENV, compareVersions(), isReleaseChannel(), nextPatchVersion(), PARSED_VERSION, ParsedVersion, parseVersion(), PREVIEW_CHANNEL (+88 more)
 
 ### Community 48 - "aidlc-attest.ts"
-Cohesion: 0.06
-Nodes (61): ANCHOR_FLAGS, AnchorOptions, AnchorReport, buildOwnershipIndex(), byteFormWarning(), changedPaths(), classifyPath(), commitHarnessShellDirs() (+53 more)
+Cohesion: 0.05
+Nodes (72): ANCHOR_FLAGS, AnchorOptions, AnchorReport, buildOwnershipIndex(), byteFormWarning(), changedPaths(), classifyPath(), commitHarnessShellDirs() (+64 more)
 
 ### Community 49 - "aidlc-plugin-validate.ts"
 Cohesion: 0.07
-Nodes (64): aidlcAgentClaim(), frontmatterBlock(), listField(), parseAgentFrontmatter(), scalarField(), heldLine(), layerOrder(), missingIncludes() (+56 more)
+Nodes (71): harnessScopeFileFor(), parseComposedScopeRecord(), aidlcAgentClaim(), arsField(), frontmatterBlock(), listField(), mapOfListsField(), parseAgentFrontmatter() (+63 more)
 
 ### Community 50 - "aidlc-workspace-sync.ts"
-Cohesion: 0.05
-Nodes (87): DOCTOR_RUN_AUDIT_EVENTS, plannedRepoClone(), workspaceManifestNames(), DoctorCheck, GitRun, onlyDoctorRunRows(), porcelainChanges(), workspaceManifestChecks() (+79 more)
+Cohesion: 0.06
+Nodes (84): DOCTOR_RUN_AUDIT_EVENTS, REQUEST_TEXT_DIR, workspaceManifestNames(), DoctorCheck, GitRun, onlyDoctorRunRows(), porcelainChanges(), workspaceManifestChecks() (+76 more)
 
 ### Community 51 - "aidlc-completions.ts"
-Cohesion: 0.16
-Nodes (18): bash(), bashCase(), blockRows(), CompletionInventory, inventory(), isGeneratedCompletion(), mapRows(), parsedInventory() (+10 more)
+Cohesion: 0.15
+Nodes (20): globalOptions(), bash(), bashCase(), blockRows(), CompletionInventory, inventory(), main(), mapRows() (+12 more)
 
 ### Community 52 - "aidlc-sensor.ts"
-Cohesion: 0.04
-Nodes (75): claim-sources sensor, Failure mode, Failure mode, linter sensor, v0.6.0 carry-forward, Failure mode, Heading-set overrides — two paths, with precedence, required-sections sensor (+67 more)
+Cohesion: 0.05
+Nodes (60): claim-sources sensor, Failure mode, Failure mode, Heading-set overrides — two paths, with precedence, required-sections sensor, Expected JSON schema, traceability sensor, Failure mode (+52 more)
 
 ### Community 53 - "aidlc-plugin-emit.ts"
-Cohesion: 0.09
-Nodes (45): bundledPluginHookTemplatesDir(), bundledPluginTargetsPath(), formatBuildResult(), main(), withBuildError(), writeResult(), readPluginTargets(), addTestError() (+37 more)
+Cohesion: 0.08
+Nodes (46): bundledPluginHookTemplatesDir(), bundledPluginTargetsPath(), formatBuildResult(), main(), withBuildError(), writeResult(), PluginTarget, readPluginTargets() (+38 more)
 
 ### Community 54 - "aidlc-runtime.ts"
 Cohesion: 0.08
-Nodes (36): memoryFilePath(), parseMemoryHeadings(), BoltDag, BoltInstance, buildPhaseMap(), buildWorkflowHeader(), compile(), CompileOptions (+28 more)
+Nodes (43): findAllEvents(), memoryFilePath(), parseMemoryHeadings(), relativeMemoryPath(), runtimeGraphPath(), worktreeClaimBoundaryMatches(), validateBoltSlug(), BoltDag (+35 more)
 
-### Community 55 - "runFirstRunWizard"
-Cohesion: 0.04
-Nodes (112): codexHookTrustStep(), detectAwsCredentials(), harnessOwnsModelAccess(), parseIni(), pendingProviderIssues(), postApplyOutstandingActions(), probeRuntime(), providerAnswerIsTheSession() (+104 more)
+### Community 55 - "CurrentUserService"
+Cohesion: 0.09
+Nodes (17): UserListItem, PagedResult, QueryExtensions, AdminService, AuditLogDto, Role, Admin, CompanyMember (+9 more)
 
 ### Community 56 - "aidlc-validity.ts"
-Cohesion: 0.08
-Nodes (50): ArtifactInstance, ArtifactResolutionOptions, aggregateArtifactBasis(), ArtifactBasis, artifactBasisChanges(), artifactBasisKey(), basisInCurrentForm(), canonicalJson() (+42 more)
+Cohesion: 0.07
+Nodes (54): ArtifactInstance, ArtifactResolutionOptions, staleStageLine(), aggregateArtifactBasis(), ArtifactBasis, artifactBasisChanges(), artifactBasisKey(), basisInCurrentForm() (+46 more)
 
 ### Community 57 - "aidlc-runtime-paths.ts"
 Cohesion: 0.07
@@ -720,27 +724,27 @@ Nodes (47): composedScopesDir(), rulesDir(), packagedHookPath(), AIDLC_FOLDER_NA
 
 ### Community 58 - "aidlc-sensor-traceability.ts"
 Cohesion: 0.09
-Nodes (57): addRequirements(), addSource(), addUnitRows(), codeTargetProblem(), constructionDir(), CoverageEntry, criteriaOfStories(), detailedNfrIds() (+49 more)
+Nodes (58): addRequirements(), addSource(), addUnitRows(), codeTargetProblem(), constructionDir(), CoverageEntry, criteriaOfStories(), detailedNfrIds() (+50 more)
 
 ### Community 59 - "IAppDbContext"
 Cohesion: 0.01
-Nodes (339): IAppDbContext, Applications, Attachments, AuditLogs, BlockchainIssuers, BlockchainRecords, ChangeRequests, ChatMessages (+331 more)
+Nodes (350): IAppDbContext, Applications, Attachments, AuditLogs, BlockchainIssuers, BlockchainRecords, ChangeRequests, ChatMessages (+342 more)
 
 ### Community 60 - "aidlc-reviewer-scope.ts"
 Cohesion: 0.10
-Nodes (52): blockReason(), candidateStrings(), canonicalSuffix(), checkScope(), commandBasename(), constructionIndex(), containsPath(), emitReviewerScopeBlocked() (+44 more)
+Nodes (51): blockReason(), candidateStrings(), canonicalSuffix(), checkScope(), commandBasename(), constructionIndex(), containsPath(), emitReviewerScopeBlocked() (+43 more)
 
 ### Community 61 - "readRegularFileNoFollowOrThrow"
-Cohesion: 0.07
-Nodes (64): parseManifestClaims(), andList(), fileNow(), firstWrites(), git(), keepWithWork(), keepWritesBeforePick(), keepWritesDuringWork() (+56 more)
+Cohesion: 0.05
+Nodes (82): andList(), fileNow(), firstWrites(), git(), keepWithWork(), keepWritesBeforePick(), keepWritesDuringWork(), KeptDuringWork (+74 more)
 
 ### Community 62 - "writeFileAtomic"
 Cohesion: 0.05
-Nodes (128): emitResult(), failure(), success(), usage(), valueAfter(), valuesAfter(), main(), settingsDoctorChecks() (+120 more)
+Nodes (88): askedSwitchLine(), firstRunMutationPaths(), CEREMONY_ENV, commandAtPersonsTerminal(), personAskedForThisLowering(), alreadyOffLines(), backOnFromChatLines(), backOnInstruction() (+80 more)
 
-### Community 63 - "aidlc-guard-operation.ts"
-Cohesion: 0.06
-Nodes (59): MutationIntent, checkGuardRemedies(), CHECKPOINT_GLOSS, GUARD_FENCE_CONFIG_PREFIX, GUARD_FENCES, GUARD_POLICY_GLOSS, guardFenceFromConfigKey(), HookCaller (+51 more)
+### Community 63 - "parseNextFlags"
+Cohesion: 0.07
+Nodes (52): guardFenceFromConfigKey(), ambiguousWorkspaceRecordDirs(), argumentIsFlagShaped(), beforeDelimiter(), classifyTerminalCommand(), explicitWorkspaceList(), hookActivation(), hooksOffAgentStep() (+44 more)
 
 ### Community 64 - "cn"
 Cohesion: 0.07
@@ -748,7 +752,7 @@ Nodes (46): AccountMenuItems(), AlertDialogCancel3(), AlertDialogContent3(), Ale
 
 ### Community 65 - "aidlc-state-transition-guard.ts"
 Cohesion: 0.06
-Nodes (49): assignment(), bunScriptInvocation(), commandBasename(), commandSubstitutionEnd(), DELEGATE_ADMITTED_VERBS, DELEGATE_ROLE_ADMITTED_VERBS, DELEGATED_AUDIT_VERBS, DELEGATED_BOLT_VERBS (+41 more)
+Nodes (50): assignment(), bunScriptInvocation(), commandBasename(), commandSubstitutionEnd(), DELEGATE_ADMITTED_VERBS, DELEGATE_ROLE_ADMITTED_VERBS, DELEGATED_AUDIT_VERBS, DELEGATED_BOLT_VERBS (+42 more)
 
 ### Community 66 - "review-freeze-command.ts"
 Cohesion: 0.06
@@ -760,27 +764,27 @@ Nodes (49): autoUpdate(), frameLoop(), convertOffsetParentRelativeRectToViewport
 
 ### Community 68 - "aidlc-statusline.ts"
 Cohesion: 0.09
-Nodes (45): abbreviateModel(), activeIntent(), activeSpace(), agentDisplayMap(), agentsDir(), analysedCount(), buildRightSide(), contextColor() (+37 more)
+Nodes (46): abbreviateModel(), activeIntent(), activeSpace(), agentDisplayMap(), agentsDir(), analysedCount(), buildRightSide(), contextColor() (+38 more)
 
 ### Community 69 - "frontend/package.json"
 Cohesion: 0.06
-Nodes (45): dependencies, class-variance-authority@^0.7.1, clsx@^2.1.1, input-otp@^1.5.0, lucide-react@^1.72.0, qrcode.react@^4.2.0, radix-ui@^1.8.1, react@^19.3.1 (+37 more)
+Nodes (43): dependencies, class-variance-authority@^0.7.1, clsx@^2.1.1, input-otp@^1.5.0, lucide-react@^1.72.0, qrcode.react@^4.2.0, radix-ui@^1.8.1, react@^19.3.1 (+35 more)
 
 ### Community 70 - "AdminPages.tsx"
 Cohesion: 0.08
-Nodes (115): 7. Ma trận màn hình Frontend & Định tuyến (`router.tsx`), SecuritySettings(), ProfilePage(), DataTable(), AppPage(), CsvButton(), EmptyBlock(), Field() (+107 more)
+Nodes (117): 7. Ma trận màn hình Frontend & Định tuyến (`router.tsx`), SecuritySettings(), DataTable(), AppPage(), CsvButton(), EmptyBlock(), Field(), InfoRow() (+109 more)
 
 ### Community 71 - "AGENTS.md"
 Cohesion: 0.22
 Nodes (8): Conventions, Documentation, Git Integration, graphify, Harness onboarding, Session Resumption, What AI-DLC does for you, Where things live
 
 ### Community 72 - "ref_react"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (57): ProfilePage, ChangePasswordForm(), ChangePasswordFormProps, ChangePasswordPage(), ChangePasswordPageProps, ChangePasswordValues, reasonText, ForgotPasswordPage() (+49 more)
 
-### Community 73 - "resolveBoltIdentity"
-Cohesion: 0.08
-Nodes (36): `aidlc-worktree info` and `list` — Output Schema, AUQ prompt rendering — long-path fallback, Bolt identity, Doctor inventory, Exit codes, JSON output shape (exit 0), `list` output, Most-recent semantics (+28 more)
+### Community 73 - "`aidlc-worktree info` and `list` — Output Schema"
+Cohesion: 0.12
+Nodes (17): MutationIntent, `aidlc-worktree info` and `list` — Output Schema, AUQ prompt rendering — long-path fallback, Bolt identity, Doctor inventory, Exit codes, JSON output shape (exit 0), `list` output (+9 more)
 
 ### Community 74 - "aidlc-opencode-adapter.ts"
 Cohesion: 0.06
@@ -788,67 +792,67 @@ Nodes (40): AI-DLC on opencode, AI-DLC Structure, Guards, Models and effort, Plu
 
 ### Community 75 - "PolygonAmoyBlockchainGateway"
 Cohesion: 0.04
-Nodes (36): ChainRecord, IBlockchainGateway, ChainId, ContractAddress, IssuerAddress, VerifyMeta, VerifyRequest, VerifyResult (+28 more)
+Nodes (36): ApiServiceCollectionExtensions, IJwtService, JwtToken, JwtOptions, Audience, ExpiryDays, Issuer, Key (+28 more)
 
 ### Community 76 - "aidlc-log.ts"
-Cohesion: 0.03
-Nodes (191): otherWorkNote(), reviewRequestNote(), saidInChat(), sameFile(), resolveContainedFile(), agentFileText(), answerModeFromReply(), auditRowWritesFile() (+183 more)
+Cohesion: 0.02
+Nodes (177): Interaction Events (19 events), Question records, reviewRequestNote(), ANSWER_MODE_LABELS, ANSWER_MODE_QUESTION_KIND, ANSWER_SOURCE_ON_INSTRUCTION, answerModeFromReply(), ASSUMPTION_CONFIRMATION_QUESTION_KIND (+169 more)
 
 ### Community 77 - "aidlc-command.ts"
-Cohesion: 0.05
-Nodes (45): cleanInvocationToken(), CommandResult, CONFIG_SECTIONS, cursorTrustedShell(), DISPATCHER_INTENT_VERBS, DISPATCHER_SPACE_VERBS, DispatcherIntentLifecycleVerb, DispatcherIntentRepoVerb (+37 more)
+Cohesion: 0.06
+Nodes (41): cleanInvocationToken(), CONFIG_SECTIONS, cursorTrustedShell(), DISPATCHER_INTENT_VERBS, DISPATCHER_SPACE_VERBS, DispatcherIntentLifecycleVerb, DispatcherIntentRepoVerb, DispatcherPluginCommand (+33 more)
 
 ### Community 78 - "aidlc-usage.ts"
-Cohesion: 0.07
-Nodes (43): addInto(), attributeAgents(), BARE_ALIASES, ChunkRead, coercePriceRow(), countsFromUsage(), CURRENT_SCHEMA_VERSION, dedupeByMessageId() (+35 more)
+Cohesion: 0.05
+Nodes (78): currentStageSlug(), isLifecycleBoundaryToolCall(), LEFT_WORKFLOW_SOURCES, run(), modelRatesPath(), resolveDataDir(), stageGraphPath(), auditLockIdentity() (+70 more)
 
 ### Community 79 - "runDoctorAnalysis"
-Cohesion: 0.15
-Nodes (18): extractAuditEvents(), extractStateFields(), newestWorkAuditMs(), newRedactionContext(), parseAuditEvents(), readGraphStages(), readHookHealth(), readMarkers() (+10 more)
+Cohesion: 0.16
+Nodes (18): extractStateFields(), firstLineIsMarker(), isSymlink(), newRedactionContext(), readAuditSafely(), readGraphStages(), readHookHealth(), readMarkers() (+10 more)
 
-### Community 80 - "worktreeSourceExclusionContext"
-Cohesion: 0.53
-Nodes (6): boltWorktreeBaseCommit(), shapeSourceSnapshotIndex(), sourceGitExclusionPathspecs(), unmergedRootSettingsNotices(), workspaceSourceExclusionPathspecs(), worktreeSourceExclusionContext()
+### Community 80 - "intentRepos"
+Cohesion: 0.05
+Nodes (91): aidlcOwnedSourceKey(), aidlcRootSettingsExcluded(), boltWorktreeBaseCommit(), boundedGitMetadataText(), clearSourceFailure(), codekbSourceSize(), comparablePath(), copySyncBufferedBytes() (+83 more)
 
 ### Community 81 - "Testing Guide"
 Cohesion: 0.05
 Nodes (41): Automation-Friendly Code Rules, Before Writing Code, Brownfield Modification Best Practices, Code Generation Guide, Code Quality Standards, Common Pitfalls, Coverage Exclusions, data-testid Attributes (+33 more)
 
 ### Community 82 - "aidlc-guard-switch.ts"
-Cohesion: 0.03
-Nodes (149): AuditEntryInput, composerProposalErrors(), customPlanBase(), guardFenceConfigKey(), applyIntentSettings(), applyReviewOverride(), byYou(), CeremoniesCreationGrant (+141 more)
+Cohesion: 0.04
+Nodes (109): AuditEntryInput, guardFenceConfigKey(), applyReviewOverride(), byYou(), CeremoniesCreationGrant, ceremoniesCreationGranted(), ceremoniesCreationGrantPath(), checkLabel() (+101 more)
 
 ### Community 83 - "aidlc-swarm.ts"
-Cohesion: 0.04
-Nodes (68): AcceptedChange, mainCheckoutChangeRunFloor(), ReviewArtifactBytesSnapshot, reviewedSourceRef(), reviewedSourceRefPrefix(), sourceRawDiffNameExcludedPaths(), sourceSnapshotNameExcludedPathspecs(), UNBINDABLE_FINGERPRINT (+60 more)
+Cohesion: 0.05
+Nodes (91): AcceptedChange, auditShardDir(), mainCheckoutChangeRunFloor(), mainCheckoutPathKey(), ReviewArtifactBytesSnapshot, reviewedSourceRef(), reviewedSourceRefPrefix(), workspaceSourceEmbeddedGitPaths() (+83 more)
 
 ### Community 84 - "isPlainObject"
 Cohesion: 0.12
-Nodes (42): carriesRepoPlaceholder(), checkAgentNote(), checkCeremony(), checkChoices(), checkCommandRows(), checkEnum(), checkGate(), checkOptionalAnswerMode() (+34 more)
+Nodes (42): carriesRepoPlaceholder(), checkAgentNote(), checkCeremony(), checkChoices(), checkCommandRows(), checkEnum(), checkGate(), checkGuardRemedies() (+34 more)
 
 ### Community 85 - "aidlc-continue-workflow.ts"
-Cohesion: 0.06
-Nodes (77): allowStop(), blockCap(), blockStop(), carryingOnLine(), carryOnShape(), claimErrorDirectiveDelivery(), claudeCodeVersion(), continuationReason() (+69 more)
+Cohesion: 0.05
+Nodes (94): allowStop(), blockCap(), blockStop(), carryingOnLine(), carryOnShape(), claimErrorDirectiveDelivery(), claudeCodeVersion(), continuationReason() (+86 more)
 
 ### Community 86 - "aidlc-sensor-claim-sources.ts"
-Cohesion: 0.10
-Nodes (40): ARTIFACT_FILENAMES, headingKey(), KNOWN_CODEKB_STAGES, ASSUMPTION_CONFIRMATION_CHOICES, readProjectDescriptionAuthority(), knownActiveSpace(), ACTIVE_MEMORY_FILES, activeSpaceFor() (+32 more)
+Cohesion: 0.12
+Nodes (35): headingKey(), ASSUMPTION_CONFIRMATION_CHOICES, ACTIVE_MEMORY_FILES, activeSpaceFor(), answerIsFilled(), ClaimBlock, claimBlocks(), conformingDefinition() (+27 more)
 
 ### Community 87 - "aidlc-message-store.ts"
-Cohesion: 0.08
-Nodes (52): HookLiveness, hookLiveness(), leaveCreationReceipt(), MESSAGE_SPENDING_EVENTS, PersonsWords, promptHookRanRecently(), recordFileTargetOrThrow(), rejectionIsFreshAttempt() (+44 more)
+Cohesion: 0.07
+Nodes (62): saidInChat(), allowMainCheckoutChangeCommand(), APPROVED_TOGETHER_WITH_FIELD, engineReadDirFor(), GuardRefusalEvent, HOOK_HEARTBEAT_STALE_SLACK_MS, HookLiveness, hookLiveness() (+54 more)
 
-### Community 88 - "aidlc-plan-approval-ask.ts"
-Cohesion: 0.04
-Nodes (119): personIsEditingPlanFile(), approvedPlanWords(), CHECK_GLOSS, ActiveDirectiveMarker, auditMark(), changeControlSourceLabel(), engineAskMark(), engineAskMarkPath() (+111 more)
+### Community 88 - "assertNoSymlinkInChainOrThrow"
+Cohesion: 0.10
+Nodes (39): isRepliedPlanFileTarget(), landingClashFilesOnly(), preparedBoltWorktreeUnit(), worktreeBoundUnit(), assertRecordPathNoFollow(), engineAskMark(), engineAskPassedOver(), forgetGateWords() (+31 more)
 
 ### Community 89 - "buildBundle"
 Cohesion: 0.21
 Nodes (13): buildBundle(), buildManifest(), enforceTotalBudget(), redactString(), redactValue(), safeIso(), stage(), stageContent() (+5 more)
 
-### Community 90 - "docsRoot"
-Cohesion: 0.13
-Nodes (24): carryPendingPersonLines(), clearTurnMarker(), creationHeartbeat(), docsDir(), docsRoot(), engineReadDirFor(), hooksHealthReadDir(), humanTurnMarkerPath() (+16 more)
+### Community 90 - "isReadOnlyEngineProbe"
+Cohesion: 0.03
+Nodes (140): saySecretMaskedOnce(), broughtFilesNote(), bodyRuns(), otherWorkNote(), showsGateAgain(), addPendingPersonLines(), carryPendingPersonLines(), clearUnitsReposAsked() (+132 more)
 
 ### Community 91 - "mobile/package.json"
 Cohesion: 0.07
@@ -858,21 +862,21 @@ Nodes (36): dependencies, expo@~58.0.25, expo-camera@~58.0.14, expo-constants@~5
 Cohesion: 0.06
 Nodes (35): Architecture Patterns, CQRS (Command Query Responsibility Segregation), Decision Framework, Description, Description, Description, Description, Description (+27 more)
 
-### Community 93 - "aidlc-windows-uninstall.ts"
-Cohesion: 0.11
-Nodes (38): windowsLauncherHelperCheck(), windowsRecoveryCheck(), installRoot(), machineTransactionRoot(), windowsUninstallFencePath(), assertDeletionPlan(), BOUNDED_DELETION_SCRIPT, cleanupWorkingDirectory() (+30 more)
+### Community 93 - "planCodexEntries"
+Cohesion: 0.15
+Nodes (23): codexFrameworkAssignmentMatch(), codexFrameworkAssignments(), codexFrameworkLeaves(), codexFrameworkValueEntries(), codexSections(), codexValueEntry(), codexValueText(), isTomlTable() (+15 more)
 
 ### Community 94 - "yamlScalarValue"
 Cohesion: 0.33
 Nodes (12): blockYamlListHasValue(), flowListRe(), flowListValues(), ideAgentIsDispatchable(), inlineYamlListHasValue(), installedIdeAgentIsDispatchable(), mergeListField(), removeListField() (+4 more)
 
-### Community 95 - "handlePrepare"
-Cohesion: 0.14
-Nodes (36): appendSlug(), emitRefsList(), filterProducesByKind(), parseRefsList(), removeSlug(), worktreeRecordRoot(), worktreeRuntimeGraphPath(), worktreeStateFilePath() (+28 more)
+### Community 95 - "aidlc-review-records.ts"
+Cohesion: 0.11
+Nodes (22): isReviewRecord(), findingsReportUnreadable(), findingsReportUnreadableMessage(), markdownRow(), parseReviewerFindingsReport(), reportTable(), REVIEW_FINDING_FIXED_STATUS_VALUES, REVIEW_FINDING_STATUS_VALUES (+14 more)
 
 ### Community 96 - "aidlc-doctor.ts"
-Cohesion: 0.08
-Nodes (52): cmd(), colorEnabled(), ColorStream, configureColor(), decisions, dim(), errorLabel(), failVerdict() (+44 more)
+Cohesion: 0.05
+Nodes (96): InstallRecord, cmd(), colorEnabled(), ColorStream, configureColor(), decisions, dim(), errorLabel() (+88 more)
 
 ### Community 97 - "Non-Functional Requirement Design Patterns"
 Cohesion: 0.06
@@ -882,9 +886,9 @@ Nodes (33): Algorithms, Algorithms, Application, Approaches, Bulkhead, Cache-Asi
 Cohesion: 0.06
 Nodes (33): Applications, Autosave, Bottom Tab Bar (Mobile), Breadcrumbs, Definition, Design Approach, Drag and Drop, Error Prevention Patterns (+25 more)
 
-### Community 99 - "Stream"
+### Community 99 - "aidlc-review-freeze.ts"
 Cohesion: 0.20
-Nodes (3): StoredFile, DocumentTextExtractor, LocalFileStorage
+Nodes (20): blockReason(), checkFreeze(), FreezeVerdict, judgeFreeze(), REVIEW_FREEZE_FALLBACK_GUIDANCE, reviewFreezeRecoveryGuidance(), reviewerScopeStandsAside(), run() (+12 more)
 
 ### Community 100 - "aidlc-markdown.ts"
 Cohesion: 0.09
@@ -903,44 +907,44 @@ Cohesion: 0.15
 Nodes (25): clamp(), computeCoordsFromPlacement(), convertValueToCoords(), detectOverflow(), evaluate(), expandPaddingObject(), fn(), getAlignment() (+17 more)
 
 ### Community 104 - "aidlc-orchestrate.ts"
-Cohesion: 0.01
-Nodes (555): broughtFilesNote(), bodyRuns(), showsGateAgain(), checkboxIsUnitProjection(), ledgerStageActivity(), approvedComposerPlan(), keptComposerPlans(), openComposerScores() (+547 more)
+Cohesion: 0.02
+Nodes (426): Artifact paths are engine-resolved (no stage `.md` hardcodes a root), checkpointPolicyEnabled(), consumedArtifactProducerCollisions(), consumersOf(), loadGraph(), producersOf(), subgraphForScope(), validateGrid() (+418 more)
 
 ### Community 105 - "aidlc-metrics.ts"
-Cohesion: 0.14
-Nodes (24): buildMagnitudeLines(), buildStatsdLine(), buildTagString(), emitMetricForAuditEvent(), extraHeaderLines(), _host, isMetricDispatchEnvelope(), MetricContext (+16 more)
-
-### Community 106 - "aidlc-worktree.ts"
 Cohesion: 0.08
-Nodes (33): gitSubmoduleNames(), BoltIdentity, cleanFilteredRawLines(), EmitErrorMessage, filteredRawIndexEntries(), workspaceSourcePathIsExcluded(), AuditMatch, BoltSubmoduleCopy (+25 more)
+Nodes (32): buildMagnitudeLines(), buildStatsdLine(), buildTagString(), emitMetricForAuditEvent(), extraHeaderLines(), _host, isMetricDispatchEnvelope(), MetricContext (+24 more)
+
+### Community 106 - "aidlc-guard-operation.ts"
+Cohesion: 0.16
+Nodes (18): isSwitchableGuardFence(), SwitchableGuardFence, defaultInvocationMode(), GUARD_REMEDY_WORDING, guardOperationInvocation(), guardOperationMatchesCommand(), guardOperationMatchesEngineArgs(), GuardRemedyWording (+10 more)
 
 ### Community 107 - "Procedure"
 Cohesion: 0.06
 Nodes (32): 2.1 ARS Components, 2.2 Estimating Each Component, 2.3 Computing ARS (deterministic — never by hand), 2.4 ARS → Workflow Shape (guidance, not prescription), Adversarial Framing — Justify Inclusion AND Exclusion, Boundaries, Citing Evidence, CodeKB Readiness Gate (+24 more)
 
-### Community 108 - "activateReserved"
-Cohesion: 0.19
-Nodes (28): activeExecutablePath(), activeVersionPath(), commandPath(), readActiveExecutable(), readVersionMarker(), versionsRoot(), activateReserved(), commandOwnedByInstaller() (+20 more)
+### Community 108 - "handleSurface"
+Cohesion: 0.14
+Nodes (21): approvedTogetherStage(), assertActiveStage(), assertSelectionsFileHome(), correctionFlags(), fail(), handleSurface(), isRecord(), main() (+13 more)
 
 ### Community 109 - "aidlc-archive.ts"
 Cohesion: 0.33
 Nodes (9): ArchiveEntry, createTarGz(), extractTarGz(), octal(), readTarGz(), safePath(), tarOctal(), tarPath() (+1 more)
 
 ### Community 110 - "compose.ts"
-Cohesion: 0.07
-Nodes (39): composeLockRetries(), copyChannelTokens(), dropLine(), _drops, DropSeverity, firstPluginFieldInPlugin(), flushDrops(), flushInstalledToolPayloadDrops() (+31 more)
+Cohesion: 0.08
+Nodes (31): composeLockRetries(), copyChannelTokens(), dropLine(), _drops, DropSeverity, firstPluginFieldInPlugin(), HARNESS_DIR, HARNESS_NAME (+23 more)
 
 ### Community 111 - "compose"
-Cohesion: 0.10
-Nodes (34): compose(), copilotNativeAgentPrecheck(), copyTreeNoClobber(), doctorScriptOwnershipPrecheck(), frontmatter(), frontmatterName(), frontmatterScalar(), hashProse() (+26 more)
+Cohesion: 0.11
+Nodes (21): compose(), copyTreeNoClobber(), doctorScriptOwnershipPrecheck(), hashProse(), installedCopyAction(), kiroNativeAgentPrecheck(), locateAnchor(), mergeConsumes() (+13 more)
 
 ### Community 112 - "Code Generation Patterns"
 Cohesion: 0.06
 Nodes (30): After Validation, Boundary Definition, By Feature (Recommended), By Layer (Avoid for Medium-Large Projects), Clean Code Principles, Code Generation Checklist, Code Generation Patterns, Code Organization (+22 more)
 
-### Community 113 - "handleMerge"
-Cohesion: 0.19
-Nodes (24): boltSubmoduleCopies(), clashShape(), combinedLine(), combinedSinceMerge(), countFiles(), currentSha(), gitlinkPaths(), gitPaths() (+16 more)
+### Community 113 - "claimUnit"
+Cohesion: 0.17
+Nodes (20): clearUnitScopeStamp(), ensureCloneId(), invalidateLiveClaimPayloadCache(), unitReleasePendingPath(), writeUnitScopeStamp(), readUnitScopeStamp(), unitScopePath(), adoptUnit() (+12 more)
 
 ### Community 114 - "AWS Cost Optimization Patterns"
 Cohesion: 0.07
@@ -954,9 +958,9 @@ Nodes (29): AWS Well-Architected Framework, Best Practices, Best Practices, Best
 Cohesion: 0.07
 Nodes (28): SECRET_SHAPES, ARCHIVED_FROM_FIELD, AUDIT_EVENT_ALLOWLIST, AUDIT_FIELD_ALLOWLIST, AuditEvent, BUNDLE_SCHEMA_VERSION, BundleResult, DiagnosisInput (+20 more)
 
-### Community 117 - "handlePurge"
-Cohesion: 0.18
-Nodes (19): assertNoSymlinkedAncestor(), assertNotSiblingWorktree(), assertParentInsideCheckout(), canonicalise(), error(), handleList(), handlePurge(), handleRestore() (+11 more)
+### Community 117 - "cachedUnitClaimOverview"
+Cohesion: 0.17
+Nodes (19): claimGenerationKey(), claimGenerationsPath(), claimRegistryCachePath(), clearClaimGeneration(), readClaimGenerations(), readUnitClaimRegistryCache(), writeClaimGeneration(), writeUnitClaimRegistryCache() (+11 more)
 
 ### Community 118 - "ActivityDetailScreen.tsx"
 Cohesion: 0.16
@@ -967,16 +971,16 @@ Cohesion: 0.07
 Nodes (28): Access Control, Assertion Tests (Fine-Grained), AWS CDK Best Practices, CDK Aspects for Compliance, CDK Testing, Common Compliance Aspects, Construct Design Patterns, Construct Levels (+20 more)
 
 ### Community 120 - "pluginKiroAgentCopy"
-Cohesion: 0.33
-Nodes (10): disallowedToolsValues(), kiroNativeAgentPrecheck(), kiroNativeAgentRefusal(), migrateExistingKiroAgent(), olderKiroAgentCopy(), pluginAgentDispatchLines(), pluginAgentLines(), pluginKiroAgentCopy() (+2 more)
+Cohesion: 0.46
+Nodes (8): disallowedToolsValues(), kiroNativeAgentRefusal(), migrateExistingKiroAgent(), olderKiroAgentCopy(), pluginAgentDispatchLines(), pluginAgentLines(), pluginKiroAgentCopy(), projectKiroNativeAgent()
 
 ### Community 121 - "client.ts"
 Cohesion: 0.13
 Nodes (22): authApi, api, ApiError, loadAuthToken(), ProblemDetails, readBody(), request(), setAuthToken() (+14 more)
 
 ### Community 122 - "Event Registry (131 events, 27 categories)"
-Cohesion: 0.07
-Nodes (28): Artifact Events (3 events — hook-emitted), Ceremony Events (1 event), Commit Provenance (1 event), Construction Bolt Events (4 events), Documents (3 events), Error/Recovery Events (3 events), Event Registry (131 events, 27 categories), Guard Refusal Events (2 events - hook-emitted) (+20 more)
+Cohesion: 0.08
+Nodes (26): Artifact Events (3 events — hook-emitted), Ceremony Events (1 event), Commit Provenance (1 event), Construction Bolt Events (4 events), Documents (3 events), Error/Recovery Events (3 events), Event Registry (131 events, 27 categories), Guard Refusal Events (2 events - hook-emitted) (+18 more)
 
 ### Community 123 - "aidlc-documentkb-schema.ts"
 Cohesion: 0.13
@@ -991,20 +995,20 @@ Cohesion: 0.07
 Nodes (26): Alerting Requirements Template, Authentication Requirements, Authorization Requirements, Availability Targets and Their Implications, Capacity Planning Template, Common Performance Targets by Application Type, Compliance Requirements, Data Protection Requirements (+18 more)
 
 ### Community 126 - "e2e/recruitment-tv3.mjs"
-Cohesion: 0.22
-Nodes (14): base, email, exercise(), login(), password, pdf, request(), run (+6 more)
+Cohesion: 0.19
+Nodes (16): base, email, exercise(), login(), password, pdf, request(), run (+8 more)
 
 ### Community 127 - "aidlc-init.ts"
 Cohesion: 0.02
-Nodes (229): aidlcSkillRel(), aidlcSkillsDirs(), applyProjectFlagsToProjection(), composedPluginNames(), insideGitRepository(), refreshedTablesRel(), hostToolPath(), parseJson() (+221 more)
+Nodes (301): emitResult(), failure(), success(), usage(), valueAfter(), valuesAfter(), availableScopeNames(), codexHookTrustStep() (+293 more)
 
-### Community 128 - "resolveWorkflowSelection"
-Cohesion: 0.04
-Nodes (129): bindCreatedIntentToInvokingSession(), handSayOnceNote(), relayEngineError(), run(), run(), run(), switchOffContext(), stageGraphDrift() (+121 more)
+### Community 128 - "aidlc-session-start.ts"
+Cohesion: 0.05
+Nodes (108): run(), switchOffContext(), stageGraphDrift(), refreshActiveMemory(), trackedKiroIdeSteeringAsk(), anyIntentRecordExists(), appendIntentToRegistry(), chatNewest() (+100 more)
 
 ### Community 129 - "aidlc-review-brief.ts"
-Cohesion: 0.04
-Nodes (125): ConstructionCheckpointKind, asksForHelp(), isReviewRecord(), pairedReviewRecordForCompletion(), parseReviewRecordBytes(), printUsageAndExit(), readReviewRecord(), reviewArtifactEntries() (+117 more)
+Cohesion: 0.10
+Nodes (29): ReviewFingerprintStage, ApprovalDecider, ApprovalDecision, approveAcceptsLine(), changedUnitSourcePaths(), DECIDE_ONE_WAYS, DerivedReviewFindingsList, FINDING_FLAGS (+21 more)
 
 ### Community 130 - "writeExport"
 Cohesion: 0.33
@@ -1019,12 +1023,12 @@ Cohesion: 0.08
 Nodes (24): Breakpoint Strategy (Mobile-First), Content Grouping Strategies, Content Priority Shifting, Data Tables, Feedback & States, Forms, Information Architecture, Interaction Patterns Reference (+16 more)
 
 ### Community 133 - "validSessionId"
-Cohesion: 0.13
-Nodes (39): ACTIVE_MEMORY_DIR, kiroIdeSteering(), bundleDigest(), chatHoldsRules(), chatNeedsPersona(), claudeImportedFiles(), clearRulesDelivered(), DeliveryRecord (+31 more)
+Cohesion: 0.14
+Nodes (34): ACTIVE_MEMORY_DIR, CHAT_NAMING_HOSTS, bundleDigest(), chatHoldsRules(), claudeImportedFiles(), DeliveryRecord, deliveryRecordPath(), fileHashes() (+26 more)
 
-### Community 134 - "onboard"
-Cohesion: 0.21
-Nodes (18): assertPublishable(), collectStaleJournals(), deleteDerivedText(), documentDir(), isLiveTxnDir(), journalDir(), journalTxnDir(), onboard() (+10 more)
+### Community 134 - "fail"
+Cohesion: 0.25
+Nodes (19): readUnitMergeTransaction(), unitMergeTransactionPath(), writeUnitMergeTransaction(), activeIdentity(), assertMainCheckout(), assertTransactionIdentity(), currentPinnedClaim(), fail() (+11 more)
 
 ### Community 135 - "Architecture Reviewer"
 Cohesion: 0.08
@@ -1046,13 +1050,13 @@ Nodes (22): Complex project indicators, Configuration rationale format, CONSTRUC
 Cohesion: 0.09
 Nodes (22): Categories, Category Definitions, Classification Method, Component Definitions, Decision Matrix Template, Example, Formula, Formula (+14 more)
 
-### Community 140 - "foldTranscriptIntoLedger"
-Cohesion: 0.22
-Nodes (18): cursorsLackByteOffset(), emptyLedger(), foldTranscriptIntoLedger(), intentUsageKey(), ledgerOnDiskIsCurrent(), ledgerPath(), loadLedger(), readCurrentTranscriptPath() (+10 more)
+### Community 140 - "landGit"
+Cohesion: 0.23
+Nodes (18): assertLandCandidateBoundary(), candidateBoundary(), candidateChangedPaths(), CandidateExactPolicyError, checkpointMainMetadata(), gitObjectAt(), gitOutput(), inspectLandedTree() (+10 more)
 
 ### Community 141 - "aidlc-unit.ts"
 Cohesion: 0.05
-Nodes (146): claimRegistryCachePath(), clearUnitScopeStamp(), ensureCloneId(), invalidateLiveClaimPayloadCache(), loadStageGraphAll(), parseArgs(), parseBoltDag(), readApplicableTeamUnitScopeStamp() (+138 more)
+Nodes (55): markedPart(), onlyMarkedPartChanged(), CachedUnitClaim, computeBatches(), extractYamlUnitsBlock(), loadStageGraphAll(), parseBoltDag(), teamSkeletonOn() (+47 more)
 
 ### Community 142 - "expo"
 Cohesion: 0.09
@@ -1071,8 +1075,8 @@ Cohesion: 0.08
 Nodes (34): defaults, name, runs-on, steps, concurrency, cancel-in-progress, group, defaults (+26 more)
 
 ### Community 146 - "withAgentNotes"
-Cohesion: 0.10
-Nodes (24): answerModeNote(), askPrompt(), autonomyChoiceNote(), briefNote(), ceremonyNote(), contextNote(), gateOnlyNote(), inputPathInWords() (+16 more)
+Cohesion: 0.09
+Nodes (27): answerModeNote(), askChoices(), askPrompt(), autonomyChoiceNote(), briefNote(), ceremonyNote(), contextNote(), fixedLabelArg() (+19 more)
 
 ### Community 147 - "InternshipRegistry.test.js"
 Cohesion: 0.18
@@ -1087,7 +1091,7 @@ Cohesion: 0.10
 Nodes (20): Adversarial Posture, Advisory Dispatch, Core Review Questions, Files and commands, How to Lodge Review Comments, Intent Capture Grounding Review, Key Principles, Mockups/Wireframes (+12 more)
 
 ### Community 150 - "crawl_jobs_dthu.py"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (12): clean_html_text(), download_logo(), fetch_topdev(), fetch_vietnamworks(), infer_internship_type(), infer_work_mode(), main(), get_or_register_company() (+4 more)
 
 ### Community 151 - "Wireframing Guide"
@@ -1102,17 +1106,17 @@ Nodes (19): Approaches, Bottom-Up Calculation (More Reliable), Build vs Buy Asse
 Cohesion: 0.10
 Nodes (19): Common Pitfalls, Document Analysis, Interview Question Templates, Key Insight, Method, Observation (Contextual Inquiry), Preparation, Progression (+11 more)
 
-### Community 154 - "aidlc-sensor-type-check.ts"
-Cohesion: 0.21
-Nodes (16): sensorsDir(), projectPackage(), Args, filterToFilePath(), findTsconfig(), main(), parseArgs(), ParsedError (+8 more)
+### Community 154 - "transactActiveDirectiveTarget"
+Cohesion: 0.20
+Nodes (12): ActiveDirectiveLockContendedError, ActiveDirectiveLockFolderHeldError, activeDirectiveLockHeldAfterStepLine(), activeDirectiveLockHeldLine(), activeDirectiveLockHeldNote(), transactActiveDirectiveTarget(), lockFolderHeldGiveUpMs(), lockFolderHeldLine() (+4 more)
 
 ### Community 155 - "sqlserver"
 Cohesion: 0.09
 Nodes (26): ACCEPT_EULA, MSSQL_PID, MSSQL_SA_PASSWORD, interval, retries, start_period, test, timeout (+18 more)
 
-### Community 156 - "Phần B — Phân hệ Thực tập (Đăng ký, Phê duyệt, Phân công) & Theo dõi quá trình"
-Cohesion: 0.12
-Nodes (17): 0. Tổng quan hợp nhất — Thành viên 1 (Nhóm trưởng), 3.1 Ma trận chức năng theo 4 vai trò, 3.2 Tóm tắt các Use Case đặc tả, 3. Danh mục chức năng & Use Case của Thành viên 1 (Nhóm trưởng), 4.1 Luồng đăng ký thực tập 3 nguồn & phân công, 4.2 Vòng đời trạng thái `INTERNSHIPS.status`, 4.3 Luồng theo dõi quá trình & xử lý đổi nơi thực tập, 4. Sơ đồ quy trình & Vòng đời trạng thái (+9 more)
+### Community 156 - "deriveReviewFindingsList"
+Cohesion: 0.30
+Nodes (12): reviewRecordDerivedFindings(), reviewRecordFindings(), deriveReviewFindingsList(), legacySeed(), parseReviewArtifact(), reviewFindingsText(), parseReviewSection(), readFindingsTable() (+4 more)
 
 ### Community 157 - "Stage Protocol"
 Cohesion: 0.11
@@ -1126,33 +1130,33 @@ Nodes (18): AI and agent output, Collections and lists, Concurrency, jobs, and s
 Cohesion: 0.11
 Nodes (18): Authorization Rules, Business Logic Modeling, Business Rule Specification Format, Business Rule Specification Patterns, Calculation Rules, Domain Entity Design, Entity Identification Checklist, Entity Specification Template (+10 more)
 
-### Community 160 - "execute"
-Cohesion: 0.13
-Nodes (29): bunExecutable(), errorMessage(), execute(), hookTrace(), loadDelegate(), readStdin(), readStdinWithTimeout(), renderAllHelp() (+21 more)
+### Community 160 - "approvalDecisions"
+Cohesion: 0.27
+Nodes (12): approvalDecisions(), approvalDispositionField(), dispositionKey(), dispositionStages(), fixRequestedKeys(), gateFindings(), parseFindingDispositionSpec(), rejectedFindingDispositionField() (+4 more)
 
 ### Community 161 - "aidlc-plugin-create.ts"
-Cohesion: 0.20
-Nodes (18): agent(), createPluginScaffold(), displayPath(), formatResult(), main(), manifest(), pluginCreateJson(), PluginCreateResult (+10 more)
+Cohesion: 0.21
+Nodes (17): agent(), createPluginScaffold(), displayPath(), formatResult(), main(), manifest(), pluginCreateJson(), PluginCreateResult (+9 more)
 
-### Community 162 - "AskDirectiveBase"
-Cohesion: 0.15
-Nodes (13): AskDirectiveBase, ComposeOfferAskDirective, ConstructionStaffingAskDirective, IntentPickAskDirective, LegacyPlanApprovalRecoveryAskDirective, NewWorkRoutingAskDirective, PlanApprovalAskDirective, ProjectTypeAskDirective (+5 more)
+### Community 162 - "aidlc-sensor-schema.ts"
+Cohesion: 0.27
+Nodes (11): blockMappingLines(), mappingKeys(), parseSensorManifest(), REQUIRED_FIELDS, requireEnumValue(), requireExactValue(), requireNonEmptyString(), splitFlowMapping() (+3 more)
 
 ### Community 163 - "Branching Strategies"
-Cohesion: 0.11
-Nodes (18): Branching Strategies, Execution runbook, Execution runbook, Execution runbook, Execution runbook, Execution runbook, Failure modes, Failure modes (+10 more)
+Cohesion: 0.08
+Nodes (26): Abort response (success), Branching Strategies, Create response (success), Discard response, Execution runbook, Execution runbook, Execution runbook, Execution runbook (+18 more)
 
-### Community 164 - "IReadOnlyList"
+### Community 164 - "Task"
 Cohesion: 0.03
-Nodes (27): VectorPoint, VectorSearchHit, VectorStoreHealth, CriterionTemplate, EvaluationDto, KbAnalyticsDto, KbCategoryStat, KbRecentQuestionDto (+19 more)
+Nodes (41): ChainRecord, IBlockchainGateway, ChainId, ContractAddress, IssuerAddress, IDocumentTextExtractor, IVectorStore, ProviderName (+33 more)
 
-### Community 165 - "resolveHarnessPath"
-Cohesion: 0.09
-Nodes (32): Authored fields, Body compartments, Compile + drift invariant, Computed fields, Cross-references, File layout, Future extensions — reserved namespace, Stage Definition Format (+24 more)
+### Community 165 - "aidlc-validate.ts"
+Cohesion: 0.25
+Nodes (13): PHASES, extractBodySection(), findStageFile(), getHeaderField(), handleOutputs(), isOutputReferenced(), isPhase(), jsonError() (+5 more)
 
-### Community 166 - "protectedShell"
-Cohesion: 0.23
-Nodes (12): shellCommandInvocationDetails(), shellCommandInvocations(), executableName(), heredocPipeline(), interpreter(), interpreterReadsCode(), literalShellOutput(), protectedHeredoc() (+4 more)
+### Community 166 - "kiroPluginAgentPrechecks"
+Cohesion: 0.30
+Nodes (12): copilotNativeAgentPrecheck(), frontmatter(), frontmatterName(), frontmatterScalar(), installedNameCollisionPrecheck(), installedNameRefusal(), installedNameRoster(), kiroPluginAgentPrechecks() (+4 more)
 
 ### Community 167 - "components.json"
 Cohesion: 0.11
@@ -1186,13 +1190,13 @@ Nodes (16): Aggregates, Anti-Corruption Layer (ACL), Bounded Contexts, Context M
 Cohesion: 0.12
 Nodes (16): Artifact Management, Branch Strategies, CD Pipeline Patterns, CI/CD Pipeline Patterns, CI Pipeline Stages, Continuous Delivery, Continuous Deployment, GitFlow (+8 more)
 
-### Community 175 - "aidlc-sensor-required-sections.ts"
-Cohesion: 0.29
-Nodes (12): sensorFireUsage(), evaluate(), evaluatePathSet(), fail(), Flags, main(), parseFlags(), parseH2Headings() (+4 more)
+### Community 175 - "EmbeddingOptions"
+Cohesion: 0.15
+Nodes (12): EmbeddingOptions, ApiKey, BaseUrl, Dimensions, Model, Provider, VectorStoreOptions, ApiKey (+4 more)
 
 ### Community 176 - "JobPages.tsx"
-Cohesion: 0.06
-Nodes (49): AdminFormsPage, HERO_IMAGES, MaintenancePageProps, PeriodStatusBadge(), badgeVariants, ButtonProps, CardDescription(), CardFooter() (+41 more)
+Cohesion: 0.07
+Nodes (42): AdminFormsPage, MaintenancePageProps, badgeVariants, ButtonProps, CardDescription(), CardFooter(), DialogClose, DialogTrigger (+34 more)
 
 ### Community 177 - "compilerOptions"
 Cohesion: 0.12
@@ -1206,9 +1210,9 @@ Nodes (15): Driver, During the Session, Ending a Session, Facilitator (optional,
 Cohesion: 0.28
 Nodes (14): entry(), FRONT_GATED_TARGETS, FrontGatedTarget, frontGateSkips(), isFrontGatedTarget(), list(), markHolds(), newestInput() (+6 more)
 
-### Community 180 - "aidlc-questions.ts"
-Cohesion: 0.11
-Nodes (32): answered(), ASKING_ROWS, blockFields(), boxQuestionId(), CHECKPOINT_TYPES, ENGINE_ASK_TYPES, Ledger, LedgerEntry (+24 more)
+### Community 180 - "aidlc-record-human-turn.ts"
+Cohesion: 0.04
+Nodes (85): carriesSeveralPicks(), extractOptionLabels(), extractQuestionText(), extractResponseText(), helpRelay(), MessageParse, messageParse(), PAST_REVIEW_REQUEST (+77 more)
 
 ### Community 181 - ".newflow.mjs"
 Cohesion: 0.13
@@ -1287,12 +1291,12 @@ Cohesion: 0.08
 Nodes (33): UNIT_KINDS, ARS_COMPONENT_KEYS, ARS_COST_MAX, ARS_COST_MIN, ARS_KEYS, ARS_PROJECT_TYPE_KEYS, ARS_ROLES, ArsComponentKey (+25 more)
 
 ### Community 200 - "auditBlockField"
-Cohesion: 0.04
-Nodes (151): stoppedReviewNote(), unitReopenMovedTo(), latestWorktreeCreationFields(), approvalKeptOverScopeChange(), fingerprintKeptOverScopeChange(), isCheckpointAsk(), isCheckpointGate(), Snapshot (+143 more)
+Cohesion: 0.02
+Nodes (286): retainedUnitWorkRecorded(), stoppedReviewNote(), unitReopenMovedTo(), Guard Policy Events (5 events), readKept(), latestWorktreeCreationFields(), worktreeBaseFields(), withoutUnitClaims() (+278 more)
 
-### Community 201 - "rebindDocument"
-Cohesion: 0.41
-Nodes (12): appendAuditEntryAtPathUnlocked(), applyDocumentAuditEvent(), documentAuditState(), emitDocumentUpdated(), ensureDocumentAssociationAudit(), ensureDocumentRemovalAudit(), ensureDocumentRevisionAudit(), rebindDocument() (+4 more)
+### Community 201 - "installedAidlcLib"
+Cohesion: 0.27
+Nodes (11): installedStageSchemaPrecheck(), unsupportedRuntimeModePrecheck(), flushDrops(), flushInstalledToolPayloadDrops(), installedAidlcLib(), installedSchemaAccepts(), installedStageSchema(), removeDropFile() (+3 more)
 
 ### Community 202 - "Project-Level Rules"
 Cohesion: 0.14
@@ -1350,17 +1354,17 @@ Nodes (12): AI-DLC Document Knowledge, Classification, Purpose, Scoping a docume
 Cohesion: 0.15
 Nodes (12): Acting on a step, AI-DLC (opencode harness), Branching a `run-stage` on its gate, Composing a workflow plan (the adaptive composer), Execution Quality — the conductor's craft, Harness notes (opencode), Key Principles, New work while an intent is active — offer a second intent (+4 more)
 
-### Community 216 - "CompanyMember"
-Cohesion: 0.13
-Nodes (29): 18.2 Phạm vi vận hành, xác thực, Blockchain và RAG Chatbot, CompanyMember, Company, CompanyId, CreatedAt, MemberRole, Position, User (+21 more)
+### Community 216 - "DateTime"
+Cohesion: 0.02
+Nodes (122): 18.2 Phạm vi vận hành, xác thực, Blockchain và RAG Chatbot, DateTimeExtensions, InternshipAccessInfo, AdminStats, CountBy, DashboardService, LaggingStudent, MeetingDto (+114 more)
 
 ### Community 217 - "runDiagnosis"
-Cohesion: 0.16
-Nodes (14): checkboxEdit(), checkboxStateBySlug(), extractCurrentStage(), extractStatus(), fmtMs(), gateOutcome(), hashSlugForDisplay(), lastEventIndex() (+6 more)
+Cohesion: 0.22
+Nodes (11): checkboxEdit(), checkboxStateBySlug(), extractCurrentStage(), extractStatus(), gateOutcome(), lastEventIndex(), newestStageSourceMtime(), reconstructTimeline() (+3 more)
 
 ### Community 218 - "isoTimestamp"
-Cohesion: 0.05
-Nodes (98): recordsHelpers(), recordSubagentDispatch(), run(), recordGuardDisabled(), run(), carriesSeveralPicks(), extractOptionLabels(), extractQuestionText() (+90 more)
+Cohesion: 0.09
+Nodes (70): isPendingSubagentStop(), run(), run(), recordsHelpers(), recordSubagentDispatch(), run(), run(), bindCreatedIntentToInvokingSession() (+62 more)
 
 ### Community 219 - "root-blocks/opencode.json"
 Cohesion: 0.15
@@ -1398,17 +1402,17 @@ Nodes (11): 1. Stream-Aligned Team, 2. Platform Team, 3. Enabling Team, 4. Compl
 Cohesion: 0.17
 Nodes (11): Delivery Planning Structure, INVEST Criteria Checklist, MoSCoW (preferred for MVP definition), MVP Definition Criteria, Persona Development, Prioritization Frameworks, Product Guide, RICE Scoring (preferred for backlog ranking) (+3 more)
 
-### Community 228 - "unattendedHumanPresenceHint"
-Cohesion: 0.30
-Nodes (12): guardSwitchRefusal(), hookActivation(), hooksNeverRanHere(), hooksOffAgentStep(), hookStatusPathLinked(), humanTurnMintAllowed(), inHostShell(), personAtOwnTerminal() (+4 more)
+### Community 228 - "Stage Definition Format"
+Cohesion: 0.20
+Nodes (9): Authored fields, Body compartments, Compile + drift invariant, Computed fields, Cross-references, File layout, Future extensions — reserved namespace, Stage Definition Format (+1 more)
 
 ### Community 229 - "InternshipRegistry"
 Cohesion: 0.13
 Nodes (20): InternshipRegistry, Issued, IssuerUpdated, Revoked, getRecord(), issue(), issuers(), revoke() (+12 more)
 
-### Community 230 - "aggregateUsageAuditFields"
-Cohesion: 0.21
-Nodes (12): modelRatesPath(), resolveDataDir(), stageGraphPath(), aggregateUsageAuditFields(), computeCost(), formatByCost(), formatModelCost(), hasAnyTokens() (+4 more)
+### Community 230 - "renderReviewBrief"
+Cohesion: 0.27
+Nodes (10): entryUnit(), main(), parseCliFlags(), readReviewArtifactContexts(), renderReviewBrief(), renderSummaryConfirmationBrief(), reviewBriefUsage(), reviewedWorkChanged() (+2 more)
 
 ### Community 231 - "scripts"
 Cohesion: 0.22
@@ -1416,11 +1420,11 @@ Nodes (9): scripts, balance:amoy, compile, deploy:amoy, deploy:local, deploy:loc
 
 ### Community 232 - "writeActiveDirectiveMarker"
 Cohesion: 0.06
-Nodes (71): advanceContinuationCursor(), approvedPlanCopyPath(), claimOverOwnJump(), clearPlanApprovalLegacyRecovery(), clearPlanApprovalLegacyWindowsForMarker(), clearPlanApprovalViolation(), clearSessionPlanApprovalBypass(), codeGenerationSourceFloorForPublication() (+63 more)
+Nodes (77): advanceContinuationCursor(), approvedPlanCopyPath(), claimOverOwnJump(), clearPlanApprovalChallenge(), clearPlanApprovalLegacyOffer(), clearPlanApprovalLegacyRecovery(), clearPlanApprovalLegacyWindow(), clearPlanApprovalLegacyWindowsForMarker() (+69 more)
 
-### Community 233 - "Response contract"
-Cohesion: 0.25
-Nodes (8): Abort response (success), Create response (success), Discard response, Merge response (conflict), Merge response (success), Merge response (the person's hook refused the commit), Response contract, Restore or purge set-aside work
+### Community 233 - "LlmOptions"
+Cohesion: 0.20
+Nodes (10): LlmOptions, ApiKey, BaseUrl, FallbackModel, MaxOutputTokens, Model, Provider, Temperature (+2 more)
 
 ### Community 234 - "ActivityDetailScreen"
 Cohesion: 0.24
@@ -1514,9 +1518,9 @@ Nodes (10): Code Style, Corrections, Deployment, Forbidden, Guard Policy, Mandat
 Cohesion: 0.18
 Nodes (10): Code Style, Corrections, Deployment, Forbidden, Guard Policy, Mandated, Team-Level Rules, Testing Posture (+2 more)
 
-### Community 257 - "extractDocument"
-Cohesion: 0.32
-Nodes (8): configuredTimeoutFor(), detectMimeFromRow(), extractDocument(), extractorArgvFor(), pdfGoesPastPageCap(), probeExtractor(), shouldRetryExtraction(), documentExtractors()
+### Community 257 - "idSuffix"
+Cohesion: 0.36
+Nodes (9): cachedClaimFanoutActive(), claimPayloadAtTip(), claimRegistryGit(), claimRegistryRemote(), claimRegistryTips(), intentId8ForSelection(), intentId8IsAmbiguous(), liveClaimPayload() (+1 more)
 
 ### Community 258 - "new-wallet.js"
 Cohesion: 0.22
@@ -1570,13 +1574,13 @@ Nodes (9): API & Data Design, Build System & Quality, Code Generation & Implemen
 Cohesion: 0.20
 Nodes (9): Collaboration, Core Responsibilities, Key Principles, Memory Focus, Performance & NFR Validation, Quality Agent, Quality Metrics & Reporting, Test Case Design & Generation (+1 more)
 
-### Community 271 - "aidlc-kiro-chat-record.ts"
+### Community 271 - "applyPriorReport"
 Cohesion: 0.36
-Nodes (7): DEFAULT_AGENTS, globMatches(), KIRO_SESSION_DIR_RE, kiroAlwaysAllows(), kiroChatRecordPaths(), kiroDefaultAgentName(), KiroContextPressure
+Nodes (9): applyPriorReport(), applyReviewBody(), canonicalSeverity(), findingIdNumber(), findingSeverityRank(), nextFindingId(), reportNewFinding(), reviewerNote() (+1 more)
 
-### Community 272 - "readAuditSafely"
-Cohesion: 0.40
-Nodes (5): firstLineIsMarker(), isSymlink(), readAuditSafely(), withinProjectRoot(), auditShardDir()
+### Community 272 - "effectiveSupportAgentsForProject"
+Cohesion: 0.29
+Nodes (8): effectiveSupportAgents(), effectiveSupportAgentsForProject(), supportAgentsAtOpenGate(), narrateSpecialistStage(), peopleClause(), phaseInWords(), roleInWords(), stageOfPlan()
 
 ### Community 273 - "11. Subagent Return Summary"
 Cohesion: 0.20
@@ -1619,8 +1623,8 @@ Cohesion: 0.20
 Nodes (9): Capacity Planning Template, Common Performance Targets by Application Type, How to Define Performance Requirements, NFR Performance and Scalability Guide, Performance Anti-Requirements, Performance Requirement Benchmarking, Scalability Assessment Frameworks, Scalability Requirement Format (+1 more)
 
 ### Community 283 - "aidlc-sensor-linter.ts"
-Cohesion: 0.14
-Nodes (23): Args, buildViolations(), configFilePresent(), ESLintMessage, ESLintResult, findProjectRoot(), firstNonEmptyLine(), FLAT_CONFIG_FILES (+15 more)
+Cohesion: 0.08
+Nodes (39): sensorsDir(), projectPackage(), Args, buildViolations(), configFilePresent(), ESLintMessage, ESLintResult, findProjectRoot() (+31 more)
 
 ### Community 284 - "Test Strategy Patterns"
 Cohesion: 0.20
@@ -1634,9 +1638,9 @@ Nodes (9): AI-DLC Outcomes Pack, Classification, Purpose, Step 1: Read the aggre
 Cohesion: 0.20
 Nodes (9): AI-DLC Session Replay, Classification, Purpose, Step 1: Read the aggregates, Step 2: Read the narrative sources, Step 3: Render the replay, Step 4: Offer adjustments, Steps (+1 more)
 
-### Community 287 - "syncDocuments"
-Cohesion: 0.20
-Nodes (23): assertKnowledgeRootTrusted(), buildRow(), containedKbDescendant(), documentkbDir(), documentsDir(), emptyIndex(), indexPath(), portableSourcePath() (+15 more)
+### Community 287 - "onboard"
+Cohesion: 0.15
+Nodes (46): appendAuditEntryAtPathUnlocked(), isTombstoned(), applyDocumentAuditEvent(), assertKnowledgeRootTrusted(), assertPublishable(), buildRow(), collectStaleJournals(), containedKbDescendant() (+38 more)
 
 ### Community 288 - "protectedContent"
 Cohesion: 0.21
@@ -1644,7 +1648,7 @@ Nodes (21): apiMember(), apiReference(), apiToken(), argumentParts(), arrayLiter
 
 ### Community 289 - "aidlc-testing-posture.ts"
 Cohesion: 0.02
-Nodes (277): gatherApprovalEvidence(), gatherUnitEvidence(), planAppendixFor(), PlanStanding, clearEngineAskMark(), clearPlanApprovalChallenge(), clearPlanApprovalLegacyOffer(), clearPlanApprovalReceipt() (+269 more)
+Nodes (358): personIsEditingPlanFile(), PlanStanding, approvedPlanWords(), CHECK_GLOSS, ActiveDirectiveMarker, auditMark(), collectStalePlanApprovalReceipts(), contentBeforeTerminalReviewAppendix() (+350 more)
 
 ### Community 290 - "hardhat"
 Cohesion: 0.25
@@ -1739,7 +1743,7 @@ Cohesion: 0.25
 Nodes (7): AI-DLC Session Cost, Classification, Purpose, Step 1: Read the aggregates, Step 2: Render the report, Step 3: Surface advisory notes (optional, narrative only), Steps
 
 ### Community 313 - "crawl_dthu_portal.py"
-Cohesion: 0.22
+Cohesion: 0.20
 Nodes (15): classify_gallery(), classify_news(), clean_text_from_slice(), detect_img_ext_and_validate(), download_image(), embed_inline_images(), extract_pdf_text(), fetch_bytes() (+7 more)
 
 ### Community 314 - "tests/package.json"
@@ -1810,13 +1814,13 @@ Nodes (6): Corrections, Deployment Procedures, Incident Response, Infrastructure
 Cohesion: 0.29
 Nodes (6): compilerOptions, paths, strict, extends, include, expo/tsconfig.base
 
-### Community 331 - "aidlc-sensor-upstream-coverage.ts"
-Cohesion: 0.30
-Nodes (13): Consume, escapeRegex(), evaluateFolder(), evaluatePathSet(), fail(), Flags, isScaffolding(), main() (+5 more)
+### Community 331 - "aidlc-sensor-required-sections.ts"
+Cohesion: 0.15
+Nodes (27): asksForHelp(), printUsageAndExit(), sensorFireUsage(), evaluate(), evaluatePathSet(), fail(), Flags, main() (+19 more)
 
 ### Community 332 - "aidlc-kiro-hooks-off.ts"
-Cohesion: 0.27
-Nodes (12): clock(), KIRO_HOOKS_OFF_STEP, KiroHookOff, kiroHookOffLine(), kiroHooksOff(), kiroHooksOffNotices(), markKiroHooksOffSaid(), readSaid() (+4 more)
+Cohesion: 0.22
+Nodes (14): clock(), KIRO_HOOKS_OFF_STEP, KiroHookOff, kiroHookOffLine(), kiroHooksOff(), kiroHooksOffNotices(), markKiroHooksOffSaid(), readSaid() (+6 more)
 
 ### Community 333 - "Swarm Protocol Module"
 Cohesion: 0.22
@@ -1827,16 +1831,16 @@ Cohesion: 0.33
 Nodes (5): 13. Phase Boundary Verification, Phase boundary checks, Stage Protocol: Phase Boundary Verification, Verification process, When to verify
 
 ### Community 335 - "aidlc-bolt.ts"
-Cohesion: 0.12
-Nodes (43): AUTONOMY_MODES, boltUsage(), BOOLEAN_FLAGS, CHECKPOINT_ACTIONS, CHECKPOINT_FLAGS, CHECKPOINT_KINDS, checkpointFindingDispositions(), checkpointRejectedFindings() (+35 more)
+Cohesion: 0.13
+Nodes (42): AUTONOMY_MODES, boltUsage(), BOOLEAN_FLAGS, CHECKPOINT_ACTIONS, CHECKPOINT_FLAGS, CHECKPOINT_KINDS, checkpointFindingDispositions(), checkpointRejectedFindings() (+34 more)
 
 ### Community 336 - "Automatic Verification — Element-Level Traceability"
 Cohesion: 0.33
 Nodes (5): Automatic Verification — Element-Level Traceability, Per-Stage Coverage, Phase Check Output, Verification Process, When Verification Runs
 
-### Community 337 - "JobPost"
-Cohesion: 0.02
-Nodes (103): InternshipAccessInfo, ReportDto, JobPost, AcceptedCount, Allowance, Applications, ApprovedAt, ApprovedByUserId (+95 more)
+### Community 337 - "InternshipEnums.cs"
+Cohesion: 0.03
+Nodes (64): ApplicationStatus, Accepted, Expired, Interview, Offered, Rejected, Sent, UnderReview (+56 more)
 
 ### Community 338 - "CeremonyPolicy"
 Cohesion: 0.67
@@ -1877,6 +1881,14 @@ Nodes (4): Deviations, Interpretations, Open questions, Tradeoffs
 ### Community 347 - "Question Rendering — opencode harness annex"
 Cohesion: 0.40
 Nodes (4): Mandatory consolidated-summary checkpoint, Mechanism, Never echo the spec (non-negotiable), Question Rendering — opencode harness annex
+
+### Community 348 - "docsRoot"
+Cohesion: 0.43
+Nodes (7): clearTurnMarker(), docsRoot(), markHumanTurn(), markTurnEnd(), touchTurnMarker(), workflowIsCreated(), spaceRecordRoot()
+
+### Community 349 - "findingIsOpen"
+Cohesion: 0.33
+Nodes (7): applyDisposition(), dispositionIsDecision(), findingIsDecided(), findingIsOpen(), hydrateReviewArtifactContexts(), legacyRecordList(), withoutRoundMarks()
 
 ### Community 350 - "27_Tu_dien_Viet_tat_Thuat_ngu_Thuc_tap.md"
 Cohesion: 0.50
@@ -1958,9 +1970,9 @@ Nodes (3): AI-DLC - security-patch scope, Starting unrelated new work?, The loop
 Cohesion: 0.50
 Nodes (3): AI-DLC scopes and stages, Scope-to-Stage Mapping, Stage Graph
 
-### Community 370 - "12a. Reviewer Invocation"
-Cohesion: 0.22
-Nodes (8): 12a. Reviewer Invocation, Files and commands, Flow, Harness reviewer bindings, opencode, Reviewer Protocol Module, What the reviewer does NOT do, What the user hears from this section
+### Community 370 - "renderFindingsContext"
+Cohesion: 0.47
+Nodes (6): markdownCell(), renderFindingsContext(), shortCell(), shortWhere(), whereText(), isUnreadableFindingsTableFinding()
 
 ### Community 371 - "28_Dinh_huong_Chuyen_nganh_Kinh_te_Su_pham_Ngon_ngu.md"
 Cohesion: 0.50
@@ -1982,9 +1994,9 @@ Nodes (7): Audit Event Taxonomy, Emitter-Owned Fields, Format Standards, Free-fo
 Cohesion: 0.18
 Nodes (7): 0. Tổng hợp nghiệm thu toàn diện, 1. Danh mục tệp bàn giao chính của Nhóm trưởng, 2. Lệnh chạy kiểm thử & Demo hội đồng, BÁO CÁO NGHIỆM THU — THÀNH VIÊN 1 (NHÓM TRƯỞNG), Phân hệ Blockchain, Trợ lý ảo RAG Chatbot, Thực tập & Theo dõi quá trình, Phần C — Danh mục bàn giao & Hướng dẫn kiểm thử thống nhất, Tiến độ của Minh Chiến (TV4)
 
-### Community 415 - "aidlc-fold-usage.ts"
-Cohesion: 0.60
-Nodes (4): currentStageSlug(), isLifecycleBoundaryToolCall(), LEFT_WORKFLOW_SOURCES, run()
+### Community 415 - "ledgerStageActivity"
+Cohesion: 0.40
+Nodes (5): extractAuditEvents(), ledgerStageActivity(), newestWorkAuditMs(), parseAuditEvents(), isStageOrGateEvent()
 
 ### Community 418 - "29_Cam_nang_De_xuat_Doanh_nghiep_Tu_lien_he.md"
 Cohesion: 0.50
@@ -2006,9 +2018,17 @@ Nodes (3): 1. Cấu trúc chuẩn Đề cương Thực tập Tốt nghiệp (TTT
 Cohesion: 0.50
 Nodes (3): 1. Mẫu Email xin thực tập gửi Nhà tuyển dụng (NTD), 2. Xin Giấy giới thiệu thực tập của Nhà trường, 3. Mẫu phản hồi xác nhận hoặc từ chối Offer trong 72 giờ
 
+### Community 424 - "aidlc-learned-date.ts"
+Cohesion: 0.40
+Nodes (4): LEARNED_DATE_SOURCE, learnedDate(), TRAILING_LEARNED_DATE, withoutLearnedDate()
+
 ### Community 425 - "33_Ky_nang_Phong_van_CV_ATS_va_Portfolio.md"
 Cohesion: 0.50
 Nodes (3): 1. Cách trình bày CV thực tập sinh 1 trang chuẩn ATS, 2. Chuẩn bị Portfolio & GitHub cho sinh viên Kỹ thuật – Sáng tạo, 3. Chuẩn bị phỏng vấn kỹ thuật và phỏng vấn hành vi (STAR)
+
+### Community 426 - "GuardAttemptState"
+Cohesion: 0.50
+Nodes (4): GuardAttemptState, GuardRefusal, RoutedGuardRefusal, StateGuardRefusalError
 
 ### Community 427 - "34_Cam_nang_GVHD_Duyet_De_cuong_va_Cham_Rubric.md"
 Cohesion: 0.50
@@ -2022,9 +2042,17 @@ Nodes (3): 1. Đăng ký tài khoản doanh nghiệp và xác thực Mã số th
 Cohesion: 0.50
 Nodes (3): 1. Mở đợt thực tập, cấu hình điều kiện và điều phối hồ sơ, 2. Cấp phát, thu hồi chứng nhận Blockchain (BR-18, BR-19) và quản lý ví ISSUER_ROLE, 3. Quản trị kho tri thức RAG Chatbot và kiểm tra chất lượng (Benchmark)
 
-### Community 430 - "Notifier"
-Cohesion: 0.02
-Nodes (155): 19.1 Phân công theo module, model, API và màn hình, 19.2 Ma trận khớp nối dữ liệu & API giữa 5 thành viên, 19.3 Danh mục tài liệu phân công & báo cáo chi tiết (5 thành viên), 19. Phân công nhóm 5 thành viên (TV1 Nhóm trưởng đã hoàn thành & chia đều cho 4 thành viên còn lại), ICurrentUserService, Email, IsAuthenticated, Role (+147 more)
+### Community 430 - "PeriodConfig"
+Cohesion: 0.04
+Nodes (65): 19.1 Phân công theo module, model, API và màn hình, 19.2 Ma trận khớp nối dữ liệu & API giữa 5 thành viên, 19.3 Danh mục tài liệu phân công & báo cáo chi tiết (5 thành viên), 19. Phân công nhóm 5 thành viên (TV1 Nhóm trưởng đã hoàn thành & chia đều cho 4 thành viên còn lại), AccountService, ImportLecturerRow, ImportResult, ImportStudentRow (+57 more)
+
+### Community 431 - "linter sensor"
+Cohesion: 0.50
+Nodes (3): Failure mode, linter sensor, v0.6.0 carry-forward
+
+### Community 432 - "renderReportMd"
+Cohesion: 0.67
+Nodes (3): fmtMs(), hashSlugForDisplay(), renderReportMd()
 
 ### Community 433 - "10. Content Validation"
 Cohesion: 0.33
@@ -2038,41 +2066,37 @@ Nodes (6): 1. Approval Gates, For simple decisions (3 or fewer options):, For st
 Cohesion: 0.33
 Nodes (6): 2. Completion Messages, Part 0: Enter the approval gate (mandatory: the held gate is recorded before the human answers it), Part 1: Announcement (mandatory), Part 2: Summary (mandatory), Part 3: Review + Approval (mandatory), Part 4: Progress update (mandatory — after user approves)
 
-### Community 436 - "showDocument"
-Cohesion: 0.29
-Nodes (12): derivativeIsCurrent(), effectiveExtractionState(), effectiveSummaryState(), isTombstoned(), summaryIsCurrent(), availabilityOf(), describeFileKind(), listDocuments() (+4 more)
+### Community 436 - "readAtomicReplacedFileNoFollowOrThrow"
+Cohesion: 0.14
+Nodes (22): derivativeIsCurrent(), effectiveExtractionState(), effectiveSummaryState(), summaryIsCurrent(), sameFile(), availabilityOf(), isLiveTxnDir(), listDocuments() (+14 more)
 
 ### Community 437 - "on"
 Cohesion: 0.40
 Nodes (5): on, pull_request, push, branches, branches
 
-### Community 439 - "handleCreate"
-Cohesion: 0.12
-Nodes (35): Worktree metadata repository provenance, repoCwdOrThrow(), resolveConstructionRepo(), boltSlugForUnit(), repoNameRefusal(), assertBoltBranchOwnedHere(), assertConvergedSourceUnchanged(), assertLandedOnTop() (+27 more)
-
-### Community 443 - "askChoices"
-Cohesion: 0.67
-Nodes (3): askChoices(), fixedLabelArg(), readsAlikeInDoubleQuotes()
+### Community 439 - "aidlc-worktree.ts"
+Cohesion: 0.04
+Nodes (170): Related files, forkedState(), gitSubmoduleNames(), BoltIdentity, BoltIdentityError, cleanFilteredRawLines(), discoverSiblingRepos(), filteredRawIndexEntries() (+162 more)
 
 ## Knowledge Gaps
-- **614 isolated node(s):** `Microsoft.AspNetCore.Authentication.JwtBearer (10.0.16)`, `Microsoft.AspNetCore.OpenApi (10.0.16)`, `Scalar.AspNetCore (3.5.0)`, `Microsoft.NET.Sdk.Web`, `Users` (+609 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4835 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **43 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **614 isolated node(s):** `Post`, `coverlet.collector (10.1.1)`, `Microsoft.NET.Test.Sdk (18.13.0)`, `xunit (2.9.3)`, `xunit.runner.visualstudio (3.1.5)` (+609 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4853 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **42 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Action` connect `PortalService.GetPublicAsync` to `aidlc.ts`?**
-  _High betweenness centrality (0.138) - this node is a cross-community bridge._
-- **What connects `Microsoft.AspNetCore.Authentication.JwtBearer (10.0.16)`, `Microsoft.AspNetCore.OpenApi (10.0.16)`, `Scalar.AspNetCore (3.5.0)` to the rest of the system?**
+- **Why does `Action` connect `DbSeeder` to `aidlc.ts`?**
+  _High betweenness centrality (0.140) - this node is a cross-community bridge._
+- **What connects `Post`, `coverlet.collector (10.1.1)`, `Microsoft.NET.Test.Sdk (18.13.0)` to the rest of the system?**
   _614 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `aidlc-lib.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.004712649968683681 - nodes in this community are weakly interconnected._
-- **Why does `2.2 Quy tắc nghiệp vụ Portal, Biểu mẫu & Nhật ký Kiểm toán` connect `PortalService.GetPublicAsync` to `Task`, `InternshipPeriod`, `Notifier`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+  _Cohesion score 0.004996754558926187 - nodes in this community are weakly interconnected._
+- **Why does `2.2 Quy tắc nghiệp vụ Portal, Biểu mẫu & Nhật ký Kiểm toán` connect `DbSeeder` to `PortalService.GetPublicAsync`?**
+  _High betweenness centrality (0.078) - this node is a cross-community bridge._
 - **Should `AdminPages.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.0339632277834525 - nodes in this community are weakly interconnected._
-- **Why does `6.1 Tiêu chí chấp nhận trọng yếu (Given / When / Then)` connect `PortalService.GetPublicAsync` to `InternshipPeriod`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+  _Cohesion score 0.03178694158075601 - nodes in this community are weakly interconnected._
 - **Should `aidlc-distribution.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.03457402812241522 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03434652906554866 - nodes in this community are weakly interconnected._
+- **Should `aidlc-lifecycle.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.024511984185816654 - nodes in this community are weakly interconnected._

@@ -942,9 +942,9 @@
     "semantic_hash": ""
   },
   "frontend/src/app/router.tsx": {
-    "mtime": 1797506611.0692725,
-    "seen": 1797508381.8887196,
-    "ast_hash": "243980d6212716172070c20d3feb6219",
+    "mtime": 1797509716.538664,
+    "seen": 1797510217.5543563,
+    "ast_hash": "26b22dc5152a0e76052d17809add492b",
     "semantic_hash": ""
   },
   "frontend/src/components/Notice.tsx": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/blocks/dashboard/login-page.tsx": {
-    "mtime": 1797306667.7093804,
-    "seen": 1797506252.265219,
-    "ast_hash": "20f57190cc20114102d6b76c8f2d0799",
+    "mtime": 1797509713.2185347,
+    "seen": 1797510217.5543563,
+    "ast_hash": "1944a09e95c08e9734294162619e37c6",
     "semantic_hash": ""
   },
   "frontend/src/components/blocks/dashboard/profile-page.tsx": {
@@ -1308,15 +1308,15 @@
     "semantic_hash": ""
   },
   "frontend/src/data/store.tsx": {
-    "mtime": 1797506611.0718608,
-    "seen": 1797508381.8887196,
-    "ast_hash": "8374c799aa4e77fa1079ae5c325a787e",
+    "mtime": 1797510183.846402,
+    "seen": 1797510217.5543563,
+    "ast_hash": "05a4e281167e9a5d1d60cf694ba5ecd3",
     "semantic_hash": ""
   },
   "frontend/src/data/types.ts": {
-    "mtime": 1797506611.0728617,
-    "seen": 1797508381.8887196,
-    "ast_hash": "b37fadbdf209d771439077eeaeba424e",
+    "mtime": 1797509753.1779904,
+    "seen": 1797510217.5543563,
+    "ast_hash": "43c3050a6fa0f86c0757faa712c5e457",
     "semantic_hash": ""
   },
   "frontend/src/features/admin/AdminPages.tsx": {
@@ -1326,21 +1326,21 @@
     "semantic_hash": ""
   },
   "frontend/src/features/dashboard/DashboardPage.tsx": {
-    "mtime": 1797506611.0808604,
-    "seen": 1797508381.8887196,
-    "ast_hash": "e5e44c775ec3eb44a67597b1e84746fc",
+    "mtime": 1797509791.929453,
+    "seen": 1797510217.5543563,
+    "ast_hash": "8e0bfbd3f640fd90f4ae43bc5624caf6",
     "semantic_hash": ""
   },
   "frontend/src/features/employer/EmployerPages.tsx": {
-    "mtime": 1797508181.4126382,
-    "seen": 1797508381.8887196,
-    "ast_hash": "697bedcc2389c2d867d49e7b27688ec1",
+    "mtime": 1797510125.0518258,
+    "seen": 1797510217.5543563,
+    "ast_hash": "102b53270647b0a03c3316805d9ff807",
     "semantic_hash": ""
   },
   "frontend/src/features/jobs/JobPages.tsx": {
-    "mtime": 1797506611.0838609,
-    "seen": 1797508381.8887196,
-    "ast_hash": "bde1de2ac2ff92266dd1dda1aa143574",
+    "mtime": 1797510184.149168,
+    "seen": 1797510217.5543563,
+    "ast_hash": "54eebb2c123cbc09d8fc8da656679c75",
     "semantic_hash": ""
   },
   "frontend/src/features/lecturer/LecturerPages.tsx": {
@@ -1350,15 +1350,15 @@
     "semantic_hash": ""
   },
   "frontend/src/features/public/LoginPage.tsx": {
-    "mtime": 1797506611.0878594,
-    "seen": 1797508381.8887196,
-    "ast_hash": "b1e0c9a62120ee26065009bfa0728ec8",
+    "mtime": 1797509714.3324432,
+    "seen": 1797510217.5543563,
+    "ast_hash": "87067e65cafa1ded93a51fd2a7f53d6f",
     "semantic_hash": ""
   },
   "frontend/src/features/public/PublicPages.tsx": {
-    "mtime": 1797508141.0060294,
-    "seen": 1797508381.8887196,
-    "ast_hash": "e11f8733db746174c64d2cf5b33dbd2e",
+    "mtime": 1797509715.4583166,
+    "seen": 1797510217.5543563,
+    "ast_hash": "82ca14a686979f84056022970ad289d3",
     "semantic_hash": ""
   },
   "frontend/src/features/shared/ProfilePage.tsx": {
@@ -3132,9 +3132,9 @@
     "semantic_hash": ""
   },
   "frontend/src/lib/api.ts": {
-    "mtime": 1797508180.2270293,
-    "seen": 1797508381.8887196,
-    "ast_hash": "b073bf88b6aa1a1a61d5d667991f9431",
+    "mtime": 1797509712.0095334,
+    "seen": 1797510217.5543563,
+    "ast_hash": "445bdd4abbc63bb618ab73a3ae07e2e9",
     "semantic_hash": ""
   },
   "frontend/src/components/blocks/faculty/faculty-footer.tsx": {
@@ -3750,9 +3750,9 @@
     "semantic_hash": ""
   },
   "backend/src/Internship.Api/Endpoints/Endpoints.cs": {
-    "mtime": 1797508179.0608907,
-    "seen": 1797508381.8887196,
-    "ast_hash": "ebc8bdeee62a22844b021ae4b5eae369",
+    "mtime": 1797509630.248059,
+    "seen": 1797510217.5543563,
+    "ast_hash": "90a270cba7c1cddb26d9404e5ec49899",
     "semantic_hash": ""
   },
   "backend/src/Internship.Api/Extensions/ApiServiceCollectionExtensions.cs": {
@@ -3876,9 +3876,9 @@
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/AuthService.cs": {
-    "mtime": 1797508139.660003,
-    "seen": 1797508381.8887196,
-    "ast_hash": "14a9a1cf61681710ab46dec1cb2209ee",
+    "mtime": 1797509574.8197246,
+    "seen": 1797510217.5543563,
+    "ast_hash": "68301d888f0475bc98e6ae16bac43db2",
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/BlockchainService.cs": {
@@ -3888,9 +3888,9 @@
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/Common.cs": {
-    "mtime": 1797506610.5753934,
-    "seen": 1797508381.8887196,
-    "ast_hash": "34bbf65855de93e60debc32d850781ef",
+    "mtime": 1797509575.8991084,
+    "seen": 1797510217.5543563,
+    "ast_hash": "03c53735b888151cbe05c05377377543",
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/CompanyService.cs": {
@@ -3918,9 +3918,9 @@
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/JobPostService.cs": {
-    "mtime": 1797506610.5843894,
-    "seen": 1797508381.8887196,
-    "ast_hash": "778f6888c07141c9a20b5f92380efc9c",
+    "mtime": 1797509629.211151,
+    "seen": 1797510217.5543563,
+    "ast_hash": "e3bcb48787cc5fda51288b8aeda79b80",
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/MiscServices.cs": {
@@ -6444,9 +6444,9 @@
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien3.md": {
-    "mtime": 1797508311.14469,
-    "seen": 1797508381.8887196,
-    "ast_hash": "6d23935219c49b4c70835661658ed7d1",
+    "mtime": 1797510184.6765022,
+    "seen": 1797510217.5543563,
+    "ast_hash": "76a4a2e0d33e43d90d5ca50ae70fbe35",
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien5.md": {
@@ -6480,15 +6480,15 @@
     "semantic_hash": ""
   },
   "backend/tests/Internship.Application.UnitTests/Recruitment/RecruitmentTests.cs": {
-    "mtime": 1797508142.3199184,
-    "seen": 1797508381.8887196,
-    "ast_hash": "6a3f0718b3eef9fe8c1972cd6b6fe45c",
+    "mtime": 1797509631.2976842,
+    "seen": 1797510217.5543563,
+    "ast_hash": "98c6ff004ab03664769a9de6f25231d4",
     "semantic_hash": ""
   },
   "backend/tests/e2e/recruitment-tv3.mjs": {
-    "mtime": 1797508239.0065775,
-    "seen": 1797508381.8887196,
-    "ast_hash": "24a930c744ebe85a2d2b98285545b18c",
+    "mtime": 1797509632.345676,
+    "seen": 1797510217.5543563,
+    "ast_hash": "7520562b4713b5d1064501380c0538f6",
     "semantic_hash": ""
   },
   "frontend/tests/package.json": {
@@ -6498,15 +6498,15 @@
     "semantic_hash": ""
   },
   "frontend/tests/recruitment-tv3.mjs": {
-    "mtime": 1797508240.1585166,
-    "seen": 1797508381.8887196,
-    "ast_hash": "53697d1de8b0d56585a7097c04415bec",
+    "mtime": 1797510124.7892995,
+    "seen": 1797510217.5543563,
+    "ast_hash": "7ca00de258588995307a788362b51971",
     "semantic_hash": ""
   },
   "docs/BaoCao_ThanhVien3.md": {
-    "mtime": 1797508312.3345406,
-    "seen": 1797508381.8887196,
-    "ast_hash": "1d56b1471affe1a4a8dfeff6cd08039c",
+    "mtime": 1797508393.602919,
+    "seen": 1797510217.5543563,
+    "ast_hash": "4f195893f2e9f864540d409af1675fd2",
     "semantic_hash": ""
   },
   "frontend/src/features/jobs/ApplicationHistory.tsx": {
@@ -6519,6 +6519,24 @@
     "mtime": 1797506863.0387597,
     "seen": 1797508381.8887196,
     "ast_hash": "586ebae03aa073ed2851d1f7a4fe3f17",
+    "semantic_hash": ""
+  },
+  "frontend/src/data/recruitment.ts": {
+    "mtime": 1797510182.1624043,
+    "seen": 1797510217.5543563,
+    "ast_hash": "bdd24a7edc40664d58f05e52e25f781f",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/jobs/useJobDetail.ts": {
+    "mtime": 1797510184.4181678,
+    "seen": 1797510217.5543563,
+    "ast_hash": "f0a8edd910555cc28ba72b025e443194",
+    "semantic_hash": ""
+  },
+  "frontend/src/features/public/CompanyReviewPage.tsx": {
+    "mtime": 1797509753.6911428,
+    "seen": 1797510217.5543563,
+    "ast_hash": "7397ba4e97c036f6cedb88b4844a0dbc",
     "semantic_hash": ""
   },
   "backend/contracts/package-lock.json": {
