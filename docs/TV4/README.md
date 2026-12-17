@@ -1,5 +1,11 @@
 # TV4 · Ứng tuyển và xác nhận thực tập
 
+## Tiến độ của Minh Chiến (TV4)
+
+- **Bản TV4 cũ đã làm.** Nộp và theo dõi đơn, kiểm tra quyền tải CV, xét đơn, gửi lời mời, xác nhận và hủy xác nhận. Bản demo chạy riêng trên MySQL. Kiểm thử cục bộ đạt 30/30 xUnit, 3/3 Vitest và một luồng Playwright. [Minh chứng kiểm thử bản cũ](kiem-thu.md)
+- **Phần BA-TV3 đã làm trên hệ thống chung.** Chiến phụ trách doanh nghiệp, duyệt tin, ứng tuyển và Offer 72 giờ trên SQL Server của nhóm. Đã kiểm thử nhận suất đồng thời, tạo hồ sơ thực tập và hoàn chỉ tiêu qua luồng của TV1. Bản triển khai đạt 131/131 xUnit, Playwright trên desktop và mobile mô phỏng, cùng 4/4 kiểm tra CI. [PR và báo cáo BA-TV3](https://github.com/buidi2004/web-technology-and-project-management/pull/1)
+- **Còn lại.** Bản MySQL cũ chưa ghép vào hệ thống chung. PR BA-TV3 còn ở trạng thái nháp, chưa gộp vào `develop` và chưa nghiệm thu cùng nhóm trưởng. Chưa xác minh gửi email thật qua SMTP. Báo cáo này chưa ghi nhận Chiến thực hiện các hạng mục Portal DThU, biểu mẫu, trang AuditLogs, dữ liệu DThU hoặc mobile theo BA-TV4 mới. Phần kho tệp chỉ ghi nhận xử lý CV và giấy phép phục vụ BA-TV3.
+
 **Phạm vi bàn giao** gồm F04 và phần sinh viên, doanh nghiệp của F06 theo Baseline 3.1. M5 nhận các số đếm để báo cáo. [Sơ đồ hoạt động và trình tự](luong-nghiep-vu.md) · [Kiểm thử và RTM](kiem-thu.md) · [Dữ liệu mẫu v1](fixtures.json).
 
 Mốc gốc là `origin/main` tại `76a3b27`. Kho này có hệ thống SQL Server, DTO dùng CvUrl, quy trình Offered và các màn hình cũ. Chưa có host MySQL v1, SharedContracts, migration chung, CvPicker hoặc bộ cổng M1–M3 như tài liệu bàn giao mô tả. Để nhóm tiếp tục làm việc, nhánh này giữ nguyên API, router và migration cũ. Thư viện M4 dùng DB thật, đi kèm một host và trang chạy thử riêng trong Development. Merging nhánh này chưa tự chuyển website cũ sang nghiệp vụ 3.1.
