@@ -76,7 +76,7 @@ public sealed record CountBy(string Key, int Count);
 public sealed record AdminStats(int Students, int Registered, int Placed, double PlacedRate, IReadOnlyList<CountBy> ByStatus,
     IReadOnlyList<CountBy> TopCompanies, IReadOnlyList<CountBy> ScoreDistribution, int PendingCompanies, int PendingJobPosts, int PendingInternships);
 
-public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, Notifier notifier, TrackingService tracking)
+public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, Notifier notifier, TrackingService tracking, TimeProvider? clock = null)
 {
     /// <summary>AD-08: tỷ lệ có chỗ, phân bố DN, phổ điểm.</summary>
     public async Task<AdminStats> AdminAsync(Guid? periodId, CancellationToken ct)
@@ -128,11 +128,17 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
     {
         var cid = await notifier.CompanyIdOfAsync(me.GetRequiredUserId(), ct) ?? throw new ForbiddenException("Bạn không thuộc doanh nghiệp nào");
         var posts = await db.JobPosts.CountAsync(p => p.CompanyId == cid, ct);
-        var openPosts = await db.JobPosts.CountAsync(p => p.CompanyId == cid && p.Status == JobPostStatus.Open, ct);
-        var apps = await db.Applications.CountAsync(a => a.JobPost.CompanyId == cid, ct);
-        var accepted = await db.Applications.CountAsync(a => a.JobPost.CompanyId == cid && a.Status == ApplicationStatus.Accepted, ct);
+        var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+        var openPosts = await db.JobPosts.CountAsync(p => p.CompanyId == cid && p.Status == JobPostStatus.Open
+            && p.Deadline >= now && p.Period.Status == PeriodStatus.Open && p.Company.VerifyStatus == CompanyVerifyStatus.Verified, ct);
+        var byStatus = await db.Applications.Where(a => a.JobPost.CompanyId == cid)
+            .GroupBy(a => a.Status == ApplicationStatus.Offered && a.OfferExpiresAt < now ? ApplicationStatus.Expired : a.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Status, x => x.Count, ct);
+        var apps = byStatus.Values.Sum();
+        var accepted = byStatus.GetValueOrDefault(ApplicationStatus.Accepted);
+        var pendingOffers = byStatus.GetValueOrDefault(ApplicationStatus.Offered);
         var interns = await db.Internships.CountAsync(i => i.CompanyId == cid && i.Status == InternshipStatus.Active, ct);
-        return new { posts, openPosts, applications = apps, accepted, acceptRate = apps == 0 ? 0 : Math.Round(accepted * 100.0 / apps, 1), activeInterns = interns };
+        return new { posts, openPosts, byStatus, pendingOffers, applications = apps, accepted, acceptRate = apps == 0 ? 0 : Math.Round(accepted * 100.0 / apps, 1), activeInterns = interns };
     }
 
     public async Task<object> StudentAsync(CancellationToken ct)

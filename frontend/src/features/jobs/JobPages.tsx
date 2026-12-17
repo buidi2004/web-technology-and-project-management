@@ -185,6 +185,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
   const [q, setQ] = useState(searchParams.get('q') ?? '');
   const [type, setType] = useState(searchParams.get('type') ?? '');
   const [field, setField] = useState('');
+  const [periodId, setPeriodId] = useState('');
   const [mode, setMode] = useState<WorkMode | ''>('');
   const [sort, setSort] = useState('deadline');
   const [visibleCount, setVisibleCount] = useState(24);
@@ -196,7 +197,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
 
   const jobs = useMemo(() => {
     const list = state.jobs.filter((job) => {
-      if (!['open', 'full'].includes(job.status)) return false;
+      if (job.status !== 'open' || (periodId && job.periodId !== periodId)) return false;
       const company = state.companies.find((c) => c.id === job.companyId);
       if (company && company.status !== 'verified') return false;
       if (q && !`${job.title} ${company?.name ?? ''} ${job.field}`.toLowerCase().includes(q.toLowerCase())) return false;
@@ -212,7 +213,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
           ? b.quota - b.accepted - (a.quota - a.accepted)
           : a.title.localeCompare(b.title, 'vi'),
     );
-  }, [state.jobs, state.companies, q, type, field, mode, sort]);
+  }, [state.jobs, state.companies, q, type, field, mode, sort, periodId]);
 
   const body = (
     <>
@@ -230,7 +231,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
             </Button>
           )}
         </div>
-        <div className="mt-4 grid gap-2 md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,11rem))]">
+        <div className="mt-4 grid gap-2 md:grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,10rem))]">
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -268,6 +269,10 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
             {fields.map((f) => (
               <option key={f} value={f}>{f}</option>
             ))}
+          </NativeSelect>
+          <NativeSelect aria-label="Đợt thực tập" value={periodId} onChange={e => { setPeriodId(e.target.value); setVisibleCount(24); }}>
+            <option value="">Tất cả đợt</option>
+            {state.periods.filter(p => p.status === 'open').map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </NativeSelect>
           <NativeSelect
             aria-label="Hình thức"
@@ -318,6 +323,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
                   setType('');
                   setField('');
                   setMode('');
+                  setPeriodId('');
                   setVisibleCount(24);
                 }}
               >
@@ -412,6 +418,7 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
   const navigate = useNavigate();
   const { state, session, applyToJob } = useStore();
   const [openApply, setOpenApply] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
   const [cvName, setCvName] = useState('');
   const [error, setError] = useState('');
@@ -430,7 +437,7 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
     [companyOpenJobs, job?.id],
   );
 
-  if (!job || !company) {
+  if (!job || job.status !== 'open' || !company) {
     return (
       <AppPage title="Không tìm thấy tin" head={inApp} leading={inApp ? <BackButton inApp /> : undefined}>
         <Card>
@@ -447,7 +454,8 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
   const left = daysLeft(job.deadline);
   const canApply = job.status === 'open' && job.accepted < job.quota;
 
-  function submitApply() {
+  async function submitApply() {
+    if (submitting) return;
     if (!student) {
       navigate('/dang-nhap', { state: { from: `/app/tin-thuc-tap/${job?.id}` } });
       return;
@@ -460,7 +468,15 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
       setError('Thư giới thiệu cần ít nhất 40 ký tự để doanh nghiệp hiểu bạn hơn.');
       return;
     }
-    applyToJob(job!.id, coverLetter.trim(), cvName);
+    setSubmitting(true);
+    try {
+      await applyToJob(job!.id, coverLetter.trim(), cvName);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể gửi đơn.');
+      return;
+    } finally {
+      setSubmitting(false);
+    }
     setOpenApply(false);
     setCoverLetter('');
     setError('');
@@ -644,8 +660,12 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
                   <Link to="/app/don-ung-tuyen">Xem đơn ứng tuyển</Link>
                 </Button>
               </div>
+            ) : session && session.role !== 'student' ? (
+              <p className="text-small text-muted-foreground">Chỉ sinh viên có thể ứng tuyển.</p>
+            ) : student && (!student.cvName || !student.cvShareConsent) ? (
+              <Button variant="outline" asChild><Link to="/app/ho-so-ca-nhan">Cập nhật CV và đồng ý chia sẻ</Link></Button>
             ) : canApply ? (
-              <Button onClick={() => (student ? setOpenApply(true) : navigate('/dang-nhap', { state: { from: inApp ? `/app/tin-thuc-tap/${job.id}` : `/tin-thuc-tap/${job.id}` } }))}>
+              <Button onClick={() => (student ? (setCvName(student.cvName ?? ''), setOpenApply(true)) : navigate('/dang-nhap', { state: { from: inApp ? `/app/tin-thuc-tap/${job.id}` : `/tin-thuc-tap/${job.id}` } }))}>
                 <Send /> {student ? 'Ứng tuyển ngay' : 'Đăng nhập để ứng tuyển'}
               </Button>
             ) : (
@@ -701,7 +721,7 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
             <Field label="Chọn CV" htmlFor="apply-cv" required hint={student?.cvName ? 'CV hiện tại trong hồ sơ của bạn.' : 'Bạn chưa tải CV. Hãy cập nhật hồ sơ trước.'}>
               <NativeSelect id="apply-cv" value={cvName} onChange={(e) => setCvName(e.target.value)}>
                 <option value="">Chọn CV</option>
-                {student?.cvName && <option value={student.cvName}>{student.cvName}</option>}
+                {student?.cvName && <option value={student.cvName}>CV trong hồ sơ cá nhân</option>}
               </NativeSelect>
             </Field>
             <Field label="Thư giới thiệu" htmlFor="apply-cover" required hint={`${coverLetter.length}/1200 ký tự · tối thiểu 40 ký tự`}>
@@ -722,7 +742,7 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenApply(false)}>Hủy</Button>
-            <Button onClick={submitApply}><Send /> Gửi đơn ứng tuyển</Button>
+            <Button onClick={submitApply} disabled={submitting}><Send /> Gửi đơn ứng tuyển</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

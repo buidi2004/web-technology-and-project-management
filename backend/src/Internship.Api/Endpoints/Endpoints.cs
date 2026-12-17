@@ -92,7 +92,7 @@ public static class EndpointRegistration
     private static void MapCompanies(RouteGroupBuilder g)
     {
         var c = g.MapGroup("/companies").WithTags("Companies");
-        c.MapGet("", (CompanyVerifyStatus? status, string? q, int? page, int? pageSize, CompanyService s, CancellationToken ct) => s.ListAsync(status, q, page ?? 1, pageSize ?? 50, ct));
+        c.MapGet("", (CompanyVerifyStatus? status, string? q, int? page, int? pageSize, CompanyService s, CancellationToken ct) => s.ListAsync(status, q, page ?? 1, pageSize ?? 50, ct)).RequireAuthorization(x => x.RequireRole(Admin));
         c.MapGet("/me", (CompanyService s, CancellationToken ct) => s.GetMineAsync(ct)).RequireAuthorization(x => x.RequireRole(Company));
         c.MapPut("/me", (UpdateCompanyRequest r, CompanyService s, CancellationToken ct) => s.UpdateMineAsync(r, ct)).RequireAuthorization(x => x.RequireRole(Company));
         c.MapGet("/me/members", (CompanyService s, CancellationToken ct) => s.MembersAsync(ct)).RequireAuthorization(x => x.RequireRole(Company));
@@ -106,15 +106,15 @@ public static class EndpointRegistration
     {
         var j = api.MapGroup("/job-posts").WithTags("JobPosts");
         // Công khai: danh sách và chi tiết tin (không cần đăng nhập)
-        j.MapGet("", (string? q, string? major, string? location, WorkMode? workMode, InternshipType? type, Guid? periodId, int? page, int? pageSize, JobPostService s, CancellationToken ct) =>
-            s.SearchPublicAsync(new JobPostFilter(q, major, location, workMode, type, periodId), page ?? 1, pageSize ?? 20, ct));
+        j.MapGet("", (string? q, string? major, string? location, WorkMode? workMode, InternshipType? type, Guid? periodId, Guid? companyId, InternshipType? internshipType, int? page, int? pageSize, JobPostService s, CancellationToken ct) =>
+            s.SearchPublicAsync(new JobPostFilter(q, major, location, workMode, internshipType ?? type, periodId, companyId), page ?? 1, pageSize ?? 20, ct));
         j.MapGet("/{id:guid}", (Guid id, JobPostService s, CancellationToken ct) => s.GetAsync(id, ct));
 
         var co = j.MapGroup("").RequireAuthorization(p => p.RequireRole(Company));
         co.MapGet("/mine", (JobPostStatus? status, JobPostService s, CancellationToken ct) => s.ListMineAsync(status, ct));
         co.MapPost("", (JobPostRequest r, JobPostService s, CancellationToken ct) => s.CreateAsync(r, ct));
         co.MapPut("/{id:guid}", (Guid id, JobPostRequest r, JobPostService s, CancellationToken ct) => s.UpdateAsync(id, r, ct));
-        co.MapPost("/{id:guid}/clone", (Guid id, JobPostService s, CancellationToken ct) => s.CloneAsync(id, ct));
+        co.MapPost("/{id:guid}/clone", (Guid id, Guid? periodId, JobPostService s, CancellationToken ct) => s.CloneAsync(id, ct, periodId));
         co.MapPost("/{id:guid}/submit", async (Guid id, JobPostService s, CancellationToken ct) => { await s.SubmitAsync(id, ct); return Results.NoContent(); });
         co.MapPost("/{id:guid}/close", async (Guid id, JobPostService s, CancellationToken ct) => { await s.CloseAsync(id, ct); return Results.NoContent(); });
 
@@ -132,7 +132,7 @@ public static class EndpointRegistration
         sv.MapGet("/mine", (ApplicationService s, CancellationToken ct) => s.ListMineAsync(ct));
         sv.MapPost("/{id:guid}/withdraw", async (Guid id, ApplicationService s, CancellationToken ct) => { await s.WithdrawAsync(id, ct); return Results.NoContent(); });
         sv.MapPost("/{id:guid}/accept", async (Guid id, ApplicationService s, CancellationToken ct) => new { internshipId = await s.AcceptOfferAsync(id, ct) });
-        sv.MapPost("/{id:guid}/decline", async (Guid id, ApplicationService s, CancellationToken ct) => { await s.DeclineOfferAsync(id, ct); return Results.NoContent(); });
+        sv.MapPost("/{id:guid}/decline", async (Guid id, [FromBody] RejectRequest? r, ApplicationService s, CancellationToken ct) => { await s.DeclineOfferAsync(id, ct, r?.Reason); return Results.NoContent(); });
 
         var co = a.MapGroup("").RequireAuthorization(p => p.RequireRole(Company));
         co.MapGet("/company", (Guid? jobPostId, ApplicationStatus? status, string? major, string? skill, ApplicationService s, CancellationToken ct) => s.ListForCompanyAsync(jobPostId, status, major, skill, ct));
@@ -279,11 +279,17 @@ public static class EndpointRegistration
         var f = g.MapGroup("/files").WithTags("Files");
         f.MapPost("", async (HttpRequest req, [FromQuery] string category, FileService s, CancellationToken ct) =>
         {
+            // A business registering its first account has no JWT yet.
+            var registration = category == "company";
+            if (!registration && req.HttpContext.User.Identity?.IsAuthenticated != true) return Results.Unauthorized();
+            if (!req.HasFormContentType) return Results.BadRequest();
+            if (registration && req.ContentLength is > 6 * 1024 * 1024)
+                throw new Internship.Domain.Exceptions.BadRequestException("Giấy phép không được vượt quá 5 MB");
             var form = await req.ReadFormAsync(ct);
             var file = form.Files.FirstOrDefault() ?? throw new Internship.Domain.Exceptions.BadRequestException("Thiếu tệp");
             await using var st = file.OpenReadStream();
-            return Results.Ok(await s.UploadAsync(st, file.FileName, file.Length, category, ct));
-        }).DisableAntiforgery();
+            return Results.Ok(await s.UploadAsync(st, file.FileName, file.Length, category, ct, anonymousOk: registration));
+        }).AllowAnonymous().RequireRateLimiting("RegistrationProof").DisableAntiforgery();
         f.MapGet("/{id:guid}", async (Guid id, FileService s, CancellationToken ct) =>
         {
             var (stream, name) = await s.OpenAsync(id, ct);

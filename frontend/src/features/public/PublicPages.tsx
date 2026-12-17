@@ -463,6 +463,9 @@ const emptyCompany = {
 
 export function CompanyRegisterPage() {
   const { registerCompany } = useStore();
+  const [password, setPassword] = useState('');
+  const [proof, setProof] = useState<File>();
+  const [sending, setSending] = useState(false);
   const [values, setValues] = useState(emptyCompany);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
@@ -472,9 +475,12 @@ export function CompanyRegisterPage() {
     setErrors((e) => ({ ...e, [key]: '' }));
   }
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (sending) return;
     const next: Record<string, string> = {};
+    if (password.length < 8) next.password = 'Mật khẩu phải có ít nhất 8 ký tự';
+    if (proof && (proof.size > 5 * 1024 * 1024 || !/\.(pdf|png|jpe?g)$/i.test(proof.name))) next.proof = 'Chọn PDF, JPG hoặc PNG tối đa 5 MB';
     if (values.name.trim().length < 3) next.name = 'Vui lòng nhập tên doanh nghiệp';
     if (!/^\d{10}(\d{3})?$/.test(values.taxCode.trim())) next.taxCode = 'Mã số thuế gồm 10 hoặc 13 chữ số';
     if (values.address.trim().length < 5) next.address = 'Vui lòng nhập địa chỉ trụ sở';
@@ -491,8 +497,17 @@ export function CompanyRegisterPage() {
       website: values.website || '',
       description: values.description || 'Doanh nghiệp chưa cập nhật mô tả.',
     };
-    registerCompany(company);
-    setDone(true);
+    setSending(true);
+    try {
+      await registerCompany({ ...company, password, proof });
+      setPassword('');
+      setProof(undefined);
+      setDone(true);
+    } catch (error) {
+      setErrors({ submit: error instanceof Error ? error.message : 'Không thể gửi hồ sơ.' });
+    } finally {
+      setSending(false);
+    }
   }
 
   if (done) {
@@ -577,9 +592,6 @@ export function CompanyRegisterPage() {
               <Field label="Địa chỉ trụ sở" htmlFor="reg-address" required error={errors.address} className="sm:col-span-2">
                 <Input id="reg-address" value={values.address} onChange={(e) => set('address', e.target.value)} placeholder="Số nhà, đường, quận/huyện, tỉnh/thành" />
               </Field>
-              <Field label="Quy mô" htmlFor="reg-size">
-                <Input id="reg-size" value={values.size} onChange={(e) => set('size', e.target.value)} placeholder="Ví dụ: 50–100 nhân sự" />
-              </Field>
               <Field label="Website" htmlFor="reg-website">
                 <Input id="reg-website" value={values.website} onChange={(e) => set('website', e.target.value)} placeholder="https://..." />
               </Field>
@@ -604,11 +616,16 @@ export function CompanyRegisterPage() {
                   placeholder="Mô tả ngắn về hoạt động, văn hóa và môi trường thực tập..."
                 />
               </Field>
-              <Field label="Giấy tờ chứng minh doanh nghiệp" htmlFor="reg-file" hint="PDF/JPG/PNG, tối đa 5 MB (mô phỏng)." className="sm:col-span-2">
+              <Field label="Mật khẩu tài khoản quản trị" htmlFor="reg-password" required error={errors.password}
+                hint="Dùng email liên hệ để đăng nhập sau khi được duyệt." className="sm:col-span-2">
+                <Input id="reg-password" type="password" autoComplete="new-password" required minLength={8}
+                  value={password} onChange={e => setPassword(e.target.value)} />
+              </Field>
+              <Field label="Giấy tờ chứng minh doanh nghiệp" htmlFor="reg-file" error={errors.proof} hint="PDF/JPG/PNG, tối đa 5 MB." className="sm:col-span-2">
                 <label htmlFor="reg-file" className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed bg-secondary/50 px-3 py-3 text-body text-muted-foreground hover:border-primary">
-                  <span className="flex items-center gap-2"><Upload className="size-4" /> Chọn giấy phép kinh doanh hoặc giấy giới thiệu</span>
+                  <span className="flex items-center gap-2"><Upload className="size-4" /> {proof?.name ?? 'Chọn giấy phép kinh doanh hoặc giấy giới thiệu'}</span>
                   <span className="text-small">Tải lên</span>
-                  <input id="reg-file" type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png" />
+                  <input id="reg-file" type="file" onChange={e => setProof(e.target.files?.[0])} className="sr-only" accept=".pdf,.jpg,.jpeg,.png" />
                 </label>
               </Field>
             </div>
@@ -618,7 +635,8 @@ export function CompanyRegisterPage() {
             </label>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" asChild><Link to="/">Quay lại</Link></Button>
-              <Button type="submit"><Landmark /> Gửi hồ sơ đăng ký</Button>
+              {errors.submit && <span role="alert" className="text-small text-destructive">{errors.submit}</span>}
+              <Button type="submit" disabled={sending}><Landmark /> {sending ? 'Đang gửi…' : 'Gửi hồ sơ đăng ký'}</Button>
             </div>
           </form>
         </CardContent>

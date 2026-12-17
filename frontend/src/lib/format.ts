@@ -148,6 +148,7 @@ export const certificateStatusLabels: Record<CertificateStatus, string> = {
 export const companyStatusLabels: Record<CompanyStatus, string> = {
   pending: 'Chờ xác thực',
   verified: 'Đã xác thực',
+  locked: 'Đã khóa',
   rejected: 'Bị từ chối',
 };
 

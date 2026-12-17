@@ -42,6 +42,10 @@ public sealed class ExceptionHandlingMiddleware(
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, exception.Message, null),
             ForbiddenException => (StatusCodes.Status403Forbidden, exception.Message, null),
             NotFoundException => (StatusCodes.Status404NotFound, exception.Message, null),
+            Microsoft.EntityFrameworkCore.DbUpdateException { InnerException: Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 } } => (
+                StatusCodes.Status409Conflict, "Dữ liệu đã được đăng ký trước đó.", null),
+            Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException => (
+                StatusCodes.Status409Conflict, "Dữ liệu vừa thay đổi. Vui lòng tải lại và thử lại.", null),
             ConflictException => (StatusCodes.Status409Conflict, exception.Message, null),
             _ => (StatusCodes.Status500InternalServerError, "Đã xảy ra lỗi không mong muốn", null)
         };
@@ -56,7 +60,8 @@ public sealed class ExceptionHandlingMiddleware(
         {
             Status = status,
             Title = title,
-            Detail = status >= StatusCodes.Status500InternalServerError ? null : exception.Message,
+            Detail = status >= StatusCodes.Status500InternalServerError ? null :
+                exception is Microsoft.EntityFrameworkCore.DbUpdateException ? title : exception.Message,
             Instance = context.Request.Path
         };
 

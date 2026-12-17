@@ -1,6 +1,6 @@
 export type Role = 'student' | 'lecturer' | 'employer' | 'admin';
 export type InternshipType = 'TTCS' | 'TTTN';
-export type CompanyStatus = 'pending' | 'verified' | 'rejected';
+export type CompanyStatus = 'locked' | 'pending' | 'verified' | 'rejected';
 export type PeriodStatus = 'upcoming' | 'open' | 'closed';
 export type PostStatus = 'draft' | 'pending' | 'open' | 'full' | 'expired' | 'closed' | 'rejected';
 export type WorkMode = 'onsite' | 'hybrid' | 'online';
@@ -74,6 +74,7 @@ export interface Company {
   contactEmail: string;
   contactPhone: string;
   status: CompanyStatus;
+  proofDocumentUrl?: string;
   logoText: string;
   logoUrl?: string;
   note?: string;
@@ -132,6 +133,9 @@ export interface Application {
   jobPostId: string;
   studentId: string;
   cvName: string;
+  cvUrl?: string;
+  jobTitle?: string;
+  companyName?: string;
   coverLetter: string;
   status: ApplicationStatus;
   appliedAt: string;
@@ -396,6 +400,8 @@ export interface AppState {
 }
 
 export interface Session {
+  memberRole?: string;
+  verifyStatus?: string;
   username: string;
   role: Role;
   userId: string;

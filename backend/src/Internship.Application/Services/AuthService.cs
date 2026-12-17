@@ -11,7 +11,7 @@ public sealed record LoginRequest(string Identifier, string Password);
 public sealed record RegisterCompanyRequest(
     string TaxCode, string Name, string Address, string RepresentativeName, string ContactEmail,
     string? ContactPhone, string? Industry, string? ProofDocumentUrl,
-    string FullName, string Email, string Password, string? Position);
+    string FullName, string Email, string Password, string? Position, string? Website = null, string? Description = null);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 public sealed record UserInfo(Guid Id, string Email, string Username, string FullName, string? Phone, Role Role,
     UserStatus Status, StudentInfo? Student, LecturerInfo? Lecturer, CompanyInfo? Company);
@@ -72,9 +72,11 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
         var taxCode = (r.TaxCode ?? "").Trim();
         var email = (r.Email ?? "").Trim().ToLowerInvariant();
         var password = r.Password ?? "";
-        Guard.Require(Regex.IsMatch(taxCode, @"^\d{10}(\d{3})?$"), "Mã số thuế phải gồm 10 hoặc 13 chữ số");
-        Guard.Require(Email.IsMatch(email), "Email không hợp lệ");
+        Guard.Require(Regex.IsMatch(taxCode, @"^[0-9]{10}([0-9]{3})?$"), "Mã số thuế phải gồm 10 hoặc 13 chữ số");
+        Guard.Require(email.Length <= 100 && Email.IsMatch(email) && Email.IsMatch(r.ContactEmail?.Trim() ?? ""), "Email không hợp lệ");
         Guard.Require(!string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Address), "Thiếu tên hoặc địa chỉ doanh nghiệp");
+        Guard.Require(!string.IsNullOrWhiteSpace(r.RepresentativeName) && !string.IsNullOrWhiteSpace(r.FullName)
+            && r.FullName.Length <= 200, "Thiếu người đại diện hoặc tên tài khoản không hợp lệ");
         Guard.Require(password.Length >= 8, "Mật khẩu tối thiểu 8 ký tự");
 
         if (await db.Companies.AnyAsync(c => c.TaxCode == taxCode, ct))
@@ -82,23 +84,32 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
         if (await db.Users.AnyAsync(u => u.Email == email || u.Username == email, ct))
             throw new ConflictException("Email đã được sử dụng");
 
+        RecruitmentAccess.CheckWebUrl(r.Website);
         var company = new Company
         {
             TaxCode = taxCode, Name = r.Name.Trim(), Address = r.Address.Trim(), Industry = r.Industry,
             RepresentativeName = r.RepresentativeName?.Trim() ?? "", ContactEmail = r.ContactEmail?.Trim() ?? email, ContactPhone = r.ContactPhone,
-            ProofDocumentUrl = r.ProofDocumentUrl
+            Website = r.Website, Description = r.Description
         };
         var user = new User
         {
             Email = email, Username = email, FullName = r.FullName?.Trim() ?? "", Role = Role.CompanyMember,
             Status = UserStatus.PendingVerification, PasswordHash = hasher.Hash(password)
         };
+        if (!string.IsNullOrWhiteSpace(r.ProofDocumentUrl))
+        {
+            var proof = await RecruitmentAccess.FileAsync(db, r.ProofDocumentUrl, "company", Guid.Empty, ct);
+            proof.UploadedByUserId = user.Id;
+            company.ProofDocumentUrl = $"/api/files/{proof.Id}";
+        }
         db.Companies.Add(company);
         db.Users.Add(user);
         db.CompanyMembers.Add(new CompanyMember
         {
             User = user, Company = company, MemberRole = CompanyMemberRole.Admin, Position = r.Position ?? "Đại diện"
         });
+        notifier.Notify(user.Id, "Đã nhận hồ sơ doanh nghiệp", "Hồ sơ đang chờ Giáo vụ xác thực.",
+            "CompanyRegistered", company.Id.ToString());
         await notifier.NotifyRoleAsync(Role.Admin, "Doanh nghiệp mới chờ duyệt", $"{company.Name} vừa đăng ký tài khoản.",
             "CompanyRegistered", company.Id.ToString(), ct);
         await db.SaveChangesAsync(ct);
