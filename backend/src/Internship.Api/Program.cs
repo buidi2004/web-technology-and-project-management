@@ -41,6 +41,7 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapApi();

@@ -80,6 +80,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.FullName).HasMaxLength(200);
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(30);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.FailedLoginCount).IsConcurrencyToken();
+            e.Property(x => x.LockoutEndUtc).IsConcurrencyToken();
+            e.Property(x => x.UpdatedAt).IsConcurrencyToken();
             e.HasOne(x => x.StudentProfile).WithOne(x => x.User).HasForeignKey<StudentProfile>(x => x.UserId);
             e.HasOne(x => x.LecturerProfile).WithOne(x => x.User).HasForeignKey<LecturerProfile>(x => x.UserId);
             e.HasOne(x => x.CompanyMember).WithOne(x => x.User).HasForeignKey<CompanyMember>(x => x.UserId);
@@ -117,6 +120,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.Status);
             e.HasIndex(x => x.ReportDeadline);
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).IsConcurrencyToken();
+            e.Property(x => x.UpdatedAt).IsConcurrencyToken();
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         });
         b.Entity<JobPost>(e =>

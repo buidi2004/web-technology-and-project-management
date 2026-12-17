@@ -18,7 +18,7 @@ public sealed record ChangePasswordRequest(string CurrentPassword, string NewPas
 public sealed record UserInfo(Guid Id, string Email, string Username, string FullName, string? Phone, Role Role,
     UserStatus Status, StudentInfo? Student, LecturerInfo? Lecturer, CompanyInfo? Company);
 public sealed record StudentInfo(string StudentCode, string ClassName, string Major, int Credits, bool HasPassedTtcs,
-    string? Skills, string? Bio, string? CvUrl, bool CvShareConsent);
+    string? Skills, string? Bio, string? CvUrl, bool CvShareConsent, string? CvFileName = null);
 public sealed record LecturerInfo(string LecturerCode, string Department, string? Specialization, int MaxStudents);
 public sealed record CompanyInfo(Guid Id, string Name, CompanyMemberRole MemberRole, CompanyVerifyStatus VerifyStatus);
 public sealed record AuthResult(string AccessToken, DateTime ExpiresAt, UserInfo User);
@@ -47,12 +47,33 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
         var id = req.Identifier.Trim().ToLowerInvariant();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == id || u.Username == id, ct)
             ?? throw new UnauthorizedException("Tài khoản hoặc mật khẩu không đúng");
-        var now = clock.GetUtcNow().UtcDateTime;
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await ValidateCredentialsAsync(user, req.Password, ct);
+                return user;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < 4)
+            {
+                await db.Users.Entry(user).ReloadAsync(ct);
+                if (db.Users.Entry(user).State == EntityState.Detached)
+                    throw new UnauthorizedException("Tài khoản hoặc mật khẩu không đúng");
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new UnauthorizedException("Tài khoản vừa thay đổi, vui lòng đăng nhập lại");
+            }
+        }
+    }
 
+    private async Task ValidateCredentialsAsync(User user, string password, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
         if (user.LockoutEndUtc > now)
             throw new UnauthorizedException("Tài khoản bị khóa tạm thời do đăng nhập sai nhiều lần");
 
-        if (!hasher.Verify(user.PasswordHash, req.Password))
+        if (!hasher.Verify(user.PasswordHash, password))
         {
             user.FailedLoginCount++;
             if (user.FailedLoginCount >= MaxFailed)
@@ -67,7 +88,6 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
         if (user.Status == UserStatus.Locked || user.Status == UserStatus.Inactive)
             throw new ForbiddenException("Tài khoản đã bị khóa hoặc ngừng hoạt động");
 
-
         if (user.FailedLoginCount != 0 || user.LockoutEndUtc is not null)
         {
             user.FailedLoginCount = 0;
@@ -75,7 +95,6 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
             await db.SaveChangesAsync(ct);
         }
 
-        return user;
     }
 
     // Xác thực lại khi gửi, không cấp JWT và không nhận mã doanh nghiệp từ trình duyệt.
@@ -176,11 +195,11 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
     public async Task ChangePasswordAsync(ChangePasswordRequest r, CancellationToken ct)
     {
         var user = await db.Users.FirstAsync(u => u.Id == me.GetRequiredUserId(), ct);
-        if (!hasher.Verify(user.PasswordHash, r.CurrentPassword))
+        if (string.IsNullOrEmpty(r.CurrentPassword) || !hasher.Verify(user.PasswordHash, r.CurrentPassword))
             throw new BadRequestException("Mật khẩu hiện tại không đúng");
-        Guard.Require(r.NewPassword.Length >= 8, "Mật khẩu mới tối thiểu 8 ký tự");
+        Guard.Require(r.NewPassword is { Length: >= 8 and <= 128 }, "Mật khẩu mới phải có từ 8 đến 128 ký tự");
         user.PasswordHash = hasher.Hash(r.NewPassword);
-        user.UpdatedAt = clock.GetUtcNow().UtcDateTime;
+        user.MarkCredentialsChanged(clock.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync(ct);
     }
 
@@ -193,8 +212,17 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
         var s = u.StudentProfile;
         var l = u.LecturerProfile;
         var c = u.CompanyMember;
+        string? cvFileName = null;
+        const string filePrefix = "/api/files/";
+        if (s?.CvUrl is { } cvUrl && cvUrl.StartsWith(filePrefix, StringComparison.Ordinal) &&
+            Guid.TryParseExact(cvUrl[filePrefix.Length..], "D", out var fileId))
+        {
+            cvFileName = await db.Attachments.AsNoTracking()
+                .Where(file => file.Id == fileId && file.UploadedByUserId == u.Id && file.Category == "cv")
+                .Select(file => file.FileName).SingleOrDefaultAsync(ct);
+        }
         return new UserInfo(u.Id, u.Email, u.Username, u.FullName, u.Phone, u.Role, u.Status,
-            s is null ? null : new StudentInfo(s.StudentCode, s.ClassName, s.Major, s.Credits, s.HasPassedTtcs, s.Skills, s.Bio, s.CvUrl, s.CvShareConsent),
+            s is null ? null : new StudentInfo(s.StudentCode, s.ClassName, s.Major, s.Credits, s.HasPassedTtcs, s.Skills, s.Bio, s.CvUrl, s.CvShareConsent, cvFileName),
             l is null ? null : new LecturerInfo(l.LecturerCode, l.Department, l.Specialization, l.MaxStudents),
             c is null ? null : new CompanyInfo(c.CompanyId, c.Company.Name, c.MemberRole, c.Company.VerifyStatus));
     }

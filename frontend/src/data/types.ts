@@ -42,6 +42,7 @@ export interface Student {
   gpa: number;
   skills: string[];
   cvName?: string;
+  cvUrl?: string;
   cvShareConsent?: boolean;
   address?: string;
   passedTtcs: boolean;
@@ -89,6 +90,9 @@ export interface Period {
   registerEnd: string;
   startDate: string;
   endDate: string;
+  reportDeadline?: string;
+  gradingDeadline?: string;
+  backendConfig?: Record<string, unknown>;
   minCredits: number;
   requireTtcs: boolean;
   minWeeks: number;
@@ -287,7 +291,11 @@ export interface Notification {
   tone?: 'info' | 'success' | 'warning' | 'destructive';
 }
 
+export type AccountStatus = 'Active' | 'Locked' | 'Inactive' | 'PendingVerification';
+
 export interface AppUser {
+  email?: string;
+  status?: AccountStatus;
   username: string;
   password: string;
   role: Role;

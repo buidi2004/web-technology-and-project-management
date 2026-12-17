@@ -438,7 +438,7 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
   const [openApply, setOpenApply] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
-  const [cvName, setCvName] = useState('');
+  const [cvUrl, setCvUrl] = useState('');
   const [error, setError] = useState('');
 
   const detail = useJobDetail(id);
@@ -484,7 +484,11 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
       navigate('/dang-nhap', { state: { from: `/app/tin-thuc-tap/${job?.id}` } });
       return;
     }
-    if (!cvName) {
+    if (!student.cvShareConsent) {
+      setError('Vui lòng đồng ý chia sẻ CV trong Hồ sơ cá nhân trước khi ứng tuyển.');
+      return;
+    }
+    if (!cvUrl || cvUrl !== student.cvUrl) {
       setError('Vui lòng chọn CV để gửi kèm.');
       return;
     }
@@ -494,7 +498,7 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
     }
     setSubmitting(true);
     try {
-      await applyToJob(job!.id, coverLetter.trim(), cvName);
+      await applyToJob(job!.id, coverLetter.trim(), cvUrl);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể gửi đơn.');
       return;
@@ -686,10 +690,10 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
               </div>
             ) : session && session.role !== 'student' ? (
               <p className="text-small text-muted-foreground">Chỉ sinh viên có thể ứng tuyển.</p>
-            ) : student && (!student.cvName || !student.cvShareConsent) ? (
+            ) : student && (!student.cvUrl || !student.cvShareConsent) ? (
               <Button variant="outline" asChild><Link to="/app/ho-so-ca-nhan">Cập nhật CV và đồng ý chia sẻ</Link></Button>
             ) : canApply ? (
-              <Button onClick={() => (student ? (setCvName(student.cvName ?? ''), setOpenApply(true)) : navigate('/dang-nhap', { state: { from: inApp ? `/app/tin-thuc-tap/${job.id}` : `/tin-thuc-tap/${job.id}` } }))}>
+              <Button onClick={() => (student ? (setCvUrl(student.cvUrl ?? ''), setOpenApply(true)) : navigate('/dang-nhap', { state: { from: inApp ? `/app/tin-thuc-tap/${job.id}` : `/tin-thuc-tap/${job.id}` } }))}>
                 <Send /> {student ? 'Ứng tuyển ngay' : 'Đăng nhập để ứng tuyển'}
               </Button>
             ) : (
@@ -742,10 +746,10 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
             <DialogDescription>CV và thư giới thiệu sẽ được gửi tới {company.shortName}.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 py-1">
-            <Field label="Chọn CV" htmlFor="apply-cv" required hint={student?.cvName ? 'CV hiện tại trong hồ sơ của bạn.' : 'Bạn chưa tải CV. Hãy cập nhật hồ sơ trước.'}>
-              <NativeSelect id="apply-cv" value={cvName} onChange={(e) => setCvName(e.target.value)}>
+            <Field label="Chọn CV" htmlFor="apply-cv" required hint={student?.cvUrl ? 'CV hiện tại trong hồ sơ của bạn.' : 'Bạn chưa tải CV. Hãy cập nhật hồ sơ trước.'}>
+              <NativeSelect id="apply-cv" value={cvUrl} onChange={(e) => setCvUrl(e.target.value)}>
                 <option value="">Chọn CV</option>
-                {student?.cvName && <option value={student.cvName}>CV trong hồ sơ cá nhân</option>}
+                {student?.cvUrl && <option value={student.cvUrl}>CV trong hồ sơ cá nhân</option>}
               </NativeSelect>
             </Field>
             <Field label="Thư giới thiệu" htmlFor="apply-cover" required hint={`${coverLetter.length}/1200 ký tự · tối thiểu 40 ký tự`}>

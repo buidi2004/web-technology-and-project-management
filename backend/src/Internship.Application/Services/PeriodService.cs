@@ -15,8 +15,11 @@ public sealed record EligibilityResult(bool Eligible, IReadOnlyList<string> Reas
 
 public sealed class PeriodService(IAppDbContext db, Notifier notifier, TimeProvider clock, ICurrentUserService me)
 {
-    public static PeriodDto ToDto(InternshipPeriod p) => new(p.Id, p.Name, p.Type, p.Status, p.RegisterStart,
-        p.RegisterEnd, p.StartDate, p.EndDate, p.ReportDeadline, p.GradingDeadline, p.GetConfig());
+    public static PeriodDto ToDto(InternshipPeriod p) => new(p.Id, p.Name, p.Type, p.Status, Utc(p.RegisterStart),
+        Utc(p.RegisterEnd), Utc(p.StartDate), Utc(p.EndDate), Utc(p.ReportDeadline), Utc(p.GradingDeadline), p.GetConfig());
+
+    private static DateTime Utc(DateTime value) =>
+        value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     public async Task<IReadOnlyList<PeriodDto>> ListAsync(PeriodStatus? status, CancellationToken ct)
     {
@@ -26,8 +29,18 @@ public sealed class PeriodService(IAppDbContext db, Notifier notifier, TimeProvi
         return (await q.OrderByDescending(p => p.StartDate).ToListAsync(ct)).Select(ToDto).ToList();
     }
 
-    public async Task<PeriodDto> GetAsync(Guid id, CancellationToken ct) =>
-        ToDto(Guard.Found(await db.Periods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct), "Đợt thực tập"));
+    public async Task<IReadOnlyList<PeriodDto>> ListPublicAsync(CancellationToken ct) =>
+        (await db.Periods.AsNoTracking().Where(p => p.Status != PeriodStatus.Draft)
+            .OrderByDescending(p => p.StartDate).ToListAsync(ct)).Select(ToDto).ToList();
+
+    public async Task<PeriodDto> GetAsync(Guid id, CancellationToken ct) => ToDto(await GetVisiblePeriodAsync(id, ct));
+
+    private async Task<InternshipPeriod> GetVisiblePeriodAsync(Guid id, CancellationToken ct)
+    {
+        var query = db.Periods.AsNoTracking();
+        if (me.Role is not Role.Admin) query = query.Where(p => p.Status != PeriodStatus.Draft);
+        return Guard.Found(await query.FirstOrDefaultAsync(p => p.Id == id, ct), "Đợt thực tập");
+    }
 
     public async Task<PeriodDto> CreateAsync(PeriodRequest r, CancellationToken ct)
     {
@@ -65,6 +78,7 @@ public sealed class PeriodService(IAppDbContext db, Notifier notifier, TimeProvi
     public async Task CloseAsync(Guid id, CancellationToken ct)
     {
         var p = Guard.Found(await db.Periods.FindAsync([id], ct), "Đợt thực tập");
+        if (p.Status != PeriodStatus.Open) throw new ConflictException("Chỉ đợt đang mở mới đóng được");
         var pending = await db.Internships.CountAsync(i => i.PeriodId == id &&
             (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Grading || i.Status == InternshipStatus.Pending), ct);
         if (pending > 0) throw new ConflictException($"Còn {pending} đăng ký chưa hoàn tất, không thể đóng đợt");
@@ -76,7 +90,7 @@ public sealed class PeriodService(IAppDbContext db, Notifier notifier, TimeProvi
     /// <summary>BR-01..03: kiểm tra điều kiện đăng ký của một sinh viên với một đợt.</summary>
     public async Task<EligibilityResult> CheckEligibilityAsync(Guid studentId, Guid periodId, CancellationToken ct)
     {
-        var period = Guard.Found(await db.Periods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == periodId, ct), "Đợt thực tập");
+        var period = await GetVisiblePeriodAsync(periodId, ct);
         var s = Guard.Found(await db.Students.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == studentId, ct), "Hồ sơ sinh viên");
         var cfg = period.GetConfig();
         var reasons = new List<string>();
@@ -91,13 +105,21 @@ public sealed class PeriodService(IAppDbContext db, Notifier notifier, TimeProvi
     private static void Apply(InternshipPeriod p, PeriodRequest r)
     {
         Guard.Require(!string.IsNullOrWhiteSpace(r.Name), "Tên đợt không được trống");
+        Guard.Require(Enum.IsDefined(r.Type), "Loại đợt không hợp lệ");
         Guard.Require(r.RegisterStart < r.RegisterEnd, "Thời gian đăng ký không hợp lệ");
         Guard.Require(r.StartDate < r.EndDate, "Thời gian thực tập không hợp lệ");
         Guard.Require(r.RegisterEnd <= r.EndDate, "Hạn đăng ký phải trước khi kết thúc đợt");
         Guard.Require(r.ReportDeadline <= r.GradingDeadline, "Hạn chấm phải sau hạn nộp báo cáo");
         var cfg = r.Config ?? PeriodConfig.DefaultFor(r.Type);
-        var weights = (cfg.CompanyWeight > 0 ? cfg.CompanyWeight : 0) + cfg.ProcessWeight + cfg.ReportWeight + cfg.ReviewerWeight;
-        Guard.Require(Math.Abs(weights - 1m) < 0.001m, "Tổng tỷ lệ điểm các thành phần phải bằng 100%");
+        decimal[] weights = [cfg.CompanyWeight, cfg.ProcessWeight, cfg.ReportWeight, cfg.ReviewerWeight];
+        Guard.Require(weights.All(weight => weight is >= 0 and <= 1) && weights.Sum() == 1m,
+            "Mỗi tỷ lệ điểm phải từ 0% đến 100% và tổng phải bằng 100%");
+        Guard.Require(cfg.MinCredits >= 0 && cfg.MinLogPercent is >= 0 and <= 100 && cfg.PassScore is >= 0 and <= 10,
+            "Tín chỉ, tỷ lệ nhật ký hoặc điểm đạt không hợp lệ");
+        Guard.Require(cfg.MinDurationWeeks > 0 && cfg.MaxDurationWeeks >= cfg.MinDurationWeeks &&
+            cfg.MaxStudentsPerLecturer > 0 && cfg.MaxReviewStudents > 0 &&
+            cfg.MaxApplicationsPerStudent > 0 && cfg.OfferExpiryDays > 0,
+            "Thời lượng hoặc định mức của đợt không hợp lệ");
         p.Name = r.Name.Trim(); p.Type = r.Type;
         p.RegisterStart = r.RegisterStart.ToUniversalTime(); p.RegisterEnd = r.RegisterEnd.ToUniversalTime();
         p.StartDate = r.StartDate.ToUniversalTime(); p.EndDate = r.EndDate.ToUniversalTime();

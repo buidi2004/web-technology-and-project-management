@@ -1,3 +1,4 @@
+using Internship.Api.Services;
 using Internship.Application.Services;
 using Internship.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
@@ -33,6 +34,17 @@ public static class EndpointRegistration
         api.MapPost("/auth/login", (LoginRequest r, AuthService s, CancellationToken ct) => s.LoginAsync(r, ct)).WithTags("Auth");
         api.MapPost("/auth/company-review", (LoginRequest r, AuthService s, CancellationToken ct) => s.CompanyReviewAsync(r, ct)).WithTags("Auth");
         api.MapPost("/auth/resubmit-company", (ResubmitCompanyRequest r, AuthService s, CancellationToken ct) => s.ResubmitCompanyAsync(r, ct)).WithTags("Auth");
+        api.MapPost("/auth/forgot-password", async (ForgotPasswordRequest request, PasswordResetService service, CancellationToken ct) =>
+        {
+            if (!service.CanSend) return Results.Problem("Liên hệ Giáo vụ để khôi phục mật khẩu.", statusCode: 503, title: "Dịch vụ gửi email chưa được cấu hình");
+            await service.RequestAsync(request, ct);
+            return Results.NoContent();
+        }).RequireRateLimiting("password-reset").WithTags("Auth");
+        api.MapPost("/auth/reset-password", async (ResetPasswordRequest request, PasswordResetService service, CancellationToken ct) =>
+        {
+            await service.ResetAsync(request, ct);
+            return Results.NoContent();
+        }).RequireRateLimiting("password-reset").WithTags("Auth");
         api.MapPost("/auth/register-company", async (RegisterCompanyRequest r, AuthService s, CancellationToken ct) =>
             Results.Created("/api/companies", new { companyId = await s.RegisterCompanyAsync(r, ct), message = "Đã gửi đăng ký, chờ Giáo vụ xác thực" })).WithTags("Auth");
         api.MapPost("/public/verify", (VerifyRequest r, BlockchainService s, CancellationToken ct) => s.VerifyAsync(r, ct)).WithTags("Verify");
@@ -44,7 +56,7 @@ public static class EndpointRegistration
             await using var st = file.OpenReadStream();
             return Results.Ok(await s.VerifyFileAsync(form["recordId"].ToString(), st, ct));
         }).DisableAntiforgery().WithTags("Verify");
-        api.MapGet("/public/periods", (PeriodService s, CancellationToken ct) => s.ListAsync(PeriodStatus.Open, ct)).WithTags("Public");
+        api.MapGet("/public/periods", (PeriodService s, CancellationToken ct) => s.ListPublicAsync(ct)).WithTags("Public");
         api.MapGet("/public/portal", (PortalService s, CancellationToken ct) => s.GetPublicAsync(ct)).WithTags("Public");
     }
 
@@ -56,7 +68,7 @@ public static class EndpointRegistration
             .RequireAuthorization(p => p.RequireRole(Student)).WithTags("Account");
 
         var admin = g.MapGroup("/admin").RequireAuthorization(p => p.RequireRole(Admin)).WithTags("Admin");
-        admin.MapGet("/users", (Role? role, string? q, int? page, int? pageSize, AccountService s, CancellationToken ct) => s.ListUsersAsync(role, q, page ?? 1, pageSize ?? 50, ct));
+        admin.MapGet("/users", (Role? role, UserStatus? status, string? q, int? page, int? pageSize, AccountService s, CancellationToken ct) => s.ListUsersAsync(role, q, page ?? 1, pageSize ?? 50, ct, status));
         admin.MapPost("/users/import-students", (List<ImportStudentRow> rows, AccountService s, CancellationToken ct) => s.ImportStudentsAsync(rows, ct));
         admin.MapPost("/users/import-lecturers", (List<ImportLecturerRow> rows, AccountService s, CancellationToken ct) => s.ImportLecturersAsync(rows, ct));
         admin.MapPut("/users/{id:guid}/status", async (Guid id, [FromBody] StatusBody b, AccountService s, CancellationToken ct) => { await s.SetStatusAsync(id, b.Status, ct); return Results.NoContent(); });

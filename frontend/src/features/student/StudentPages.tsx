@@ -1451,14 +1451,36 @@ export function StudentPeriodsPage() {
   const { state, session } = useStore();
   const student = state.students.find((s) => s.id === session?.userId);
   const periods = [...state.periods].sort((a, b) => b.registerStart.localeCompare(a.registerStart));
+  const openIds = periods.filter((period) => period.status === 'open').map((period) => period.id).join(',');
+  const [checks, setChecks] = useState<Record<string, { eligible: boolean; reasons: string[] } | 'error'>>({});
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChecks({});
+    for (const id of openIds.split(',').filter(Boolean)) {
+      void api.periodEligibility(id, controller.signal)
+        .then((result) => {
+          if (!controller.signal.aborted) setChecks((previous) => ({ ...previous, [id]: result }));
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setChecks((previous) => ({ ...previous, [id]: 'error' }));
+        });
+    }
+    return () => controller.abort();
+  }, [openIds, retry, student?.id, student?.credits, student?.passedTtcs]);
 
   return (
     <AppPage title="Đợt thực tập" description="Điều kiện, thời gian đăng ký và các mốc thực tập của từng đợt">
       {periods.map((period) => {
-        const mine = state.internships.find((i) => i.studentId === student?.id && i.periodId === period.id);
-        const eligible = student ? student.credits >= period.minCredits && (!period.requireTtcs || student.passedTtcs) : false;
+        const mine = state.internships.find((i) => i.studentId === student?.id && i.periodId === period.id
+          && i.status !== 'cancelled' && i.status !== 'rejected');
+        const check = checks[period.id];
+        const eligible = typeof check === 'object' && check.eligible;
+        const registrationOpen = period.status === 'open' && Date.now() >= Date.parse(period.registerStart)
+          && Date.now() <= Date.parse(period.registerEnd);
         const remaining = daysLeft(period.registerEnd);
-        const canRegister = period.status === 'open' && eligible && !mine;
+        const canRegister = registrationOpen && eligible && !mine;
         return (
           <Card key={period.id}>
             <CardHeader className="items-center gap-2">
@@ -1483,19 +1505,30 @@ export function StudentPeriodsPage() {
               <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-small ${eligible ? 'border-success/30 bg-success/5' : 'border-warning/40 bg-warning/5'}`}>
                 <span className={`flex items-center gap-1.5 font-semibold ${eligible ? 'text-success' : 'text-warning'}`}>
                   {eligible ? <CheckCircle2 className="size-4" /> : <AlertTriangle className="size-4" />}
-                  {eligible ? 'Bạn đủ điều kiện tham gia đợt này' : 'Bạn chưa đủ điều kiện tham gia đợt này'}
+                  {period.status !== 'open' ? 'Đợt hiện không nhận đăng ký'
+                    : check === 'error' ? 'Chưa kiểm tra được điều kiện'
+                    : !check ? 'Đang kiểm tra điều kiện…'
+                    : eligible ? 'Bạn đủ điều kiện tham gia đợt này' : 'Bạn chưa đủ điều kiện tham gia đợt này'}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
+                  {check === 'error' && period.status === 'open' && (
+                    <Button size="sm" variant="outline" onClick={() => setRetry((value) => value + 1)}>Thử lại</Button>
+                  )}
                   {mine && <InternshipStatusBadge status={mine.status} />}
                   {mine ? (
                     <Button size="sm" variant="outline" asChild><Link to="/app/dang-ky">Xem đăng ký</Link></Button>
                   ) : canRegister ? (
                     <Button size="sm" asChild><Link to={`/app/dang-ky?dot=${period.id}`}>Đăng ký ngay</Link></Button>
                   ) : (
-                    <Button size="sm" variant="outline" disabled>{period.status === 'open' ? 'Chưa đủ điều kiện' : period.status === 'upcoming' ? 'Chưa mở đăng ký' : 'Đã đóng'}</Button>
+                    <Button size="sm" variant="outline" disabled>{registrationOpen ? 'Chưa thể đăng ký' : 'Ngoài thời gian đăng ký'}</Button>
                   )}
                 </div>
               </div>
+              {period.status === 'open' && typeof check === 'object' && check.reasons.length > 0 && (
+                <ul className="m-0 list-disc space-y-1 pl-5 text-small text-muted-foreground">
+                  {check.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                </ul>
+              )}
             </CardContent>
           </Card>
         );

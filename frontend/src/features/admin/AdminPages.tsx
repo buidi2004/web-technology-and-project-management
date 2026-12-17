@@ -44,6 +44,8 @@ const emptyPeriod = {
   registerEnd: '',
   startDate: '',
   endDate: '',
+  reportDeadline: '',
+  gradingDeadline: '',
   minCredits: 70,
   requireTtcs: false,
   minWeeks: 6,
@@ -55,8 +57,12 @@ const emptyPeriod = {
   weightProcess: 20,
   weightReport: 40,
   weightReviewer: 0,
-  note: '',
 };
+
+function dateForForm(value?: string) {
+  if (!value) return '';
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
+}
 
 export function AdminPeriodsPage() {
   const { state, createPeriod, updatePeriod, togglePeriod } = useStore();
@@ -70,9 +76,10 @@ export function AdminPeriodsPage() {
     setErrors((e) => ({ ...e, [key]: '' }));
   }
 
-  function submit() {
+  const [savingPeriod, setSavingPeriod] = useState(false);
+
+  async function submit() {
     const next: Record<string, string> = {};
-    if (!values.code.trim()) next.code = 'Nhập mã đợt';
     if (!values.name.trim()) next.name = 'Nhập tên đợt';
     if (!values.registerStart) next.registerStart = 'Chọn ngày mở đăng ký';
     if (!values.registerEnd) next.registerEnd = 'Chọn ngày đóng đăng ký';
@@ -82,34 +89,38 @@ export function AdminPeriodsPage() {
     if (values.startDate && values.endDate && values.startDate > values.endDate) next.endDate = 'Ngày kết thúc phải sau ngày bắt đầu';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    if (editingPeriod) {
-      void updatePeriod(editingPeriod.id, {
-        name: values.name,
-        registerStart: values.registerStart,
-        registerEnd: values.registerEnd,
-        startDate: values.startDate,
-        endDate: values.endDate,
-        minCredits: values.minCredits,
-        requireTtcs: values.requireTtcs,
-        minWeeks: values.minWeeks,
-        maxWeeks: values.maxWeeks,
-        minLogPercent: values.minLogPercent,
-        maxStudentsPerLecturer: values.maxStudentsPerLecturer,
-        maxReviewStudents: values.maxReviewStudents,
-        weights: {
-          company: values.weightCompany,
-          process: values.weightProcess,
-          report: values.weightReport,
-          reviewer: values.weightReviewer,
-        },
-        note: values.note,
-      });
-      setEditingPeriod(null);
-    } else {
-      createPeriod(values);
+    const { weightCompany, weightProcess, weightReport, weightReviewer, ...fields } = values;
+    const total = weightCompany + weightProcess + weightReport + weightReviewer;
+    if (Math.abs(total - 100) > 0.000001) {
+      setErrors({ weights: 'Tổng trọng số phải bằng 100%.' });
+      return;
     }
-    setOpen(false);
-    setValues(emptyPeriod);
+    function dateTime(value: string, endOfDay = false) {
+      return value ? value + (endOfDay ? 'T23:59:59.999+07:00' : 'T00:00:00+07:00') : '';
+    }
+    function keepTime(value: string, original?: string, endOfDay = false) {
+      return original && dateForForm(original) === value ? original : dateTime(value, endOfDay);
+    }
+    const payload = {
+      ...fields,
+      registerStart: keepTime(fields.registerStart, editingPeriod?.registerStart),
+      registerEnd: keepTime(fields.registerEnd, editingPeriod?.registerEnd, true),
+      startDate: keepTime(fields.startDate, editingPeriod?.startDate),
+      endDate: keepTime(fields.endDate, editingPeriod?.endDate, true),
+      reportDeadline: keepTime(fields.reportDeadline || fields.endDate, editingPeriod?.reportDeadline, true),
+      gradingDeadline: keepTime(fields.gradingDeadline || fields.reportDeadline || fields.endDate, editingPeriod?.gradingDeadline, true),
+      weights: { company: weightCompany, process: weightProcess, report: weightReport, reviewer: weightReviewer },
+    };
+    setSavingPeriod(true);
+    try {
+      if (editingPeriod) await updatePeriod(editingPeriod.id, payload);
+      else await createPeriod(payload);
+      setOpen(false);
+    } catch (error) {
+      setErrors({ submit: error instanceof Error ? error.message : 'Không lưu được đợt thực tập.' });
+    } finally {
+      setSavingPeriod(false);
+    }
   }
 
   const columns: Column<Period>[] = [
@@ -149,15 +160,18 @@ export function AdminPeriodsPage() {
             size="xs"
             variant="outline"
             onClick={() => {
+              setErrors({});
               setEditingPeriod(p);
               setValues({
                 code: p.code,
                 name: p.name,
                 type: p.type,
-                registerStart: p.registerStart.slice(0, 10),
-                registerEnd: p.registerEnd.slice(0, 10),
-                startDate: p.startDate.slice(0, 10),
-                endDate: p.endDate.slice(0, 10),
+                registerStart: dateForForm(p.registerStart),
+                registerEnd: dateForForm(p.registerEnd),
+                startDate: dateForForm(p.startDate),
+                endDate: dateForForm(p.endDate),
+                reportDeadline: dateForForm(p.reportDeadline),
+                gradingDeadline: dateForForm(p.gradingDeadline),
                 minCredits: p.minCredits,
                 requireTtcs: p.requireTtcs,
                 minWeeks: p.minWeeks,
@@ -169,15 +183,14 @@ export function AdminPeriodsPage() {
                 weightProcess: p.weights?.process ?? (p.type === 'TTTN' ? 0 : 20),
                 weightReport: p.weights?.report ?? (p.type === 'TTTN' ? 30 : 40),
                 weightReviewer: p.weights?.reviewer ?? (p.type === 'TTTN' ? 40 : 0),
-                note: p.note ?? '',
               });
               setOpen(true);
             }}
           >
             Cấu hình
           </Button>
-          <Button size="xs" variant={p.status === 'open' ? 'outline' : 'default'} onClick={() => togglePeriod(p.id)}>
-            {p.status === 'open' ? 'Đóng đợt' : 'Mở đăng ký'}
+          <Button size="xs" variant={p.status === 'open' ? 'outline' : 'default'} disabled={p.status === 'closed'} onClick={() => void togglePeriod(p.id).catch(() => undefined)}>
+            {p.status === 'open' ? 'Đóng đợt' : p.status === 'closed' ? 'Đã đóng' : 'Mở đăng ký'}
           </Button>
         </div>
       ),
@@ -188,7 +201,7 @@ export function AdminPeriodsPage() {
     <AppPage
       title="Đợt thực tập"
       description={`${state.periods.length} đợt · ${state.periods.filter((p) => p.status === 'open').length} đang mở`}
-      actions={<Button size="toolbar" onClick={() => setOpen(true)}><Plus /> Tạo đợt</Button>}
+      actions={<Button size="toolbar" onClick={() => { setEditingPeriod(null); setValues(emptyPeriod); setErrors({}); setOpen(true); }}><Plus /> Tạo đợt</Button>}
     >
       <Card>
         <DataTable
@@ -203,17 +216,23 @@ export function AdminPeriodsPage() {
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Tạo đợt thực tập</DialogTitle>
-            <DialogDescription>Đợt mới được tạo ở trạng thái “Sắp mở”; mở đăng ký khi đã sẵn sàng.</DialogDescription>
+            <DialogTitle>{editingPeriod ? 'Cấu hình đợt thực tập' : 'Tạo đợt thực tập'}</DialogTitle>
+            <DialogDescription>{editingPeriod ? 'Ngày và giờ áp dụng theo múi giờ Việt Nam.' : 'Đợt mới được tạo ở trạng thái nháp. Mở đăng ký khi đã sẵn sàng.'}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Mã đợt" htmlFor="per-code" required error={errors.code}>
-              <Input id="per-code" value={values.code} onChange={(e) => set('code', e.target.value)} placeholder="TTCS-HK2-2627" />
-            </Field>
             <Field label="Loại" htmlFor="per-type" required>
-              <NativeSelect id="per-type" value={values.type} onChange={(e) => set('type', e.target.value as Period['type'])}>
+              <NativeSelect id="per-type" value={values.type} disabled={Boolean(editingPeriod)} onChange={(event) => {
+                const type = event.target.value as Period['type'];
+                const tttn = type === 'TTTN';
+                setValues((previous) => ({
+                  ...previous, type, minCredits: tttn ? 110 : 70, requireTtcs: tttn, minWeeks: tttn ? 10 : 6,
+                  maxWeeks: tttn ? 15 : 8, weightCompany: tttn ? 30 : 40, weightProcess: tttn ? 0 : 20,
+                  weightReport: tttn ? 30 : 40, weightReviewer: tttn ? 40 : 0,
+                }));
+                setErrors({});
+              }}>
                 <option value="TTCS">Thực tập công sở</option>
                 <option value="TTTN">Thực tập tốt nghiệp</option>
               </NativeSelect>
@@ -233,6 +252,12 @@ export function AdminPeriodsPage() {
             <Field label="Kết thúc thực tập" htmlFor="per-ed" required error={errors.endDate}>
               <Input id="per-ed" type="date" value={values.endDate} onChange={(e) => set('endDate', e.target.value)} />
             </Field>
+            <Field label="Hạn nộp báo cáo" htmlFor="per-report">
+              <Input id="per-report" type="date" value={values.reportDeadline} onChange={(e) => set('reportDeadline', e.target.value)} />
+            </Field>
+            <Field label="Hạn chấm điểm" htmlFor="per-grading">
+              <Input id="per-grading" type="date" value={values.gradingDeadline} onChange={(e) => set('gradingDeadline', e.target.value)} />
+            </Field>
             <Field label="Tín chỉ tối thiểu" htmlFor="per-min" required>
               <Input id="per-min" type="number" min={0} value={values.minCredits} onChange={(e) => set('minCredits', Number(e.target.value))} />
             </Field>
@@ -249,33 +274,33 @@ export function AdminPeriodsPage() {
               <Input id="per-max-gv" type="number" min={1} value={values.maxStudentsPerLecturer} onChange={(e) => set('maxStudentsPerLecturer', Number(e.target.value))} />
             </Field>
             <Field label="Trần SV / GVPB" htmlFor="per-max-pb">
-              <Input id="per-max-pb" type="number" min={0} value={values.maxReviewStudents} onChange={(e) => set('maxReviewStudents', Number(e.target.value))} />
+              <Input id="per-max-pb" type="number" min={1} value={values.maxReviewStudents} onChange={(e) => set('maxReviewStudents', Number(e.target.value))} />
             </Field>
-            <div className="grid grid-cols-4 gap-2 sm:col-span-2">
+            <div className="grid grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-4">
               <Field label="% DN" htmlFor="w-co">
-                <Input id="w-co" type="number" min={0} max={100} value={values.weightCompany} onChange={(e) => set('weightCompany', Number(e.target.value))} />
+                <Input id="w-co" type="number" min={0} max={100} step="any" value={values.weightCompany} onChange={(e) => set('weightCompany', Number(e.target.value))} />
               </Field>
               <Field label="% Quá trình" htmlFor="w-pr">
-                <Input id="w-pr" type="number" min={0} max={100} value={values.weightProcess} onChange={(e) => set('weightProcess', Number(e.target.value))} />
+                <Input id="w-pr" type="number" min={0} max={100} step="any" value={values.weightProcess} onChange={(e) => set('weightProcess', Number(e.target.value))} />
               </Field>
               <Field label="% Báo cáo" htmlFor="w-rp">
-                <Input id="w-rp" type="number" min={0} max={100} value={values.weightReport} onChange={(e) => set('weightReport', Number(e.target.value))} />
+                <Input id="w-rp" type="number" min={0} max={100} step="any" value={values.weightReport} onChange={(e) => set('weightReport', Number(e.target.value))} />
               </Field>
               <Field label="% Phản biện" htmlFor="w-rv">
-                <Input id="w-rv" type="number" min={0} max={100} value={values.weightReviewer} onChange={(e) => set('weightReviewer', Number(e.target.value))} />
+                <Input id="w-rv" type="number" min={0} max={100} step="any" value={values.weightReviewer} onChange={(e) => set('weightReviewer', Number(e.target.value))} />
               </Field>
             </div>
             <label className="flex items-center gap-2 text-body sm:col-span-2">
               <Checkbox checked={values.requireTtcs} onCheckedChange={(v) => set('requireTtcs', Boolean(v))} />
               Yêu cầu đã hoàn thành Thực tập công sở
             </label>
-            <Field label="Ghi chú" htmlFor="per-note" className="sm:col-span-2">
-              <Input id="per-note" value={values.note} onChange={(e) => set('note', e.target.value)} />
-            </Field>
+            {(errors.weights || errors.submit) && (
+              <p role="alert" className="text-small text-destructive sm:col-span-2">{errors.weights || errors.submit}</p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Hủy</Button>
-            <Button onClick={submit}><Plus /> Tạo đợt</Button>
+            <Button disabled={savingPeriod} onClick={() => void submit()}>{editingPeriod ? 'Lưu cấu hình' : 'Tạo đợt'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1861,7 +1886,8 @@ function parseImportText(role: 'student' | 'lecturer', text: string) {
 
   const delimiter = lines[0].includes('\t') ? '\t' : ',';
   const parsed = lines.map((line, index) => ({ cells: splitDelimited(line, delimiter), no: index + 1 }));
-  const hasHeader = parsed[0] ? /mssv|mã gv|ma gv|họ và tên|ho va ten|email|code/i.test(parsed[0].cells.join(' ')) : false;
+  const headerEmail = parsed[0]?.cells[2]?.toLowerCase();
+  const hasHeader = headerEmail === 'email' || headerEmail === 'địa chỉ email';
   const data = hasHeader ? parsed.slice(1) : parsed;
 
   const result = { ...empty, students: [] as StudentImportRow[], lecturers: [] as LecturerImportRow[], errors: [] as string[] };
@@ -1872,19 +1898,29 @@ function parseImportText(role: 'student' | 'lecturer', text: string) {
         result.errors.push(`Dòng ${no}: thiếu MSSV, họ tên hoặc email`);
         continue;
       }
+      const didPass = /^(có|co|true|1|x|yes|y|rồi|roi)$/i.test(passed);
+      if (className === '' || major === '' || !/^\d+$/.test(credits) || !Number.isSafeInteger(Number(credits)) ||
+          (passed !== '' && !didPass && !/^(không|khong|chưa|chua|false|0|no|n)$/i.test(passed))) {
+        result.errors.push('Dòng ' + no + ': kiểm tra lớp, ngành, số tín chỉ và trạng thái TTCS.');
+        continue;
+      }
       result.students.push({
         studentCode: code,
         fullName,
         email,
         className,
         major,
-        credits: Number.parseInt(credits, 10) || 90,
-        hasPassedTtcs: /^(có|co|true|1|x|yes|y|rồi|roi)$/i.test(passed),
+        credits: Number(credits),
+        hasPassedTtcs: didPass,
       });
     } else {
       const [code = '', fullName = '', email = '', department = '', specialization = '', maxStudents = ''] = cells;
       if (!code || !fullName || !email) {
         result.errors.push(`Dòng ${no}: thiếu mã GV, họ tên hoặc email`);
+        continue;
+      }
+      if (department === '' || (maxStudents && (!/^\d+$/.test(maxStudents) || Number(maxStudents) < 1 || !Number.isSafeInteger(Number(maxStudents))))) {
+        result.errors.push('Dòng ' + no + ': kiểm tra khoa và số sinh viên hướng dẫn tối đa.');
         continue;
       }
       result.lecturers.push({
@@ -1893,7 +1929,7 @@ function parseImportText(role: 'student' | 'lecturer', text: string) {
         email,
         department,
         specialization: specialization || undefined,
-        maxStudents: Number.parseInt(maxStudents, 10) || undefined,
+        maxStudents: maxStudents ? Number(maxStudents) : undefined,
       });
     }
   }
@@ -1918,16 +1954,31 @@ function downloadImportTemplate(role: 'student' | 'lecturer') {
 /* ------------------------------------------------------------------ */
 
 export function AdminAccountsPage() {
-  const { state, refreshData, createAccount, notify } = useStore();
+  const { state, session, refreshData, createAccount, notify } = useStore();
   const [openCreate, setOpenCreate] = useState(false);
   const [openImport, setOpenImport] = useState(false);
   const [importRole, setImportRole] = useState<'student' | 'lecturer'>('student');
   const [importText, setImportText] = useState('');
   const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<{ created: number; skipped: number; errors: string[] } | null>(null);
+  const [importResult, setImportResult] = useState<{ created: number; skipped: number; failed: number; errors: string[] } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'lecturer' | 'employer' | 'admin'>('all');
   const [visibleCount, setVisibleCount] = useState(25);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [changingId, setChangingId] = useState<string>();
+
+  async function changeStatus(id: string, status: 'Active' | 'Locked' | 'Inactive') {
+    setChangingId(id);
+    try {
+      await api.setUserStatus(id, status);
+      await refreshData();
+      notify('Đã cập nhật trạng thái tài khoản.');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Không cập nhật được tài khoản.', 'destructive');
+    } finally {
+      setChangingId(undefined);
+    }
+  }
   const parsedImportCount = useMemo(() => {
     const parsed = parseImportText(importRole, importText);
     return importRole === 'student' ? parsed.students.length : parsed.lecturers.length;
@@ -1939,7 +1990,7 @@ export function AdminAccountsPage() {
     email: '',
     departmentOrClass: 'DH22CNTT01',
     majorOrSpec: 'Công nghệ thông tin',
-    credits: 90,
+    credits: 0,
   });
 
   const rows = useMemo(
@@ -1966,6 +2017,7 @@ export function AdminAccountsPage() {
     const q = searchQuery.trim().toLowerCase();
     return rows.filter((row) => {
       if (roleFilter !== 'all' && row.role !== roleFilter) return false;
+      if (statusFilter !== 'all' && row.status !== statusFilter) return false;
       if (!q) return true;
       const org =
         row.role === 'student'
@@ -1977,35 +2029,36 @@ export function AdminAccountsPage() {
               : 'Phòng Đào tạo';
       return (
         row.username.toLowerCase().includes(q) ||
+        row.email?.toLowerCase().includes(q) ||
         row.name.toLowerCase().includes(q) ||
         org.toLowerCase().includes(q)
       );
     });
-  }, [rows, searchQuery, roleFilter]);
+  }, [rows, searchQuery, roleFilter, statusFilter]);
 
   async function submitImport() {
     const parsed = parseImportText(importRole, importText);
     const rowsToSend = importRole === 'student' ? parsed.students : parsed.lecturers;
     if (rowsToSend.length === 0) {
       notify('Chưa có dòng dữ liệu hợp lệ. Dán dữ liệu từ Excel hoặc chọn tệp CSV.', 'destructive');
-      setImportResult({ created: 0, skipped: 0, errors: parsed.errors });
+      setImportResult({ created: 0, skipped: 0, failed: parsed.errors.length, errors: parsed.errors });
       return;
     }
     setImporting(true);
     setImportResult(null);
     try {
-      const response = importRole === 'student'
+      const result = importRole === 'student'
         ? await api.importStudents(parsed.students)
         : await api.importLecturers(parsed.lecturers);
-      const result = response as { created: number; skipped: number; errors: string[] };
       setImportResult({
         created: result.created,
         skipped: result.skipped,
+        failed: parsed.errors.length + result.failed,
         errors: [...parsed.errors, ...(result.errors ?? [])],
       });
       notify(
         `Đã import ${result.created} tài khoản${result.skipped > 0 ? `, bỏ qua ${result.skipped}` : ''}.`,
-        result.skipped > 0 ? 'warning' : 'success',
+        result.skipped > 0 || result.failed > 0 || parsed.errors.length > 0 ? 'warning' : 'success',
       );
       await refreshData();
     } catch (err) {
@@ -2047,7 +2100,7 @@ export function AdminAccountsPage() {
           </div>
         </CardHeader>
         <CardContent className="grid gap-3 overflow-x-auto">
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem_11rem]">
             <div className="relative">
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -2074,6 +2127,16 @@ export function AdminAccountsPage() {
               <option value="student">Sinh viên ({rows.filter((r) => r.role === 'student').length})</option>
               <option value="admin">Giáo vụ ({rows.filter((r) => r.role === 'admin').length})</option>
             </NativeSelect>
+            <NativeSelect aria-label="Lọc trạng thái" value={statusFilter} onChange={(event) => {
+              setStatusFilter(event.target.value);
+              setVisibleCount(25);
+            }}>
+              <option value="all">Tất cả trạng thái</option>
+              <option value="Active">Đang hoạt động</option>
+              <option value="Locked">Đã khóa</option>
+              <option value="Inactive">Ngừng hoạt động</option>
+              <option value="PendingVerification">Chờ xác thực</option>
+            </NativeSelect>
           </div>
           <Table className="min-w-[46rem]">
             <TableHeader>
@@ -2087,8 +2150,11 @@ export function AdminAccountsPage() {
             </TableHeader>
             <TableBody>
               {filteredRows.slice(0, visibleCount).map((row) => (
-                <TableRow key={row.username}>
-                  <TableCell className="font-mono text-small font-semibold">{row.username}</TableCell>
+                <TableRow key={row.userId}>
+                                    <TableCell className="text-small">
+                    <span className="block font-mono font-semibold">{row.username}</span>
+                    {row.email && row.email !== row.username && <span className="text-muted-foreground">{row.email}</span>}
+                  </TableCell>
                   <TableCell>{row.name}</TableCell>
                   <TableCell><Badge variant="outline">{roleLabels[row.role]}</Badge></TableCell>
                   <TableCell className="text-small text-muted-foreground">
@@ -2100,7 +2166,17 @@ export function AdminAccountsPage() {
                           ? ((row.detail as { name?: string } | undefined)?.name ?? 'Đối tác doanh nghiệp')
                           : 'Phòng Đào tạo'}
                   </TableCell>
-                  <TableCell><Badge variant="success" dot>Đang hoạt động</Badge></TableCell>
+                                    <TableCell>
+                    {row.status === 'PendingVerification' ? <Badge variant="warning">Chờ xác thực</Badge>
+                      : row.status && row.userId !== session?.userId ? (
+                        <NativeSelect aria-label={'Trạng thái của ' + row.name} value={row.status} disabled={Boolean(changingId)}
+                          onChange={(event) => void changeStatus(row.userId, event.target.value as 'Active' | 'Locked' | 'Inactive')}>
+                          <option value="Active">Đang hoạt động</option>
+                          <option value="Locked">Đã khóa</option>
+                          <option value="Inactive">Ngừng hoạt động</option>
+                        </NativeSelect>
+                      ) : <Badge variant="outline">{row.status === 'Active' ? 'Đang hoạt động' : 'Chưa rõ'}</Badge>}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -2181,13 +2257,19 @@ export function AdminAccountsPage() {
             <Field label={accForm.role === 'student' ? 'Ngành học' : 'Chuyên môn'} htmlFor="acc-spec">
               <Input id="acc-spec" value={accForm.majorOrSpec} onChange={(e) => setAccForm((f) => ({ ...f, majorOrSpec: e.target.value }))} />
             </Field>
+            {accForm.role === 'student' && (
+              <Field label="Tín chỉ đã tích lũy" htmlFor="acc-credits">
+                <Input id="acc-credits" type="number" min={0} value={accForm.credits}
+                  onChange={(event) => setAccForm((previous) => ({ ...previous, credits: Number(event.target.value) }))} />
+              </Field>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenCreate(false)}>Hủy</Button>
             <Button
               onClick={() => {
                 if (!accForm.code.trim() || !accForm.fullName.trim() || !accForm.email.trim()) return;
-                void createAccount(accForm).then(() => setOpenCreate(false));
+                void createAccount(accForm).then(() => setOpenCreate(false)).catch(() => undefined);
               }}
             >
               <Plus /> Tạo tài khoản
@@ -2197,7 +2279,7 @@ export function AdminAccountsPage() {
       </Dialog>
 
       <Dialog open={openImport} onOpenChange={setOpenImport}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Import tài khoản từ Excel/CSV</DialogTitle>
             <DialogDescription>
@@ -2252,7 +2334,7 @@ export function AdminAccountsPage() {
 
             {importResult && (
               <div className="grid gap-1 rounded-lg border px-3 py-2 text-small">
-                <span className="font-semibold">Kết quả: tạo mới {importResult.created}, bỏ qua {importResult.skipped}</span>
+                <span className="font-semibold">Kết quả: tạo mới {importResult.created}, bỏ qua {importResult.skipped}, lỗi {importResult.failed}</span>
                 {importResult.errors.length > 0 && (
                   <ul className="m-0 grid max-h-32 gap-1 overflow-y-auto pl-4 text-muted-foreground">
                     {importResult.errors.map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}
