@@ -1,8 +1,8 @@
-# Báo cáo kiểm thử thành viên 3 — Minh Chiến
+# Báo cáo kiểm thử BA-TV3 — Minh Chiến (TV4)
 
 **Phân hệ doanh nghiệp, tin tuyển dụng, ứng tuyển và Offer 72 giờ**
 
-Minh Chiến (`MingJien`) · 17/12/2026 · Nhánh `feat/tv3-chien` · Mốc gốc `develop@b2a3620`
+Minh Chiến (TV4, GitHub `MingJien`) · 17/12/2026 · Nhánh `feat/tv3-chien` · Mốc gốc `develop@b2a3620`
 
 Phạm vi lấy từ [BA thành viên 3](BA_ThanhVien3.md) và [BA hệ thống](../BA_He_thong_Quan_ly_Thuc_tap.md). Bản này kế thừa API, thực thể, phân quyền JWT, giao diện và quy trình thực tập của nhóm. Các kết quả dưới đây đo trên môi trường thử. Nhóm trưởng vẫn cần rà soát PR trước khi gộp.
 

@@ -1,6 +1,6 @@
 # BA CHI TIẾT — THÀNH VIÊN 3
 
-**Người phụ trách** — Minh Chiến (GitHub `MingJien`)
+**Người phụ trách** — Minh Chiến (TV4, GitHub `MingJien`), đảm nhiệm phạm vi nghiệp vụ trong BA-TV3.
 
 ## Phân hệ Doanh nghiệp, Sàn Tuyển dụng, Ứng tuyển & Offer 72 giờ
 
