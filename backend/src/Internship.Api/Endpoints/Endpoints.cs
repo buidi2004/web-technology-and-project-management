@@ -58,7 +58,7 @@ public static class EndpointRegistration
         admin.MapPost("/users/import-students", (List<ImportStudentRow> rows, AccountService s, CancellationToken ct) => s.ImportStudentsAsync(rows, ct));
         admin.MapPost("/users/import-lecturers", (List<ImportLecturerRow> rows, AccountService s, CancellationToken ct) => s.ImportLecturersAsync(rows, ct));
         admin.MapPut("/users/{id:guid}/status", async (Guid id, [FromBody] StatusBody b, AccountService s, CancellationToken ct) => { await s.SetStatusAsync(id, b.Status, ct); return Results.NoContent(); });
-        admin.MapGet("/audit-logs", (string? entityType, string? entityId, int? page, int? pageSize, AdminService s, CancellationToken ct) => s.AuditAsync(entityType, entityId, page ?? 1, pageSize ?? 50, ct));
+        admin.MapGet("/audit-logs", (string? action, string? entityType, string? entityId, int? page, int? pageSize, AdminService s, CancellationToken ct) => s.AuditAsync(action, entityType, entityId, page ?? 1, pageSize ?? 50, ct));
         admin.MapGet("/stats", (Guid? periodId, DashboardService s, CancellationToken ct) => s.AdminAsync(periodId, ct));
         admin.MapGet("/lecturers", async (Internship.Application.Abstractions.IAppDbContext db, CancellationToken ct) =>
             await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
@@ -282,12 +282,13 @@ public static class EndpointRegistration
             var form = await req.ReadFormAsync(ct);
             var file = form.Files.FirstOrDefault() ?? throw new Internship.Domain.Exceptions.BadRequestException("Thiếu tệp");
             await using var st = file.OpenReadStream();
-            return Results.Ok(await s.UploadAsync(st, file.FileName, file.Length, category, ct));
-        }).DisableAntiforgery();
+            var anonymousOk = string.Equals(category?.Trim(), "company", StringComparison.OrdinalIgnoreCase);
+            return Results.Ok(await s.UploadAsync(st, file.FileName, file.Length, category ?? string.Empty, ct, anonymousOk));
+        }).AllowAnonymous().DisableAntiforgery();
         f.MapGet("/{id:guid}", async (Guid id, FileService s, CancellationToken ct) =>
         {
-            var (stream, name) = await s.OpenAsync(id, ct);
-            return Results.File(stream, "application/octet-stream", name);
+            var (stream, name, contentType) = await s.OpenWithContentTypeAsync(id, ct);
+            return Results.File(stream, contentType, name);
         });
 
         var forms = g.MapGroup("/forms").WithTags("Forms");

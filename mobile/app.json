@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "CTXH",
-    "slug": "ctxh",
+    "name": "Thực tập số DThU",
+    "slug": "dthu-internship",
     "version": "1.0.0",
-    "scheme": "ctxh",
+    "scheme": "dthu-internship",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "edu.ctxh.app"
+      "bundleIdentifier": "edu.dthu.internship"
     },
     "android": {
-      "package": "edu.ctxh.app",
+      "package": "edu.dthu.internship",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -31,7 +31,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Cho phép CTXH dùng camera để quét mã QR điểm danh.",
+          "cameraPermission": "Cho phép Thực tập số DThU dùng camera để quét mã QR xác minh chứng nhận thực tập.",
           "barcodeScannerEnabled": true,
           "recordAudioAndroid": false
         }

@@ -1,24 +1,73 @@
-import type { ActivityPhase, ActivityType, ParticipationStatus } from '../api/types';
+import type {
+  InternshipStatus,
+  InternshipType,
+  Role,
+  VerificationOutcome,
+  WeeklyLogStatus,
+} from '../api/types';
 
-export const activityTypeLabels: Record<ActivityType, string> = {
-  CongTacXaHoi: 'Công tác xã hội',
-  LaoDong: 'Ngày lao động',
+export const roleLabels: Record<Role, string> = {
+  Student: 'Sinh viên',
+  Lecturer: 'Giảng viên',
+  CompanyMember: 'Doanh nghiệp',
+  Admin: 'Giáo vụ Khoa',
 };
 
-export const participationStatusLabels: Record<ParticipationStatus, string> = {
-  Registered: 'Đã đăng ký',
-  CheckedIn: 'Đã điểm danh',
-  Verified: 'Đã xác nhận',
-  Rejected: 'Bị từ chối',
+export const internshipTypeLabels: Record<InternshipType, string> = {
+  Ttcs: 'Thực tập công sở (TTCS)',
+  Tttn: 'Thực tập tốt nghiệp (TTTN)',
 };
 
-export const activityPhaseLabels: Record<ActivityPhase, string> = {
-  SapDienRa: 'Sắp diễn ra',
-  DangDienRa: 'Đang diễn ra',
-  DaKetThuc: 'Đã kết thúc',
+export const internshipStatusLabels: Record<InternshipStatus, string> = {
+  Draft: 'Bản nháp',
+  Pending: 'Chờ duyệt',
+  NeedsRevision: 'Cần bổ sung',
+  Approved: 'Đã duyệt',
+  Active: 'Đang thực tập',
+  Grading: 'Đang chấm điểm',
+  Passed: 'Đạt thực tập',
+  Failed: 'Chưa đạt',
+  Rejected: 'Từ chối',
+  Cancelled: 'Đã hủy',
+};
+
+export const internshipStatusTones: Record<
+  InternshipStatus,
+  'green' | 'blue' | 'amber' | 'red' | 'gray' | 'purple'
+> = {
+  Draft: 'gray',
+  Pending: 'amber',
+  NeedsRevision: 'amber',
+  Approved: 'blue',
+  Active: 'blue',
+  Grading: 'purple',
+  Passed: 'green',
+  Failed: 'red',
+  Rejected: 'red',
+  Cancelled: 'gray',
+};
+
+export const weeklyLogStatusLabels: Record<WeeklyLogStatus, string> = {
+  Submitted: 'Chờ nhận xét',
+  Approved: 'Đã duyệt',
+  NeedsRevision: 'Cần chỉnh sửa',
+};
+
+export const verificationOutcomeLabels: Record<VerificationOutcome, string> = {
+  Valid: 'Chứng nhận hợp lệ trên Blockchain',
+  Revoked: 'Chứng nhận đã bị thu hồi',
+  HashMismatch: 'Sai lệch mã băm SHA-256',
+  NotFound: 'Không tìm thấy trên chuỗi phát hành',
 };
 
 const pad = (value: number) => String(value).padStart(2, '0');
+
+export function formatDate(value: string | null | undefined): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
 
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—';
@@ -30,20 +79,7 @@ export function formatDateTime(value: string | null | undefined): string {
   )}:${pad(date.getMinutes())}`;
 }
 
-export function formatDays(days: number): string {
-  const text = Number.isInteger(days) ? String(days) : days.toFixed(1).replace('.', ',');
-  return `${text} ngày`;
-}
-
-export function getActivityPhase(
-  startAt: string,
-  endAt: string,
-  now = new Date(),
-): ActivityPhase {
-  const start = new Date(startAt);
-  const end = new Date(endAt);
-
-  if (now < start) return 'SapDienRa';
-  if (now > end) return 'DaKetThuc';
-  return 'DangDienRa';
+export function formatScore(score: number | null | undefined): string {
+  if (score === null || score === undefined) return 'Chưa công bố';
+  return `${score.toFixed(2)} / 10`;
 }
