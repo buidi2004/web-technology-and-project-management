@@ -183,7 +183,7 @@ export function AdminAuditPage() {
       const roleLabel =
         evaluation.evaluatorRole === 'company'
           ? roleLabels.employer
-          : evaluation.evaluatorRole === 'lecturer'
+          : evaluation.evaluatorRole === 'lecturer_process' || evaluation.evaluatorRole === 'lecturer'
             ? roleLabels.lecturer
             : 'Phản biện';
       list.push({

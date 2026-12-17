@@ -32,6 +32,7 @@ import { Progress } from '@/components/ui/progress';
 import { useStore } from '@/data/store';
 import { api } from '@/lib/api';
 import { criteriaTemplates } from '@/lib/rubric';
+import { useRubricTemplate, type RubricApiRole } from '@/lib/use-rubric-template';
 import type { Criterion, Internship, Report, WeeklyLog } from '@/data/types';
 import { formatDate, formatDateTime, formatScore, totalWeeks } from '@/lib/format';
 
@@ -380,7 +381,15 @@ export function LecturerStudentDetailPage() {
             {evaluations.map((evaluation) => (
               <div key={evaluation.id} className="grid gap-1 rounded-lg border px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
-                  <strong className="text-body">{evaluation.evaluatorRole === 'company' ? 'Doanh nghiệp' : evaluation.evaluatorRole === 'lecturer' ? 'Giảng viên hướng dẫn' : 'Giảng viên phản biện'}</strong>
+                  <strong className="text-body">
+                    {evaluation.evaluatorRole === 'company'
+                      ? 'Doanh nghiệp'
+                      : evaluation.evaluatorRole === 'lecturer_process'
+                        ? 'GVHD — Quá trình'
+                        : evaluation.evaluatorRole === 'lecturer'
+                          ? 'GVHD — Báo cáo'
+                          : 'Giảng viên phản biện'}
+                  </strong>
                   <ScoreCell score={evaluation.score} />
                 </div>
                 <span className="text-small text-muted-foreground">{evaluation.comment}</span>
@@ -863,16 +872,26 @@ export function LogReviewsPage() {
 /* Chấm điểm                                                           */
 /* ------------------------------------------------------------------ */
 
+const LECTURER_PROCESS_FALLBACK = criteriaTemplates.lecturerProcessCriteria([8]);
+const LECTURER_REPORT_FALLBACK = criteriaTemplates.lecturerCriteria([8, 8, 8, 8]);
+
 export function LecturerGradingPage() {
-  const { state, session, gradeInternship, recordEvaluationHash } = useStore();
+  const { state, session, gradeInternship, recordEvaluationHash, sendGroupNotice } = useStore();
   const { internships } = useLecturerInternships();
   const [selectedId, setSelectedId] = useState('');
-  const [mode, setMode] = useState<'lecturer' | 'reviewer'>('lecturer');
+  const [mode, setMode] = useState<'lecturer_process' | 'lecturer' | 'reviewer'>('lecturer');
+  const [openBroadcast, setOpenBroadcast] = useState(false);
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeBody, setNoticeBody] = useState('');
   const grading = internships.filter((i) => ['active', 'grading', 'approved'].includes(i.status));
   const reviewing = state.internships.filter((i) => i.reviewerId === session?.userId);
   const pool = mode === 'reviewer' ? reviewing : grading;
   const internship = pool.find((i) => i.id === selectedId) ?? pool[0];
   const evaluatorRole = mode;
+  const apiTemplateRole: RubricApiRole =
+    mode === 'lecturer_process' ? 'LecturerProcess' : mode === 'reviewer' ? 'Reviewer' : 'LecturerReport';
+  const fallbackTemplate = mode === 'lecturer_process' ? LECTURER_PROCESS_FALLBACK : LECTURER_REPORT_FALLBACK;
+  const templateCriteria = useRubricTemplate(apiTemplateRole, fallbackTemplate);
   const lockedEvaluation = internship
     ? state.evaluations.find((e) => e.internshipId === internship.id && e.evaluatorRole === evaluatorRole && e.locked)
     : undefined;
@@ -887,8 +906,9 @@ export function LecturerGradingPage() {
   const criteria: Criterion[] = useMemo(() => {
     if (!internship) return [];
     const existing = state.evaluations.find((e) => e.internshipId === internship.id && e.evaluatorRole === evaluatorRole);
-    return existing?.criteria ?? criteriaTemplates.lecturerCriteria([8, 8, 8, 8]);
-  }, [state.evaluations, internship, evaluatorRole]);
+    if (existing?.criteria.length) return existing.criteria;
+    return templateCriteria;
+  }, [state.evaluations, internship, evaluatorRole, templateCriteria]);
 
   if (internship && initializedFor !== `${internship.id}-${evaluatorRole}`) {
     const existing = state.evaluations.find((e) => e.internshipId === internship.id && e.evaluatorRole === evaluatorRole);
@@ -906,12 +926,20 @@ export function LecturerGradingPage() {
     gradeInternship(internship.id, evaluatorRole, nextCriteria, comment.trim() || 'Đã chấm theo rubric.', lock);
   }
 
+  const pageTitle =
+    mode === 'reviewer'
+      ? 'Chấm phản biện (GVPB)'
+      : mode === 'lecturer_process'
+        ? 'Chấm điểm quá trình (TTCS)'
+        : 'Chấm điểm báo cáo (GVHD)';
+
   if (!internship) {
     return (
-      <AppPage title={mode === 'reviewer' ? 'Chấm phản biện' : 'Chấm điểm thực tập'}>
+      <AppPage title={pageTitle}>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant={mode === 'lecturer' ? 'default' : 'outline'} onClick={() => { setMode('lecturer'); setSelectedId(''); }}>Hướng dẫn</Button>
-          <Button size="sm" variant={mode === 'reviewer' ? 'default' : 'outline'} onClick={() => { setMode('reviewer'); setSelectedId(''); }}>Phản biện</Button>
+          <Button size="sm" variant={mode === 'lecturer_process' ? 'default' : 'outline'} onClick={() => { setMode('lecturer_process'); setSelectedId(''); }}>Quá trình (TTCS)</Button>
+          <Button size="sm" variant={mode === 'lecturer' ? 'default' : 'outline'} onClick={() => { setMode('lecturer'); setSelectedId(''); }}>Báo cáo (GVHD)</Button>
+          <Button size="sm" variant={mode === 'reviewer' ? 'default' : 'outline'} onClick={() => { setMode('reviewer'); setSelectedId(''); }}>Phản biện ({reviewing.length})</Button>
         </div>
         <Card>
           <EmptyState
@@ -925,14 +953,18 @@ export function LecturerGradingPage() {
 
   return (
     <AppPage
-      title={mode === 'reviewer' ? 'Chấm phản biện' : 'Chấm điểm thực tập'}
+      title={pageTitle}
       description={student ? `${student.name} · ${internship.position}` : ''}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 rounded-lg border p-0.5">
-            <Button size="xs" variant={mode === 'lecturer' ? 'default' : 'ghost'} onClick={() => { setMode('lecturer'); setSelectedId(''); }}>Hướng dẫn</Button>
+            <Button size="xs" variant={mode === 'lecturer_process' ? 'default' : 'ghost'} onClick={() => { setMode('lecturer_process'); setSelectedId(''); }}>Quá trình</Button>
+            <Button size="xs" variant={mode === 'lecturer' ? 'default' : 'ghost'} onClick={() => { setMode('lecturer'); setSelectedId(''); }}>Báo cáo</Button>
             <Button size="xs" variant={mode === 'reviewer' ? 'default' : 'ghost'} onClick={() => { setMode('reviewer'); setSelectedId(''); }}>Phản biện {reviewing.length > 0 && `(${reviewing.length})`}</Button>
           </div>
+          <Button size="xs" variant="outline" onClick={() => setOpenBroadcast(true)}>
+            <BellRing /> Nhắc nhở nhóm SV
+          </Button>
           <CsvButton
             filename={`bang-diem-${mode}.csv`}
             rows={[
@@ -964,7 +996,13 @@ export function LecturerGradingPage() {
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader className="items-center justify-between">
-            <CardTitle>{mode === 'reviewer' ? 'Phiếu chấm phản biện' : 'Phiếu đánh giá của giảng viên'}</CardTitle>
+            <CardTitle>
+              {mode === 'reviewer'
+                ? 'Phiếu chấm phản biện (GVPB)'
+                : mode === 'lecturer_process'
+                  ? 'Phiếu chấm điểm quá trình (TTCS)'
+                  : 'Phiếu chấm báo cáo của GVHD'}
+            </CardTitle>
             <Badge variant={lockedEvaluation ? 'success' : 'warning'}>{lockedEvaluation ? 'Đã khóa' : 'Chưa nộp'}</Badge>
           </CardHeader>
           <CardContent className="grid gap-3">
@@ -1001,8 +1039,8 @@ export function LecturerGradingPage() {
               />
             </Field>
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2">
-              <span className="text-body text-muted-foreground">Điểm có trọng số</span>
-              <span className="text-title font-bold tabular-nums text-primary">{total.toFixed(1)}</span>
+              <span className="text-body text-muted-foreground">Điểm có trọng số (BR-27)</span>
+              <span className="text-title font-bold tabular-nums text-primary">{total.toFixed(2)}</span>
             </div>
             {!lockedEvaluation && (
               <div className="flex justify-end gap-2">
@@ -1064,7 +1102,7 @@ export function LecturerGradingPage() {
           <Card>
             <CardHeader><CardTitle>Tóm tắt kỳ thực tập</CardTitle></CardHeader>
             <CardContent className="grid gap-2">
-              <InfoRow label="Doanh nghiệp" value={state.companies.find((c) => c.id === internship.companyId)?.name ?? '—'} />
+              <InfoRow label="Doanh nghiệp" value={state.companies.find((c) => c.id === internship.companyId)?.name ?? internship.companyName ?? '—'} />
               <InfoRow label="Thời gian" value={`${formatDate(internship.startDate)} – ${formatDate(internship.endDate)}`} />
               <InfoRow label="Đợt" value={state.periods.find((p) => p.id === internship.periodId)?.name ?? '—'} />
               <InfoRow label="Trạng thái" value={<InternshipStatusBadge status={internship.status} />} />
@@ -1074,6 +1112,50 @@ export function LecturerGradingPage() {
           </Card>
         </div>
       </div>
+
+      <Dialog open={openBroadcast} onOpenChange={setOpenBroadcast}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Gửi thông báo nhắc nhở nhóm sinh viên</DialogTitle>
+            <DialogDescription>
+              Thông báo sẽ được gửi đến toàn bộ {grading.length} sinh viên bạn đang hướng dẫn (POST /api/notifications/broadcast).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Field label="Tiêu đề" htmlFor="grading-notice-title" required>
+              <Input
+                id="grading-notice-title"
+                value={noticeTitle}
+                onChange={(e) => setNoticeTitle(e.target.value)}
+                placeholder="Ví dụ: Nhắc hoàn thiện báo cáo trước lịch chấm điểm"
+              />
+            </Field>
+            <Field label="Nội dung" htmlFor="grading-notice-body" required>
+              <Textarea
+                id="grading-notice-body"
+                className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
+                value={noticeBody}
+                onChange={(e) => setNoticeBody(e.target.value)}
+                placeholder="Nhập nội dung dặn dò gửi tới sinh viên..."
+              />
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenBroadcast(false)}>Hủy</Button>
+            <Button
+              disabled={!noticeTitle.trim() || !noticeBody.trim()}
+              onClick={() => {
+                void sendGroupNotice(grading.map((i) => i.studentId), noticeTitle.trim(), noticeBody.trim());
+                setNoticeTitle('');
+                setNoticeBody('');
+                setOpenBroadcast(false);
+              }}
+            >
+              <Send /> Gửi thông báo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppPage>
   );
 }

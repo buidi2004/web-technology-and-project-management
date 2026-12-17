@@ -201,7 +201,7 @@ public static class EndpointRegistration
         var e = g.MapGroup("/evaluations").WithTags("Evaluations");
         e.MapGet("/template/{role}", (EvaluatorRole role) => EvaluationService.TemplateFor(role));
         e.MapGet("/internship/{id:guid}", (Guid id, EvaluationService s, CancellationToken ct) => s.ListAsync(id, ct));
-        e.MapPost("", (EvaluationRequest r, EvaluationService s, CancellationToken ct) => s.SaveAsync(r, ct)).RequireAuthorization(p => p.RequireRole(Company, Lecturer));
+        e.MapPost("", (EvaluationRequest r, EvaluationService s, CancellationToken ct) => s.SaveAsync(r, ct)).RequireAuthorization(p => p.RequireRole(Company, Lecturer, Admin));
         var ad = e.MapGroup("").RequireAuthorization(p => p.RequireRole(Admin));
         ad.MapPost("/internship/{id:guid}/finalize", (Guid id, EvaluationService s, CancellationToken ct) => s.FinalizeAsync(id, ct));
         ad.MapPost("/internship/{id:guid}/publish", async (Guid id, EvaluationService s, CancellationToken ct) => { await s.PublishOneAsync(id, ct); return Results.NoContent(); });
@@ -274,7 +274,7 @@ public static class EndpointRegistration
         { var (items, unread) = await s.ListAsync(unreadOnly ?? false, take ?? 50, ct); return new { items, unread }; });
         n.MapPost("/read", async (NotificationService s, CancellationToken ct) => { await s.MarkReadAsync(null, ct); return Results.NoContent(); });
         n.MapPost("/{id:guid}/read", async (Guid id, NotificationService s, CancellationToken ct) => { await s.MarkReadAsync(id, ct); return Results.NoContent(); });
-        n.MapPost("/broadcast", async (BroadcastRequest r, NotificationService s, CancellationToken ct) => new { sent = await s.BroadcastToMyStudentsAsync(r, ct) }).RequireAuthorization(p => p.RequireRole(Lecturer));
+        n.MapPost("/broadcast", async (BroadcastRequest r, NotificationService s, CancellationToken ct) => new { sent = await s.BroadcastToMyStudentsAsync(r, ct) }).RequireAuthorization(p => p.RequireRole(Lecturer, Admin));
 
         var d = g.MapGroup("/dashboard").WithTags("Dashboard");
         d.MapGet("/student", (DashboardService s, CancellationToken ct) => s.StudentAsync(ct)).RequireAuthorization(p => p.RequireRole(Student));

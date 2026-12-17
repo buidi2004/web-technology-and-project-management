@@ -27,9 +27,10 @@ import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useStore } from '@/data/store';
-import type { Certificate, Company, Internship, Issuer, JobPost, Period } from '@/data/types';
+import type { AdminStatsDto, Certificate, Company, Internship, Issuer, JobPost, Period } from '@/data/types';
 import { api } from '@/lib/api';
 import { formatDate, formatScore, roleLabels } from '@/lib/format';
+import { criteriaTemplates } from '@/lib/rubric';
 import { gradeLabel } from '@/features/student/StudentPages';
 
 /* ------------------------------------------------------------------ */
@@ -1059,18 +1060,37 @@ export function AdminAssignmentPage() {
 /* ------------------------------------------------------------------ */
 
 export function AdminGradesPage() {
-  const { state, publishGrades, unlockGrade } = useStore();
+  const { state, finalizeGrade, publishGrades, publishPeriodGrades, unlockGrade, gradeInternship } = useStore();
+  const [periodFilter, setPeriodFilter] = useState('');
+  const [onlyMissingCompany, setOnlyMissingCompany] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [unlock, setUnlock] = useState<Internship | null>(null);
   const [reason, setReason] = useState('');
+  const [overrideTarget, setOverrideTarget] = useState<Internship | null>(null);
+  const [overrideScore, setOverrideScore] = useState('7.5');
+  const [overrideNote, setOverrideNote] = useState('');
+  const [publishingPeriod, setPublishingPeriod] = useState(false);
 
-  const rows = state.internships.filter((i) => ['grading', 'passed', 'failed'].includes(i.status) || i.finalScore !== undefined);
+  const allRows = state.internships.filter((i) => ['grading', 'passed', 'failed'].includes(i.status) || i.finalScore !== undefined);
+  const missingCompanyRows = allRows.filter((i) => {
+    const hasCompanyEval = i.companyScore !== undefined || state.evaluations.some((e) => e.internshipId === i.id && e.evaluatorRole === 'company' && e.locked);
+    return i.status === 'grading' && !hasCompanyEval;
+  });
+
+  const rows = allRows.filter((i) => {
+    if (periodFilter && i.periodId !== periodFilter) return false;
+    if (onlyMissingCompany) {
+      const hasCompanyEval = i.companyScore !== undefined || state.evaluations.some((e) => e.internshipId === i.id && e.evaluatorRole === 'company' && e.locked);
+      return i.status === 'grading' && !hasCompanyEval;
+    }
+    return true;
+  });
 
   function toggle(id: string) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   }
 
-  const publishable = rows.filter((i) => i.finalScore !== undefined && !i.published);
+  const publishable = rows.filter((i) => i.scoreLocked && !i.published);
 
   const columns: Column<Internship>[] = [
     {
@@ -1088,7 +1108,7 @@ export function AdminGradesPage() {
           type="checkbox"
           aria-label={`Chọn ${state.students.find((s) => s.id === i.studentId)?.name}`}
           className="size-4 accent-primary"
-          disabled={i.published || i.finalScore === undefined}
+          disabled={i.published || !i.scoreLocked}
           checked={selected.includes(i.id)}
           onChange={() => toggle(i.id)}
         />
@@ -1107,17 +1127,29 @@ export function AdminGradesPage() {
         );
       },
     },
-    { key: 'company', header: 'Doanh nghiệp', cell: (i) => <span className="block max-w-52 truncate text-small">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? '—'}</span> },
+    { key: 'company', header: 'Doanh nghiệp', cell: (i) => <span className="block max-w-48 truncate text-small">{state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.companyName ?? '—'}</span> },
     {
       key: 'components',
-      header: 'Thành phần điểm',
-      width: 220,
+      header: 'Thành phần điểm (BR-14 / BR-28)',
+      width: 260,
       cell: (i) => {
         const evals = state.evaluations.filter((e) => e.internshipId === i.id);
+        const period = state.periods.find((p) => p.id === i.periodId);
+        const dn = i.companyScore ?? evals.find((e) => e.evaluatorRole === 'company')?.score;
+        const qt = i.processScore ?? evals.find((e) => e.evaluatorRole === 'lecturer_process')?.score;
+        const bc = i.reportScore ?? evals.find((e) => e.evaluatorRole === 'lecturer')?.score;
+        const pb = i.reviewerScore ?? evals.find((e) => e.evaluatorRole === 'reviewer')?.score;
         return (
           <div className="grid gap-0.5 text-small text-muted-foreground">
-            <span>DN: {formatScore(evals.find((e) => e.evaluatorRole === 'company')?.score)} · GV: {formatScore(evals.find((e) => e.evaluatorRole === 'lecturer')?.score)}</span>
-            {evals.some((e) => e.evaluatorRole === 'reviewer') && <span>PB: {formatScore(evals.find((e) => e.evaluatorRole === 'reviewer')?.score)}</span>}
+            <span>
+              DN: {formatScore(dn)}
+              {period?.type === 'TTCS' ? ` · QT: ${formatScore(qt)}` : ''}
+              {' · '}BC: {formatScore(bc)}
+              {period?.type === 'TTTN' ? ` · PB: ${formatScore(pb)}` : ''}
+            </span>
+            {dn === undefined && i.status === 'grading' && (
+              <Badge variant="warning" className="w-fit">Thiếu phiếu DN (BR-28)</Badge>
+            )}
           </div>
         );
       },
@@ -1125,33 +1157,93 @@ export function AdminGradesPage() {
     { key: 'score', header: 'Tổng kết', width: 90, align: 'center', cell: (i) => <ScoreCell score={i.finalScore} /> },
     {
       key: 'published',
-      header: 'Công bố',
-      width: 110,
-      cell: (i) => (i.published ? <Badge variant="success" dot>Đã công bố</Badge> : <Badge variant="outline">Chưa</Badge>),
+      header: 'Trạng thái',
+      width: 130,
+      cell: (i) =>
+        i.published
+          ? <Badge variant="success" dot>Đã công bố</Badge>
+          : i.scoreLocked
+            ? <Badge variant="info" dot>Đã chốt</Badge>
+            : <Badge variant="outline">Đang chấm</Badge>,
     },
     {
       key: '__actions',
       header: '',
-      width: 100,
-      cell: (i) => (i.published ? <Button size="xs" variant="ghost" onClick={() => { setUnlock(i); setReason(''); }}>Mở khóa</Button> : null),
+      width: 210,
+      cell: (i) => {
+        const missingCompany = i.status === 'grading' && i.companyScore === undefined && !state.evaluations.some((e) => e.internshipId === i.id && e.evaluatorRole === 'company' && e.locked);
+        return (
+          <div className="flex flex-wrap justify-end gap-1">
+            {missingCompany && (
+              <Button size="xs" variant="outline" onClick={() => { setOverrideTarget(i); setOverrideScore('7.5'); setOverrideNote(''); }}>
+                Nhập thay DN
+              </Button>
+            )}
+            {!i.scoreLocked && i.status === 'grading' && (
+              <Button size="xs" variant="secondary" onClick={() => void finalizeGrade(i.id)}>
+                Chốt điểm
+              </Button>
+            )}
+            {(i.published || i.scoreLocked) && (
+              <Button size="xs" variant="ghost" onClick={() => { setUnlock(i); setReason(''); }}>
+                Mở khóa
+              </Button>
+            )}
+          </div>
+        );
+      },
     },
   ];
+
+  async function handlePublishPeriod() {
+    if (!periodFilter) return;
+    setPublishingPeriod(true);
+    try {
+      await publishPeriodGrades(periodFilter);
+      setSelected([]);
+    } finally {
+      setPublishingPeriod(false);
+    }
+  }
 
   return (
     <AppPage
       title="Điểm & công bố kết quả"
-      description={`${publishable.length} hồ sơ chờ công bố · ${rows.filter((i) => i.published).length} đã công bố`}
+      description={`${publishable.length} hồ sơ chờ công bố · ${rows.filter((i) => i.published).length} đã công bố · ${missingCompanyRows.length} thiếu phiếu DN`}
       wide
       actions={
-        <Button size="toolbar" disabled={selected.length === 0} onClick={() => { publishGrades(selected); setSelected([]); }}>
-          <CheckCircle2 /> Công bố {selected.length > 0 ? `(${selected.length})` : ''}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <NativeSelect className="w-56" aria-label="Lọc theo đợt" value={periodFilter} onChange={(e) => { setPeriodFilter(e.target.value); setSelected([]); }}>
+            <option value="">Tất cả các đợt</option>
+            {state.periods.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </NativeSelect>
+          {periodFilter && (
+            <Button size="toolbar" variant="outline" disabled={publishingPeriod} onClick={() => void handlePublishPeriod()}>
+              <CheckCircle2 /> Công bố cả đợt
+            </Button>
+          )}
+          <Button size="toolbar" disabled={selected.length === 0} onClick={() => { void publishGrades(selected); setSelected([]); }}>
+            <CheckCircle2 /> Công bố đã chọn {selected.length > 0 ? `(${selected.length})` : ''}
+          </Button>
+        </div>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Chờ công bố" value={publishable.length} unit="hồ sơ" highlight={publishable.length > 0} />
         <Stat label="Đã công bố" value={rows.filter((i) => i.published).length} unit="hồ sơ" />
+        <Stat label="Thiếu phiếu DN (BR-28)" value={missingCompanyRows.length} unit="hồ sơ" description="Không tự gán 0; Giáo vụ xử lý" />
         <Stat label="Điểm trung bình" value={rows.filter((i) => i.finalScore !== undefined).length === 0 ? '—' : (rows.reduce((sum, i) => sum + (i.finalScore ?? 0), 0) / rows.filter((i) => i.finalScore !== undefined).length).toFixed(2)} unit="/10" />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant={!onlyMissingCompany ? 'default' : 'outline'} onClick={() => setOnlyMissingCompany(false)}>
+          Tất cả ({allRows.length})
+        </Button>
+        <Button size="sm" variant={onlyMissingCompany ? 'default' : 'outline'} onClick={() => setOnlyMissingCompany(true)}>
+          <AlertTriangle className="size-3.5" /> Thiếu phiếu doanh nghiệp ({missingCompanyRows.length})
+        </Button>
       </div>
 
       <Card>
@@ -1160,7 +1252,7 @@ export function AdminGradesPage() {
           columns={columns}
           rows={rows}
           getRowId={(i) => i.id}
-          minWidthClass="min-w-[62rem]"
+          minWidthClass="min-w-[68rem]"
           emptyTitle="Chưa có điểm"
           emptyDescription="Điểm xuất hiện sau khi doanh nghiệp và giảng viên nộp phiếu đánh giá."
         />
@@ -1169,9 +1261,9 @@ export function AdminGradesPage() {
       <Dialog open={!!unlock} onOpenChange={(open) => !open && setUnlock(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Mở khóa điểm</DialogTitle>
+            <DialogTitle>Mở khóa điểm (BR-15 / BR-19)</DialogTitle>
             <DialogDescription>
-              Mở khóa để doanh nghiệp/giảng viên chỉnh sửa phiếu đánh giá. Lý do được ghi vào nhật ký hệ thống.
+              Mở khóa để doanh nghiệp/giảng viên chỉnh sửa phiếu đánh giá. Lý do được ghi vào nhật ký hệ thống; nếu hồ sơ đã cấp chứng nhận Blockchain thì phải thu hồi chứng nhận trước.
             </DialogDescription>
           </DialogHeader>
           <Field label="Lý do mở khóa" htmlFor="unlock-reason" required>
@@ -1180,12 +1272,60 @@ export function AdminGradesPage() {
               className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Ví dụ: doanh nghiệp chấm nhầm điểm tiêu chí..."
+              placeholder="Ví dụ: doanh nghiệp chấm nhầm điểm tiêu chí / phúc khảo..."
             />
           </Field>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUnlock(null)}>Hủy</Button>
-            <Button onClick={() => { if (unlock && reason.trim()) unlockGrade(unlock.id, reason.trim()); setUnlock(null); }}>Mở khóa</Button>
+            <Button disabled={!reason.trim()} onClick={() => { if (unlock && reason.trim()) void unlockGrade(unlock.id, reason.trim()); setUnlock(null); }}>Mở khóa</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!overrideTarget} onOpenChange={(open) => !open && setOverrideTarget(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Nhập điểm thay doanh nghiệp theo quy chế (BR-28)</DialogTitle>
+            <DialogDescription>
+              Dùng khi doanh nghiệp không nộp phiếu đánh giá sau hạn. Hệ thống ghi vết đầy đủ trong AuditLogs.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Field label="Điểm thành phần doanh nghiệp (0 – 10)" htmlFor="override-company-score" required>
+              <Input
+                id="override-company-score"
+                type="number"
+                min={0}
+                max={10}
+                step={0.1}
+                value={overrideScore}
+                onChange={(e) => setOverrideScore(e.target.value)}
+              />
+            </Field>
+            <Field label="Căn cứ / Lý do nhập thay" htmlFor="override-company-note" required>
+              <Textarea
+                id="override-company-note"
+                className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
+                value={overrideNote}
+                onChange={(e) => setOverrideNote(e.target.value)}
+                placeholder="Ví dụ: Nhập theo phiếu giấy có đóng dấu doanh nghiệp nộp về khoa..."
+              />
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOverrideTarget(null)}>Hủy</Button>
+            <Button
+              disabled={!overrideNote.trim() || Number.isNaN(Number(overrideScore)) || Number(overrideScore) < 0 || Number(overrideScore) > 10}
+              onClick={() => {
+                if (!overrideTarget) return;
+                const val = Number(overrideScore);
+                const criteria = criteriaTemplates.companyCriteria([val, val, val, val, val]);
+                void gradeInternship(overrideTarget.id, 'company', criteria, overrideNote.trim(), true);
+                setOverrideTarget(null);
+              }}
+            >
+              Lưu &amp; khóa điểm thay
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1666,6 +1806,30 @@ export function AdminCertificatesPage() {
 
 export function AdminStatsPage() {
   const { state } = useStore();
+  const [periodId, setPeriodId] = useState('');
+  const [remoteStats, setRemoteStats] = useState<AdminStatsDto | null>(null);
+  const [loadingStats, setLoadingStats] = useState(false);
+
+  const loadStats = useCallback(async (pid: string) => {
+    setLoadingStats(true);
+    try {
+      const res = (await api.adminStats(pid || undefined)) as AdminStatsDto;
+      setRemoteStats(res);
+    } catch {
+      setRemoteStats(null);
+    } finally {
+      setLoadingStats(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadStats(periodId);
+  }, [loadStats, periodId]);
+
+  const scopedInternships = useMemo(
+    () => (periodId ? state.internships.filter((i) => i.periodId === periodId) : state.internships),
+    [state.internships, periodId],
+  );
 
   const byPeriod = state.periods.map((period) => {
     const internships = state.internships.filter((i) => i.periodId === period.id);
@@ -1681,31 +1845,38 @@ export function AdminStatsPage() {
   const byCompany = state.companies
     .map((company) => ({
       company,
-      count: state.internships.filter((i) => i.companyId === company.id).length,
-      jobs: state.jobs.filter((j) => j.companyId === company.id).length,
+      count: scopedInternships.filter((i) => i.companyId === company.id).length,
+      jobs: state.jobs.filter((j) => j.companyId === company.id && (!periodId || j.periodId === periodId)).length,
     }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 8);
 
-  const scores = state.internships.filter((i) => i.finalScore !== undefined).map((i) => i.finalScore!);
-  const buckets = [
-    { label: 'Xuất sắc (9–10)', value: scores.filter((s) => s >= 9).length, tone: 'bg-success' },
-    { label: 'Giỏi (8–8.9)', value: scores.filter((s) => s >= 8 && s < 9).length, tone: 'bg-primary' },
-    { label: 'Khá (6.5–7.9)', value: scores.filter((s) => s >= 6.5 && s < 8).length, tone: 'bg-info' },
-    { label: 'Trung bình (5–6.4)', value: scores.filter((s) => s >= 5 && s < 6.5).length, tone: 'bg-warning' },
-    { label: 'Chưa đạt (<5)', value: scores.filter((s) => s < 5).length, tone: 'bg-destructive' },
-  ];
+  const scores = scopedInternships.filter((i) => i.finalScore !== undefined).map((i) => i.finalScore!);
+  const buckets = remoteStats?.scoreDistribution?.length
+    ? [
+        { label: 'Giỏi / Xuất sắc (8.5–10)', value: remoteStats.scoreDistribution.find((x) => x.key === '8.5-10')?.count ?? 0, tone: 'bg-success' },
+        { label: 'Khá (7.0–8.4)', value: remoteStats.scoreDistribution.find((x) => x.key === '7-8.4')?.count ?? 0, tone: 'bg-primary' },
+        { label: 'Trung bình (5.0–6.9)', value: remoteStats.scoreDistribution.find((x) => x.key === '5-6.9')?.count ?? 0, tone: 'bg-warning' },
+        { label: 'Chưa đạt (<5.0)', value: remoteStats.scoreDistribution.find((x) => x.key === '<5')?.count ?? 0, tone: 'bg-destructive' },
+      ]
+    : [
+        { label: 'Xuất sắc (9–10)', value: scores.filter((s) => s >= 9).length, tone: 'bg-success' },
+        { label: 'Giỏi (8–8.9)', value: scores.filter((s) => s >= 8 && s < 9).length, tone: 'bg-primary' },
+        { label: 'Khá (6.5–7.9)', value: scores.filter((s) => s >= 6.5 && s < 8).length, tone: 'bg-info' },
+        { label: 'Trung bình (5–6.4)', value: scores.filter((s) => s >= 5 && s < 6.5).length, tone: 'bg-warning' },
+        { label: 'Chưa đạt (<5)', value: scores.filter((s) => s < 5).length, tone: 'bg-destructive' },
+      ];
   const maxBucket = Math.max(1, ...buckets.map((b) => b.value));
 
   const csvRows = [
     ['Mã SV', 'Họ tên', 'Đợt', 'Doanh nghiệp', 'Điểm', 'Xếp loại', 'Trạng thái'],
-    ...state.internships.map((i) => {
+    ...scopedInternships.map((i) => {
       const student = state.students.find((s) => s.id === i.studentId);
       return [
         student?.code ?? '',
         student?.name ?? '',
         state.periods.find((p) => p.id === i.periodId)?.code ?? '',
-        state.companies.find((c) => c.id === i.companyId)?.shortName ?? '',
+        state.companies.find((c) => c.id === i.companyId)?.shortName ?? i.companyName ?? '',
         i.finalScore ?? '',
         i.finalScore !== undefined ? gradeLabel(i.finalScore) : '',
         i.status,
@@ -1716,15 +1887,48 @@ export function AdminStatsPage() {
   return (
     <AppPage
       title="Thống kê & báo cáo"
-      description="Tổng hợp theo đợt, doanh nghiệp và phổ điểm"
+      description="Số liệu đồng bộ trực tiếp từ GET /api/admin/stats theo đợt thực tập, doanh nghiệp và tiến độ chấm điểm"
       wide
-      actions={<CsvButton rows={csvRows} filename="thong-ke-thuc-tap.csv" />}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <NativeSelect className="w-60" aria-label="Lọc thống kê theo đợt" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
+            <option value="">Toàn trường (tất cả đợt)</option>
+            {state.periods.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </NativeSelect>
+          <Button size="toolbar" variant="outline" disabled={loadingStats} onClick={() => void loadStats(periodId)}>
+            <RefreshCw className={loadingStats ? 'animate-spin' : ''} /> Làm mới
+          </Button>
+          <CsvButton rows={csvRows} filename="thong-ke-thuc-tap.csv" />
+        </div>
+      }
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Tổng hồ sơ" value={state.internships.length} unit="hồ sơ" />
-        <Stat label="Đang thực tập" value={state.internships.filter((i) => i.status === 'active').length} unit="SV" />
-        <Stat label="Đã hoàn thành" value={state.internships.filter((i) => i.status === 'passed').length} unit="SV" />
-        <Stat label="Điểm trung bình" value={scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2) : '—'} unit="/10" />
+        <Stat
+          label="SV đăng ký / Có chỗ"
+          value={remoteStats ? `${remoteStats.registered}/${remoteStats.students}` : scopedInternships.length}
+          unit={remoteStats ? `(${remoteStats.placedRate}%)` : 'hồ sơ'}
+          description={remoteStats ? `${remoteStats.placed} SV đã có đơn vị tiếp nhận` : undefined}
+        />
+        <Stat
+          label="Tỷ lệ đạt"
+          value={remoteStats ? `${remoteStats.passRate ?? 0}%` : `${scopedInternships.filter((i) => i.status === 'passed').length}`}
+          unit={remoteStats ? `${remoteStats.passedCount ?? 0} đạt / ${remoteStats.failedCount ?? 0} trượt` : 'SV đạt'}
+          highlight
+        />
+        <Stat
+          label="Tiến độ chấm & công bố"
+          value={remoteStats ? `${remoteStats.publishedCount ?? 0}/${remoteStats.finalizedCount ?? 0}` : `${scopedInternships.filter((i) => i.published).length}`}
+          unit="công bố / chốt"
+          description={remoteStats ? `${remoteStats.missingCompanyEvaluations ?? 0} hồ sơ thiếu phiếu DN` : undefined}
+        />
+        <Stat
+          label="DN xác thực / Tin mở"
+          value={remoteStats ? `${remoteStats.verifiedCompanies ?? 0}` : state.companies.filter((c) => c.status === 'verified').length}
+          unit={remoteStats ? `DN · ${remoteStats.openJobPosts ?? 0} tin` : 'DN'}
+          description={remoteStats ? `Chờ duyệt: ${remoteStats.pendingCompanies} DN · ${remoteStats.pendingJobPosts} tin` : undefined}
+        />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

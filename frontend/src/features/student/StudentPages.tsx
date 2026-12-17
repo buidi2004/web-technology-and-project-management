@@ -1127,15 +1127,16 @@ export function ReportsPage() {
 export function MyResultsPage() {
   const { internships } = useMyInternship();
 
+  // BR-16: Chỉ hiển thị điểm chi tiết khi Giáo vụ đã công bố (published === true).
   const rows = internships
-    .filter((i) => i.finalScore !== undefined || i.published)
+    .filter((i) => i.published || ['grading', 'passed', 'failed'].includes(i.status))
     .sort((a, b) => (b.endDate ?? '').localeCompare(a.endDate ?? ''));
 
   return (
-    <AppPage title="Kết quả thực tập" description="Điểm tổng kết và phiếu đánh giá của từng đợt thực tập">
+    <AppPage title="Kết quả thực tập" description="Điểm thành phần, điểm tổng kết và phiếu đánh giá sau khi công bố (BR-16)">
       {rows.length === 0 && (
         <Card>
-          <EmptyState title="Chưa có kết quả" description="Điểm được công bố sau khi doanh nghiệp, giảng viên hoàn tất đánh giá." />
+          <EmptyState title="Chưa có kết quả" description="Điểm chỉ được hiển thị sau khi doanh nghiệp, giảng viên hoàn tất đánh giá và Giáo vụ công bố." />
         </Card>
       )}
 
@@ -1150,15 +1151,16 @@ function ResultCard({ internship }: { internship: Internship }) {
   const { state } = useStore();
   const period = state.periods.find((p) => p.id === internship.periodId);
   const company = state.companies.find((c) => c.id === internship.companyId);
-  const evaluations = state.evaluations.filter((e) => e.internshipId === internship.id);
-  const score = internship.finalScore ?? 0;
+  const isPublished = Boolean(internship.published);
+  const evaluations = isPublished ? state.evaluations.filter((e) => e.internshipId === internship.id) : [];
+  const score = isPublished ? internship.finalScore : undefined;
 
   return (
     <Card>
       <CardHeader className="items-center gap-2">
         <div className="min-w-0">
           <CardTitle>{internship.position}</CardTitle>
-          <p className="m-0 text-small text-muted-foreground">{company?.name} · {period?.name}</p>
+          <p className="m-0 text-small text-muted-foreground">{company?.name ?? internship.companyName} · {period?.name}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {period && <TypeBadge type={period.type} />}
@@ -1166,37 +1168,80 @@ function ResultCard({ internship }: { internship: Internship }) {
         </div>
       </CardHeader>
       <CardContent className="grid gap-3">
-        <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center">
-          <div className="rounded-xl border bg-secondary/50 px-4 py-3 text-center">
-            <div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Điểm tổng kết</div>
-            <div className={`text-display leading-none font-bold tabular-nums ${score >= 5 ? 'text-success' : 'text-destructive'}`}>{formatScore(internship.finalScore)}</div>
-            <div className="mt-1 text-small text-muted-foreground">{internship.published ? gradeLabel(score) : 'Chưa công bố'}</div>
-          </div>
-          <div className="grid gap-2">
-            {evaluations.map((evaluation) => (
-              <div key={evaluation.id} className="rounded-lg border px-3 py-2">
-                <div className="flex items-center justify-between gap-2">
-                  <strong className="text-body">{evaluation.evaluatorRole === 'company' ? 'Doanh nghiệp' : evaluation.evaluatorRole === 'lecturer' ? 'Giảng viên hướng dẫn' : 'Giảng viên phản biện'}</strong>
-                  <ScoreCell score={evaluation.score} />
-                </div>
-                <div className="mt-1 grid gap-1 sm:grid-cols-2">
-                  {evaluation.criteria.map((criterion) => (
-                    <div key={criterion.label} className="flex items-center justify-between gap-2 text-small">
-                      <span className="truncate text-muted-foreground">{criterion.label} <span className="text-micro">({criterion.weight}%)</span></span>
-                      <span className="font-semibold tabular-nums">{criterion.score.toFixed(1)}</span>
-                    </div>
-                  ))}
-                </div>
-                {evaluation.comment && <p className="m-0 mt-1.5 text-small text-muted-foreground">“{evaluation.comment}”</p>}
+        {!isPublished ? (
+          <EmptyBlock>Hồ sơ đang trong quá trình chấm/chốt điểm. Điểm thành phần và điểm tổng kết sẽ hiển thị sau khi Giáo vụ công bố (BR-16).</EmptyBlock>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start">
+            <div className="rounded-xl border bg-secondary/50 px-4 py-3 text-center">
+              <div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Điểm tổng kết</div>
+              <div className={`text-display leading-none font-bold tabular-nums ${internship.status === 'passed' ? 'text-success' : 'text-destructive'}`}>
+                {formatScore(score)}
               </div>
-            ))}
-            {evaluations.length === 0 && <EmptyBlock>Chưa có phiếu đánh giá nào.</EmptyBlock>}
+              <div className="mt-1.5 flex justify-center">
+                <Badge variant={internship.status === 'passed' ? 'success' : 'destructive'}>
+                  {internship.status === 'passed' ? 'Đạt' : 'Không đạt'}
+                </Badge>
+              </div>
+              {score !== undefined && <div className="mt-1 text-small text-muted-foreground">{gradeLabel(score)}</div>}
+            </div>
+            <div className="grid gap-2">
+              <div className="grid gap-2 sm:grid-cols-4">
+                <div className="rounded-lg border px-2.5 py-2 text-center">
+                  <div className="text-micro text-muted-foreground">Doanh nghiệp</div>
+                  <div className="text-body font-bold tabular-nums">{formatScore(internship.companyScore)}</div>
+                </div>
+                {period?.type === 'TTCS' && (
+                  <div className="rounded-lg border px-2.5 py-2 text-center">
+                    <div className="text-micro text-muted-foreground">Quá trình GVHD</div>
+                    <div className="text-body font-bold tabular-nums">{formatScore(internship.processScore)}</div>
+                  </div>
+                )}
+                <div className="rounded-lg border px-2.5 py-2 text-center">
+                  <div className="text-micro text-muted-foreground">Báo cáo GVHD</div>
+                  <div className="text-body font-bold tabular-nums">{formatScore(internship.reportScore)}</div>
+                </div>
+                {period?.type === 'TTTN' && (
+                  <div className="rounded-lg border px-2.5 py-2 text-center">
+                    <div className="text-micro text-muted-foreground">Phản biện GVPB</div>
+                    <div className="text-body font-bold tabular-nums">{formatScore(internship.reviewerScore)}</div>
+                  </div>
+                )}
+              </div>
+              {evaluations.map((evaluation) => (
+                <div key={evaluation.id} className="rounded-lg border px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-body">
+                      {evaluation.evaluatorRole === 'company'
+                        ? 'Doanh nghiệp'
+                        : evaluation.evaluatorRole === 'lecturer_process'
+                          ? 'GVHD — Quá trình'
+                          : evaluation.evaluatorRole === 'lecturer'
+                            ? 'GVHD — Báo cáo'
+                            : 'Giảng viên phản biện'}
+                    </strong>
+                    <ScoreCell score={evaluation.score} />
+                  </div>
+                  <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                    {evaluation.criteria.map((criterion) => (
+                      <div key={criterion.label} className="flex items-center justify-between gap-2 text-small">
+                        <span className="truncate text-muted-foreground">{criterion.label} <span className="text-micro">({criterion.weight}%)</span></span>
+                        <span className="font-semibold tabular-nums">{criterion.score.toFixed(1)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {evaluation.comment && <p className="m-0 mt-1.5 text-small text-muted-foreground">“{evaluation.comment}”</p>}
+                </div>
+              ))}
+              {evaluations.length === 0 && <EmptyBlock>Chưa có phiếu đánh giá chi tiết.</EmptyBlock>}
+            </div>
           </div>
-        </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 text-small text-muted-foreground">
           <span>{formatDate(internship.startDate)} – {formatDate(internship.endDate)} · {internship.mentorName || 'Mentor chưa cập nhật'}</span>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" asChild><Link to="/app/chung-nhan-cua-toi"><ShieldCheck /> Chứng nhận</Link></Button>
+            {isPublished && internship.status === 'passed' && (
+              <Button size="sm" variant="outline" asChild><Link to="/app/chung-nhan-cua-toi"><ShieldCheck /> Chứng nhận</Link></Button>
+            )}
           </div>
         </div>
         <InternshipFeedback internship={internship} />

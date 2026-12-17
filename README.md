@@ -4,7 +4,7 @@ Nền tảng quản lý toàn bộ quy trình **Thực tập công sở (TTCS)**
 
 > - Tài liệu phân tích nghiệp vụ đầy đủ (v1.5 — cơ cấu nhóm **5 thành viên**): [BA_He_thong_Quan_ly_Thuc_tap.md](BA_He_thong_Quan_ly_Thuc_tap.md)
 > - Tài liệu BA & Báo cáo Thành viên 1 (Nhóm trưởng — Đã hoàn thành 100%): [BA Nhóm trưởng](docs/BA_ThanhVien1_NhomTruong.md) · [Báo cáo Nhóm trưởng](docs/BaoCao_ThanhVien1_NhomTruong.md)
-> - Tài liệu BA phân công 4 thành viên còn lại: [TV2 — Auth & Đợt](docs/BA_ThanhVien2.md) · [TV3 — Doanh nghiệp & Tuyển dụng](docs/BA_ThanhVien3.md) · [TV4 — Portal, Tệp & Mobile](docs/BA_ThanhVien4.md) · [TV5 — Điểm, Thông báo & QA](docs/BA_ThanhVien5.md)
+> - Tài liệu BA phân công 4 thành viên còn lại: [TV2 — Auth & Đợt](docs/BA_ThanhVien2.md) · [TV3 — Doanh nghiệp & Tuyển dụng](docs/BA_ThanhVien3.md) · [TV4 — Portal, Tệp & Mobile](docs/BA_ThanhVien4.md) · [TV5 — Điểm, Thông báo & QA](docs/BA_ThanhVien5.md) ([Báo cáo TV5](docs/BaoCao_ThanhVien5.md))
 > - Cài đặt chi tiết theo hệ điều hành: [SETUP.md](SETUP.md)
 
 ---

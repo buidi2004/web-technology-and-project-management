@@ -10,7 +10,7 @@ namespace Internship.Application.Services;
 public sealed record NotificationDto(Guid Id, string Title, string Message, string Type, string? ReferenceId, bool IsRead, DateTime CreatedAt);
 public sealed record AuditLogDto(Guid Id, string? ActorEmail, string Action, string EntityType, string EntityId, string? OldValuesJson, string? NewValuesJson, string? Reason, DateTime CreatedAt);
 public sealed record FormTemplateRequest(string Title, string Category, string? Description, Guid AttachmentId);
-public sealed record BroadcastRequest(string Title, string Message);
+public sealed record BroadcastRequest(string Title, string Message, Guid? PeriodId = null);
 
 public sealed class NotificationService(IAppDbContext db, ICurrentUserService me, Notifier notifier)
 {
@@ -31,18 +31,54 @@ public sealed class NotificationService(IAppDbContext db, ICurrentUserService me
         var q = db.Notifications.Where(n => n.UserId == uid && !n.IsRead);
         if (id.HasValue) q = q.Where(n => n.Id == id);
         var now = DateTime.UtcNow;
-        await q.ExecuteUpdateAsync(
-            s => s.SetProperty(n => n.IsRead, true).SetProperty(n => n.ReadAt, now),
-            ct);
+        var canBulkUpdate = db is DbContext ef &&
+            !string.Equals(ef.Database.ProviderName, "Microsoft.EntityFrameworkCore.InMemory", StringComparison.Ordinal);
+        if (canBulkUpdate)
+        {
+            await q.ExecuteUpdateAsync(
+                s => s.SetProperty(n => n.IsRead, true).SetProperty(n => n.ReadAt, now),
+                ct);
+        }
+        else
+        {
+            var rows = await q.ToListAsync(ct);
+            foreach (var row in rows) { row.IsRead = true; row.ReadAt = now; }
+            if (rows.Count > 0) await db.SaveChangesAsync(ct);
+        }
     }
 
-    /// <summary>GV-10: gửi thông báo nhóm đến SV mình hướng dẫn.</summary>
+    /// <summary>GV-10 / AD: gửi thông báo nhóm đến SV mình hướng dẫn (GVHD) hoặc toàn bộ SV đang thực tập theo đợt (Giáo vụ).</summary>
     public async Task<int> BroadcastToMyStudentsAsync(BroadcastRequest r, CancellationToken ct)
     {
+        Guard.Require(!string.IsNullOrWhiteSpace(r.Title), "Phải nhập tiêu đề thông báo");
+        Guard.Require(!string.IsNullOrWhiteSpace(r.Message), "Phải nhập nội dung thông báo");
         var uid = me.GetRequiredUserId();
-        var ids = await db.Internships.Where(i => i.LecturerId == uid && (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading))
-            .Select(i => i.StudentId).Distinct().ToListAsync(ct);
-        foreach (var id in ids) notifier.Notify(id, r.Title, r.Message, "LecturerBroadcast");
+        var title = r.Title.Trim();
+        var message = r.Message.Trim();
+
+        var q = db.Internships.AsNoTracking()
+            .Where(i => i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading);
+
+        string type;
+        if (me.Role == Role.Lecturer)
+        {
+            q = q.Where(i => i.LecturerId == uid);
+            type = "LecturerBroadcast";
+        }
+        else if (me.Role == Role.Admin)
+        {
+            if (r.PeriodId.HasValue) q = q.Where(i => i.PeriodId == r.PeriodId);
+            type = "AdminBroadcast";
+        }
+        else
+        {
+            throw new ForbiddenException("Chỉ giảng viên hoặc Giáo vụ mới được gửi thông báo nhóm");
+        }
+
+        var ids = await q.Select(i => i.StudentId).Distinct().ToListAsync(ct);
+        foreach (var id in ids) notifier.Notify(id, title, message, type);
+        if (me.Role == Role.Admin)
+            notifier.Audit("BroadcastNotification", "Notification", uid, newValues: new { count = ids.Count, title, r.PeriodId });
         await db.SaveChangesAsync(ct);
         return ids.Count;
     }
@@ -74,11 +110,13 @@ public sealed class AdminService(IAppDbContext db, ICurrentUserService me, FileS
 
 public sealed record CountBy(string Key, int Count);
 public sealed record AdminStats(int Students, int Registered, int Placed, double PlacedRate, IReadOnlyList<CountBy> ByStatus,
-    IReadOnlyList<CountBy> TopCompanies, IReadOnlyList<CountBy> ScoreDistribution, int PendingCompanies, int PendingJobPosts, int PendingInternships);
+    IReadOnlyList<CountBy> TopCompanies, IReadOnlyList<CountBy> ScoreDistribution, int PendingCompanies, int PendingJobPosts, int PendingInternships,
+    int VerifiedCompanies = 0, int OpenJobPosts = 0, int PassedCount = 0, int FailedCount = 0, double PassRate = 0,
+    int FinalizedCount = 0, int PublishedCount = 0, int MissingCompanyEvaluations = 0);
 
 public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, Notifier notifier, TrackingService tracking, TimeProvider? clock = null)
 {
-    /// <summary>AD-08: tỷ lệ có chỗ, phân bố DN, phổ điểm.</summary>
+    /// <summary>AD-08: tỷ lệ có chỗ, phân bố DN, phổ điểm, tỷ lệ đạt & tiến độ chấm điểm theo đợt.</summary>
     public async Task<AdminStats> AdminAsync(Guid? periodId, CancellationToken ct)
     {
         var iq = db.Internships.AsNoTracking().AsQueryable();
@@ -104,16 +142,43 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
             new("7-8.4", scoreBuckets?.From7 ?? 0),
             new("8.5-10", scoreBuckets?.From85 ?? 0)
         };
-        return new AdminStats(students, registered, placed, registered == 0 ? 0 : Math.Round(placed * 100.0 / students, 1), byStatus, top, dist,
+        var passedCount = await iq.CountAsync(i => i.Status == InternshipStatus.Passed, ct);
+        var failedCount = await iq.CountAsync(i => i.Status == InternshipStatus.Failed, ct);
+        var decidedCount = passedCount + failedCount;
+        var passRate = decidedCount == 0 ? 0 : Math.Round(passedCount * 100.0 / decidedCount, 1);
+        var finalizedCount = await iq.CountAsync(i => i.IsScoreLocked, ct);
+        var publishedCount = await iq.CountAsync(i => i.IsScorePublished, ct);
+        var missingCompanyEvals = await iq.CountAsync(i => i.Status == InternshipStatus.Grading && i.CompanyScore == null, ct);
+
+        var jobQuery = db.JobPosts.AsNoTracking().AsQueryable();
+        if (periodId.HasValue) jobQuery = jobQuery.Where(p => p.PeriodId == periodId);
+
+        return new AdminStats(
+            students,
+            registered,
+            placed,
+            students == 0 ? 0 : Math.Round(placed * 100.0 / students, 1),
+            byStatus,
+            top,
+            dist,
             await db.Companies.CountAsync(c => c.VerifyStatus == CompanyVerifyStatus.Pending, ct),
-            await db.JobPosts.CountAsync(p => p.Status == JobPostStatus.PendingApproval, ct),
-            await db.Internships.CountAsync(i => i.Status == InternshipStatus.Pending, ct));
+            await jobQuery.CountAsync(p => p.Status == JobPostStatus.PendingApproval, ct),
+            await iq.CountAsync(i => i.Status == InternshipStatus.Pending, ct),
+            await db.Companies.CountAsync(c => c.VerifyStatus == CompanyVerifyStatus.Verified, ct),
+            await jobQuery.CountAsync(p => p.Status == JobPostStatus.Open, ct),
+            passedCount,
+            failedCount,
+            passRate,
+            finalizedCount,
+            publishedCount,
+            missingCompanyEvals);
     }
 
     public async Task<object> LecturerAsync(CancellationToken ct)
     {
         var uid = me.GetRequiredUserId();
         var students = await db.Internships.CountAsync(i => i.LecturerId == uid && (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading), ct);
+        var reviewStudents = await db.Internships.CountAsync(i => i.ReviewerId == uid && (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading), ct);
         var pendingLogs = await db.WeeklyLogs.CountAsync(
             l => l.Internship.LecturerId == uid && l.LecturerReviewedAt == null
                 && l.Internship.Status != InternshipStatus.Cancelled && l.Internship.Status != InternshipStatus.Rejected, ct);
@@ -121,7 +186,8 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
             r => r.Internship.LecturerId == uid && r.Type == ReportType.Proposal && r.Status == ReportStatus.Submitted
                 && r.Internship.Status != InternshipStatus.Cancelled && r.Internship.Status != InternshipStatus.Rejected, ct);
         var toGrade = await db.Internships.CountAsync(i => i.LecturerId == uid && i.Status == InternshipStatus.Grading && !i.IsScoreLocked, ct);
-        return new { students, pendingLogs, pendingProposals, toGrade, lagging = await tracking.LaggingAsync(ct) };
+        var toReview = await db.Internships.CountAsync(i => i.ReviewerId == uid && i.Status == InternshipStatus.Grading && !i.IsScoreLocked, ct);
+        return new { students, reviewStudents, pendingLogs, pendingProposals, toGrade, toReview, lagging = await tracking.LaggingAsync(ct) };
     }
 
     public async Task<object> CompanyAsync(CancellationToken ct)
@@ -146,13 +212,23 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
         var uid = me.GetRequiredUserId();
         var apps = await db.Applications.CountAsync(a => a.StudentId == uid && (a.Status == ApplicationStatus.Sent || a.Status == ApplicationStatus.UnderReview || a.Status == ApplicationStatus.Interview), ct);
         var offers = await db.Applications.CountAsync(a => a.StudentId == uid && a.Status == ApplicationStatus.Offered, ct);
-        var current = await db.Internships.AsNoTracking().Where(i => i.StudentId == uid && i.Status != InternshipStatus.Cancelled && i.Status != InternshipStatus.Rejected)
-            .OrderByDescending(i => i.CreatedAt).Select(i => new { i.Id, i.Status, i.CompanyName, i.StartDate, i.EndDate, i.PeriodId }).FirstOrDefaultAsync(ct);
+        var unreadNotifications = await db.Notifications.CountAsync(n => n.UserId == uid && !n.IsRead, ct);
+        var currentRaw = await db.Internships.AsNoTracking().Where(i => i.StudentId == uid && i.Status != InternshipStatus.Cancelled && i.Status != InternshipStatus.Rejected)
+            .OrderByDescending(i => i.CreatedAt)
+            .Select(i => new { i.Id, i.Status, i.CompanyName, i.StartDate, i.EndDate, i.PeriodId, i.IsScorePublished, i.FinalScore })
+            .FirstOrDefaultAsync(ct);
         int? missing = null;
-        if (current is { Status: InternshipStatus.Active })
+        int reportsCount = 0;
+        bool finalReportSubmitted = false;
+        if (currentRaw is not null)
+        {
+            reportsCount = await db.Reports.CountAsync(r => r.InternshipId == currentRaw.Id, ct);
+            finalReportSubmitted = await db.Reports.AnyAsync(r => r.InternshipId == currentRaw.Id && r.Type == ReportType.FinalReport, ct);
+        }
+        if (currentRaw is { Status: InternshipStatus.Active })
         {
             var i = await db.Internships.AsNoTracking()
-                .Where(x => x.Id == current.Id)
+                .Where(x => x.Id == currentRaw.Id)
                 .Select(x => new
                 {
                     x.StartDate,
@@ -165,7 +241,21 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
             missing = Enumerable.Range(1, totalWeeks).Count(w => ScoringCalculator.GetWeeklyLogDeadlineUtc(i.StartDate, w) < now) -
                 i.Weeks.Distinct().Count(w => ScoringCalculator.GetWeeklyLogDeadlineUtc(i.StartDate, w) < now);
         }
-        return new { activeApplications = apps, pendingOffers = offers, current, missingLogs = missing };
+        // BR-16: chỉ trả điểm tổng kết khi đã công bố.
+        var current = currentRaw is null
+            ? null
+            : new
+            {
+                currentRaw.Id,
+                currentRaw.Status,
+                currentRaw.CompanyName,
+                currentRaw.StartDate,
+                currentRaw.EndDate,
+                currentRaw.PeriodId,
+                currentRaw.IsScorePublished,
+                FinalScore = currentRaw.IsScorePublished ? currentRaw.FinalScore : null
+            };
+        return new { activeApplications = apps, pendingOffers = offers, current, missingLogs = missing, reportsCount, finalReportSubmitted, unreadNotifications };
     }
 }
 

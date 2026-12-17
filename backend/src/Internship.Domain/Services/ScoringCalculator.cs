@@ -26,13 +26,16 @@ public static class ScoringCalculator
         decimal sum = 0m;
         foreach (var item in criteria)
         {
+            if (item.Weight < 0m)
+                throw new ArgumentException($"Trọng số tiêu chí '{item.Name}' không được âm.");
             if (item.Score < 0m || item.Score > 10m)
                 throw new ArgumentException($"Điểm tiêu chí '{item.Name}' phải nằm trong khoảng 0 đến 10.");
 
             sum += item.Score * (item.Weight / divisor);
         }
 
-        return RoundOneDecimal(sum);
+        // BR-27: Điểm thành phần và rubric giữ 2 chữ số thập phân ở khâu tổng hợp.
+        return RoundTwoDecimals(sum);
     }
 
     public static FinalScoreResult CalculateFinalScore(
@@ -60,6 +63,12 @@ public static class ScoringCalculator
         var missing = components.Where(c => !c.Score.HasValue).Select(c => c.Name).ToList();
         if (missing.Count > 0)
             throw new InvalidOperationException($"Thiếu điểm thành phần bắt buộc: {string.Join(", ", missing)}.");
+
+        foreach (var c in components)
+        {
+            if (c.Score!.Value < 0m || c.Score.Value > 10m)
+                throw new InvalidOperationException($"Điểm thành phần '{c.Name}' phải nằm trong khoảng 0 đến 10.");
+        }
 
         var weightedSum = components.Sum(c => c.Score!.Value * c.Weight);
         var totalWeight = components.Sum(c => c.Weight);
@@ -99,6 +108,9 @@ public static class ScoringCalculator
         var pct = (double)submittedDistinctWeeks / totalWeeks * 100.0;
         return pct + 1e-9 >= minLogPercent;
     }
+
+    public static decimal RoundTwoDecimals(decimal value) =>
+        Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     public static decimal RoundOneDecimal(decimal value) =>
         Math.Round(value, 1, MidpointRounding.AwayFromZero);

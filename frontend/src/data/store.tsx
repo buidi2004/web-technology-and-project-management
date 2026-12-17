@@ -149,10 +149,11 @@ interface StoreValue {
   reviewReport: (reportId: string, decision: 'approved' | 'revision', comment: string) => Promise<void>;
   gradeInternship: (
     internshipId: string,
-    role: 'company' | 'lecturer' | 'reviewer',
+    role: 'company' | 'lecturer_process' | 'lecturer' | 'reviewer',
     criteria: Criterion[],
     comment: string,
     submit: boolean,
+    signedFileAttachmentId?: string | null,
   ) => Promise<void>;
   updateApplicationStatus: (applicationId: string, status: ApplicationStatus, note?: string, interviewAt?: string, interviewLocation?: string) => Promise<void>;
   createPost: (post: Omit<JobPost, 'id' | 'code' | 'accepted' | 'createdAt' | 'status'> & { code?: string }) => Promise<string>;
@@ -174,7 +175,9 @@ interface StoreValue {
   assignWaitingCompany: (internshipId: string, companyId: string, position?: string) => Promise<void>;
   assignLecturer: (internshipId: string, lecturerId?: string, reviewerId?: string) => Promise<void>;
   cancelInternship: (internshipId: string, reason: string) => Promise<void>;
+  finalizeGrade: (internshipId: string) => Promise<void>;
   publishGrades: (internshipIds: string[]) => Promise<void>;
+  publishPeriodGrades: (periodId: string) => Promise<number>;
   unlockGrade: (internshipId: string, reason: string) => Promise<void>;
   issueCertificate: (internshipId: string) => Promise<void>;
   issueCertificates: (internshipIds: string[]) => Promise<void>;
@@ -344,6 +347,10 @@ function mapInternship(i: Record<string, unknown>): Internship {
     startDate: String(i.startDate ?? ''),
     endDate: String(i.endDate ?? ''),
     status: statusMap[st] ?? 'pending',
+    companyScore: i.companyScore !== null && i.companyScore !== undefined ? Number(i.companyScore) : undefined,
+    processScore: i.processScore !== null && i.processScore !== undefined ? Number(i.processScore) : undefined,
+    reportScore: i.reportScore !== null && i.reportScore !== undefined ? Number(i.reportScore) : undefined,
+    reviewerScore: i.reviewerScore !== null && i.reviewerScore !== undefined ? Number(i.reviewerScore) : undefined,
     finalScore: i.finalScore !== null && i.finalScore !== undefined ? Number(i.finalScore) : undefined,
     published: Boolean(i.scorePublished ?? i.isScorePublished),
     scoreLocked: Boolean(i.scoreLocked ?? i.isScoreLocked),
@@ -416,7 +423,14 @@ function mapReport(r: Record<string, unknown>): Report {
 
 function mapEvaluation(e: Record<string, unknown>): Evaluation {
   const rawRole = String(e.evaluatorRole ?? 'Company').toLowerCase();
-  const role = rawRole === 'company' ? 'company' : rawRole.startsWith('lecturer') ? 'lecturer' : 'reviewer';
+  const role: Evaluation['evaluatorRole'] =
+    rawRole === 'company'
+      ? 'company'
+      : rawRole === 'lecturerprocess'
+        ? 'lecturer_process'
+        : rawRole.startsWith('lecturer')
+          ? 'lecturer'
+          : 'reviewer';
   const rawCriteria = (e.criteria as Array<Record<string, unknown>> | undefined) ?? [];
   return {
     id: String(e.id),
@@ -429,9 +443,18 @@ function mapEvaluation(e: Record<string, unknown>): Evaluation {
     })),
     score: Number(e.score ?? e.totalScore ?? 0),
     comment: String(e.comment ?? ''),
+    signedFileUrl: e.signedFileUrl ? String(e.signedFileUrl) : undefined,
     locked: Boolean(e.isLocked),
     submittedAt: String(e.submittedAt ?? e.updatedAt ?? e.createdAt ?? new Date().toISOString()),
   };
+}
+
+function notificationToneOf(type: string): Notification['tone'] {
+  const t = type.toLowerCase();
+  if (t.includes('reject') || t.includes('cancel') || t.includes('revok')) return 'destructive';
+  if (t.includes('remind') || t.includes('revision') || t.includes('change')) return 'warning';
+  if (t.includes('publish') || t.includes('approv') || t.includes('certif') || t.includes('offer')) return 'success';
+  return 'info';
 }
 
 function mapCertificate(c: Record<string, unknown>): Certificate {
@@ -464,20 +487,22 @@ function finalScoreOf(state: AppState, internship: Internship): number | undefin
   if (internship.finalScore !== undefined) return internship.finalScore;
   const evals = state.evaluations.filter((e) => e.internshipId === internship.id && e.locked);
   const company = evals.find((e) => e.evaluatorRole === 'company');
-  const lecturer = evals.find((e) => e.evaluatorRole === 'lecturer');
+  const process = evals.find((e) => e.evaluatorRole === 'lecturer_process');
+  const report = evals.find((e) => e.evaluatorRole === 'lecturer');
   const reviewer = evals.find((e) => e.evaluatorRole === 'reviewer');
   const period = state.periods.find((p) => p.id === internship.periodId);
   if (!company) return undefined;
 
   if (period?.type === 'TTTN') {
-    if (reviewer) {
-      return Math.round((company.score * 0.3 + (lecturer?.score ?? 0) * 0.3 + reviewer.score * 0.4) * 10) / 10;
+    if (reviewer && report) {
+      return Math.round((company.score * 0.3 + report.score * 0.3 + reviewer.score * 0.4) * 10) / 10;
     }
-    if (lecturer) return Math.round((company.score * 0.5 + lecturer.score * 0.5) * 10) / 10;
-    return company.score;
+    return undefined;
   }
-  if (lecturer) return Math.round((company.score * 0.4 + lecturer.score * 0.6) * 10) / 10;
-  return company.score;
+  if (process && report) {
+    return Math.round((company.score * 0.4 + process.score * 0.2 + report.score * 0.4) * 10) / 10;
+  }
+  return undefined;
 }
 
 // Trang chủ chỉ cần một nhóm tin sắp hết hạn. Giáo vụ dùng toàn bộ danh sách để thống kê.
@@ -506,14 +531,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ...prev,
         notifications: result.items.map((item) => {
           const row = item as Record<string, unknown>;
+          const type = String(row.type ?? 'General');
           return {
             id: String(row.id),
             userId: session.userId,
             title: String(row.title ?? ''),
             body: String(row.message ?? ''),
+            type,
+            referenceId: row.referenceId ? String(row.referenceId) : undefined,
             time: String(row.createdAt ?? new Date().toISOString()),
             read: Boolean(row.isRead),
-            tone: 'info' as const,
+            tone: notificationToneOf(type),
           };
         }),
       }));
@@ -764,15 +792,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           status: c.status,
           recordedAt: c.issuedAt,
         }));
-      const mappedNotifs: Notification[] = (notifRes.items as Array<Record<string, unknown>>).map((n) => ({
-        id: String(n.id),
-        userId: uid,
-        title: String(n.title ?? ''),
-        body: String(n.message ?? ''),
-        time: String(n.createdAt ?? new Date().toISOString()),
-        read: Boolean(n.isRead),
-        tone: 'info',
-      }));
+      const mappedNotifs: Notification[] = (notifRes.items as Array<Record<string, unknown>>).map((n) => {
+        const type = String(n.type ?? 'General');
+        return {
+          id: String(n.id),
+          userId: uid,
+          title: String(n.title ?? ''),
+          body: String(n.message ?? ''),
+          type,
+          referenceId: n.referenceId ? String(n.referenceId) : undefined,
+          time: String(n.createdAt ?? new Date().toISOString()),
+          read: Boolean(n.isRead),
+          tone: notificationToneOf(type),
+        };
+      });
 
       let mappedApps: Application[] = [];
       let extraJobs: JobPost[] = [];
@@ -1259,8 +1292,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const gradeInternship = useCallback<StoreValue['gradeInternship']>(
-    async (internshipId, role, criteria, comment, submit) => {
-      const apiEvalRole = role === 'company' ? 'Company' : role === 'lecturer' ? 'LecturerProcess' : 'Reviewer';
+    async (internshipId, role, criteria, comment, submit, signedFileAttachmentId) => {
+      const apiEvalRole =
+        role === 'company'
+          ? 'Company'
+          : role === 'lecturer_process'
+            ? 'LecturerProcess'
+            : role === 'lecturer'
+              ? 'LecturerReport'
+              : 'Reviewer';
       await runMutation(async () => {
         await api.saveEvaluation({
           internshipId,
@@ -1268,8 +1308,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           criteria: criteria.map((c) => ({ name: c.label, score: c.score })),
           comment,
           submit,
+          signedFileAttachmentId: signedFileAttachmentId ?? null,
         });
-      }, submit ? 'Đã khóa bảng điểm.' : 'Đã lưu điểm nháp.');
+      }, submit ? 'Đã nộp và khóa phiếu đánh giá.' : 'Đã lưu nháp phiếu đánh giá.');
     },
     [runMutation],
   );
@@ -1526,6 +1567,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [runMutation],
   );
 
+  const finalizeGrade = useCallback<StoreValue['finalizeGrade']>(
+    async (internshipId) => {
+      await runMutation(
+        () => api.finalizeEvaluation(internshipId),
+        'Đã tổng hợp và chốt điểm tổng kết.',
+      );
+    },
+    [runMutation],
+  );
+
   const publishGrades = useCallback<StoreValue['publishGrades']>(
     async (internshipIds) => {
       await runMutation(async () => {
@@ -1536,6 +1587,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }, `Đã công bố điểm cho ${internshipIds.length} sinh viên.`);
     },
     [runMutation],
+  );
+
+  const publishPeriodGrades = useCallback<StoreValue['publishPeriodGrades']>(
+    async (periodId) => {
+      try {
+        const res = await api.publishPeriodScores(periodId);
+        await refreshAll();
+        notify(
+          res.published > 0
+            ? `Đã công bố điểm hàng loạt cho ${res.published} hồ sơ trong đợt.`
+            : 'Không có hồ sơ đã chốt điểm nào chờ công bố trong đợt này.',
+          res.published > 0 ? 'success' : 'info',
+        );
+        return res.published;
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Không công bố được điểm của đợt.', 'destructive');
+        return 0;
+      }
+    },
+    [notify, refreshAll],
   );
 
   const unlockGrade = useCallback<StoreValue['unlockGrade']>(
@@ -2128,7 +2199,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       assignWaitingCompany,
       assignLecturer,
       cancelInternship,
+      finalizeGrade,
       publishGrades,
+      publishPeriodGrades,
       unlockGrade,
       issueCertificate,
       issueCertificates,
@@ -2172,7 +2245,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       submitLog, reviewLog, confirmMentorLog, assignMentor, submitReport, reviewReport, gradeInternship,
       updateApplicationStatus, createPost, updatePost, submitPost, decidePost, updateCompany,
       registerCompany, decideCompany, createPeriod, togglePeriod, decideRegistration, assignWaitingCompany, assignLecturer, cancelInternship,
-      publishGrades, unlockGrade, issueCertificate, issueCertificates, issuePeriodCertificates, revokeCertificate, retryCertificate, grantIssuer, revokeIssuer, recordEvaluationHash, updatePeriod, cloneJobPost, importAccounts, saveKbDocument, toggleKbDocument, deleteKbDocument, uploadKbDocument, reindexKb, createAppointment, updateAppointment, verify,
+      finalizeGrade, publishGrades, publishPeriodGrades, unlockGrade, issueCertificate, issueCertificates, issuePeriodCertificates, revokeCertificate, retryCertificate, grantIssuer, revokeIssuer, recordEvaluationHash, updatePeriod, cloneJobPost, importAccounts, saveKbDocument, toggleKbDocument, deleteKbDocument, uploadKbDocument, reindexKb, createAppointment, updateAppointment, verify,
       verifyRemote, verifyFileRemote, markNotificationsRead, markNotificationRead, requestCancellation,
       decideCancellation, reviewCompany, sendGroupNotice, approveInternshipsBatch, autoAssignPeriod, createAccount, toggleUserStatus, saveNews, deleteNews, savePhoto, deletePhoto,
     ],
