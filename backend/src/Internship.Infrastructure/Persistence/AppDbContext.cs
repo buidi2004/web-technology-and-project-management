@@ -43,6 +43,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
+    public async Task HoldJobPostForApplicationAsync(Guid jobPostId, CancellationToken ct)
+    {
+        if (!Database.IsSqlServer()) return;
+        // Hold the shared lock until the student transaction commits. Closing the post must wait.
+        await Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT [Id] FROM [JobPosts] WITH (HOLDLOCK) WHERE [Id] = {jobPostId}", ct);
+    }
+
     public async Task<T> WithStudentLockAsync<T>(Guid studentId, Func<Task<T>> action, CancellationToken ct)
     {
         if (!Database.IsSqlServer()) return await action();

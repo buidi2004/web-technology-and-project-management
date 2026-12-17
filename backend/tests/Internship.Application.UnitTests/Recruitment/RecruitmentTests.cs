@@ -23,7 +23,7 @@ public sealed class RecruitmentTests : IDisposable
     private readonly JobPostService jobs;
     private readonly AuthService auth;
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
-    private static readonly RegisterCompanyRequest Registration = new("1400123456", "DThU", "Đồng Tháp",
+    private readonly RegisterCompanyRequest Registration = new("1400123456", "DThU", "Đồng Tháp",
         "Trần An", "an@example.org", null, "CNTT", null, "Lê An", "hr@example.org", "Company@2026", "HR");
 
     public RecruitmentTests()
@@ -42,6 +42,10 @@ public sealed class RecruitmentTests : IDisposable
         var notify = new Notifier(db, me);
         companies = new(db, me, notify, new PasswordHasher(), clock);
         auth = new(db, new PasswordHasher(), null!, me, notify, clock);
+        var proof = new Attachment { Category = "company", UploadedByUserId = Guid.Empty };
+        db.Attachments.Add(proof);
+        db.SaveChanges();
+        Registration = Registration with { ProofDocumentUrl = $"/api/files/{proof.Id}" };
         jobs = new(db, me, notify, clock);
         apps = new(db, me, notify, new PeriodService(db, notify, clock, me), clock);
         As(hr);

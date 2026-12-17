@@ -428,6 +428,10 @@ export const api = {
   },
 
   // Applications
+  applicationHistory(id: string): Promise<Array<{ event: string; reason: string | null; createdAt: string }>> {
+    return request(`/applications/${id}/history`);
+  },
+
   applications(params = ''): Promise<unknown> {
     return request(`/applications/mine${params}`);
   },

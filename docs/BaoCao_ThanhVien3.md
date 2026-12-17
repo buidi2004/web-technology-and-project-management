@@ -6,6 +6,19 @@ Minh Chiến (TV4, GitHub `MingJien`) · 17/12/2026 · Nhánh `tv4-Chiến` · M
 
 Phạm vi lấy từ [BA thành viên 3](BA_ThanhVien3.md) và [BA hệ thống](../BA_He_thong_Quan_ly_Thuc_tap.md). Bản này kế thừa API, thực thể, phân quyền JWT, giao diện và quy trình thực tập của nhóm. Các kết quả dưới đây đo trên môi trường thử. Nhóm trưởng vẫn cần rà soát PR trước khi gộp.
 
+## Đối chiếu hai tài liệu ban đầu
+
+Nguồn gốc là `BTL_THUC_TAP_BASELINE_3_1_FINAL (1).docx` và `Phan_cong_va_ban_giao.docx`, phần TV4/M4. Hai file được đối chiếu theo từng nhóm nghiệp vụ. Phân công cập nhật giao Minh Chiến (TV4) thực hiện BA-TV3 trên hệ thống SQL Server chung.
+
+| Yêu cầu ban đầu | Bản bàn giao BA-TV3 |
+|---|---|
+| F04/M4.1–M4.2, nộp CV, chống nộp trùng, xem đơn và xét tuyển | Chọn CV của sinh viên, kiểm tra đồng ý chia sẻ, lưu đường dẫn của bản đã nộp, chặn tải CV khi đơn kết thúc hoặc doanh nghiệp bị khóa. Giữ giới hạn 5 đơn đang xử lý và cho nộp lại sau khi rút theo BA-TV3. |
+| F04/M4.3, chuyển trạng thái, lý do và lịch sử | Sinh viên và phía tuyển dụng của đúng doanh nghiệp xem lịch sử xử lý qua API bổ sung. Hệ thống ghi nộp, nộp lại, xem xét, phỏng vấn, đề nghị, nhận, từ chối, rút và hết hạn. Đơn cũ bắt đầu có lịch sử từ lần thao tác được ghi. |
+| F06/M4.3–M4.4, nhận hoặc từ chối và hủy xác nhận | BA-TV3 dùng Offer 72 giờ và tạo hồ sơ thực tập `SystemOffer/Pending`. Hủy hoặc từ chối hồ sơ qua nghiệp vụ TV1 hoàn chỉ tiêu theo BR-22. Giới hạn chỉ tiêu chặn nhận quá suất theo BR-08. |
+| Hợp đồng MySQL và mã trạng thái `CONFIRMED/DECLINED/CANCELLED` | Bản demo gốc được lưu tại commit `ae3b599`. Bản bàn giao dùng API, trạng thái và quy chế của BA-TV3. |
+
+Đăng ký doanh nghiệp mới yêu cầu nộp giấy phép ở giao diện và API. Lịch sử tận dụng `AuditLogs`, kiểm tra quyền theo đơn và được lưu cùng giao dịch cập nhật. Khi nộp đơn, SQL Server giữ khóa đọc trên tin để thao tác đóng tin và nhận đơn thực hiện theo thứ tự giao dịch.
+
 ## 1. Phạm vi bàn giao
 
 | Nhóm | Số API | Phần đã kiểm tra qua HTTP |
@@ -13,7 +26,9 @@ Phạm vi lấy từ [BA thành viên 3](BA_ThanhVien3.md) và [BA hệ thống]
 | Đăng ký và doanh nghiệp | 9 | Đăng ký, danh sách lọc theo MST và trạng thái, xem chi tiết, đọc và cập nhật hồ sơ, liệt kê và thêm nhân sự, xét duyệt, khóa |
 | Tin tuyển dụng | 11 | Tìm kiếm, chi tiết, tin của doanh nghiệp, tạo, sửa, nhân bản, gửi duyệt, đóng, hàng chờ, duyệt, từ chối |
 | Ứng tuyển và thống kê | 8 | Nộp, đơn của sinh viên, rút, nhận, từ chối, danh sách ứng viên, quyết định của HR, bảng thống kê doanh nghiệp |
-| **Tổng** | **28** | [Kịch bản HTTP và SQL Server](../backend/tests/e2e/recruitment-tv3.mjs) dùng tài khoản thật của bộ dữ liệu mẫu, JWT và tệp thử |
+| **Tổng theo BA-TV3** | **28** | [Kịch bản HTTP và SQL Server](../backend/tests/e2e/recruitment-tv3.mjs) dùng tài khoản thật của bộ dữ liệu mẫu, JWT và tệp thử |
+
+Ngoài 28 API BA-TV3, giao diện dùng `GET /api/applications/{id}/history` để xem lịch sử theo quyền.
 
 ### Doanh nghiệp và tin tuyển dụng
 
@@ -38,7 +53,7 @@ Trong giao dịch SQL Server, khóa cập nhật trên dòng sinh viên tuần t
 
 Các quyết định triển khai để giữ tương thích với dữ liệu chung gồm những điểm sau.
 
-- Giữ khóa duy nhất `(JobPostId, StudentId)`. Chỉ đơn đã rút mới được nộp lại. Khi nộp lại, hệ thống dùng cùng mã đơn, xóa lịch, lý do, thời hạn cũ và ghi sự kiện `Reapply`.
+- Giữ khóa duy nhất `(JobPostId, StudentId)`. Chỉ đơn đã rút mới được nộp lại. Khi nộp lại, hệ thống dùng cùng mã đơn, xóa lịch, lý do, thời hạn cũ và ghi sự kiện `Resubmitted`.
 - Mặc định 5 đơn và 3 ngày. Quy chế của đợt do TV2 quản lý vẫn được ưu tiên khi có cấu hình riêng. Hạn nộp tin và hạn trả lời Offer được kiểm tra riêng. Tin hết hạn nhận hồ sơ vẫn cho phép trả lời đề nghị còn hạn khi đợt vẫn mở.
 - CV phải thuộc sinh viên và đã đồng ý chia sẻ. Từ chối Offer lưu lý do và thông báo doanh nghiệp. Khi khách hàng cũ gọi API từ chối không kèm nội dung, hệ thống dùng lý do mặc định.
 - TV1 vẫn sở hữu xử lý hồ sơ và hoàn suất. Hai kịch bản tích hợp cũ dùng CV có bản ghi trong kho tệp và tài khoản tuyển dụng đúng quyền. Giữ nguyên các bước kiểm tra của TV1.
@@ -55,7 +70,7 @@ Các quyết định triển khai để giữ tương thích với dữ liệu c
 | oxlint | 0 lỗi, 80 cảnh báo. Cùng phiên bản oxlint trên mã gốc báo 82 cảnh báo |
 | Chromium qua Playwright 1.66.0 | 1440 × 900 và 390 × 844 đều hoàn tất. Không có lỗi console, lỗi JavaScript, API ngoài dự kiến hoặc tràn chiều rộng toàn trang trong kịch bản |
 
-[Kịch bản trình duyệt](../frontend/tests/recruitment-tv3.mjs) đăng ký doanh nghiệp bằng giao diện, duyệt trên tài khoản Giáo vụ, xem hồ sơ, danh sách tin, tạo và gửi tin, duyệt tin, tìm và xem chi tiết công khai và trong ứng dụng. Sinh viên nộp đơn, HR tiếp nhận, đặt lịch phỏng vấn, gửi Offer và kiểm tra thống kê. Sinh viên xem lịch, nhận đề nghị, kiểm tra hồ sơ mới. Kịch bản gọi API hủy hồ sơ của TV1, xác minh tin mở lại, mở màn hình sửa tin và kiểm tra sinh viên bị chặn ở trang ứng viên.
+[Kịch bản trình duyệt](../frontend/tests/recruitment-tv3.mjs) đăng ký doanh nghiệp bằng giao diện, duyệt trên tài khoản Giáo vụ, xem hồ sơ, danh sách tin, tạo và gửi tin, duyệt tin, tìm và xem chi tiết công khai và trong ứng dụng. Sinh viên nộp đơn, HR tiếp nhận, đặt lịch phỏng vấn, gửi Offer và kiểm tra thống kê. Sinh viên xem lịch, nhận đề nghị, kiểm tra hồ sơ mới. Kịch bản còn mở lịch sử đơn trên màn hình sinh viên, xác minh mốc đặt lịch phỏng vấn, gọi API hủy hồ sơ của TV1 và kiểm tra tin mở lại. Cuối luồng, kịch bản mở màn hình sửa tin và xác minh sinh viên bị chặn ở trang ứng viên.
 
 Phiên đăng nhập của từng vai trò được tạo qua API đăng nhập chung. Kích thước điện thoại được mô phỏng trên Chromium. Môi trường thử dùng kho tệp riêng, blockchain mô phỏng và CSDL thử tách biệt. Máy thử thiếu bộ nhớ khi các truy vấn tải trang chạy đồng thời, vì vậy chỉ CSDL thử được giới hạn mức song song và bộ nhớ cấp cho từng truy vấn đọc. Các thiết lập này không nằm trong mã nguồn hay cấu hình dùng chung. Kết quả không đo tải 500 người dùng của TV5.
 

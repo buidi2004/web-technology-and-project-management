@@ -480,7 +480,8 @@ export function CompanyRegisterPage() {
     if (sending) return;
     const next: Record<string, string> = {};
     if (password.length < 8) next.password = 'Mật khẩu phải có ít nhất 8 ký tự';
-    if (proof && (proof.size > 5 * 1024 * 1024 || !/\.(pdf|png|jpe?g)$/i.test(proof.name))) next.proof = 'Chọn PDF, JPG hoặc PNG tối đa 5 MB';
+    if (!proof) next.proof = 'Vui lòng chọn giấy tờ chứng minh doanh nghiệp';
+    else if (proof.size > 5 * 1024 * 1024 || !/\.(pdf|png|jpe?g)$/i.test(proof.name)) next.proof = 'Chọn PDF, JPG hoặc PNG tối đa 5 MB';
     if (values.name.trim().length < 3) next.name = 'Vui lòng nhập tên doanh nghiệp';
     if (!/^\d{10}(\d{3})?$/.test(values.taxCode.trim())) next.taxCode = 'Mã số thuế gồm 10 hoặc 13 chữ số';
     if (values.address.trim().length < 5) next.address = 'Vui lòng nhập địa chỉ trụ sở';
@@ -621,7 +622,7 @@ export function CompanyRegisterPage() {
                 <Input id="reg-password" type="password" autoComplete="new-password" required minLength={8}
                   value={password} onChange={e => setPassword(e.target.value)} />
               </Field>
-              <Field label="Giấy tờ chứng minh doanh nghiệp" htmlFor="reg-file" error={errors.proof} hint="PDF/JPG/PNG, tối đa 5 MB." className="sm:col-span-2">
+              <Field label="Giấy tờ chứng minh doanh nghiệp" htmlFor="reg-file" required error={errors.proof} hint="PDF/JPG/PNG, tối đa 5 MB." className="sm:col-span-2">
                 <label htmlFor="reg-file" className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed bg-secondary/50 px-3 py-3 text-body text-muted-foreground hover:border-primary">
                   <span className="flex items-center gap-2"><Upload className="size-4" /> {proof?.name ?? 'Chọn giấy phép kinh doanh hoặc giấy giới thiệu'}</span>
                   <span className="text-small">Tải lên</span>

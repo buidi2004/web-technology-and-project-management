@@ -13,6 +13,7 @@ public sealed record ApplyRequest(Guid JobPostId, string? CvUrl, string? CoverLe
 public sealed record ApplicationDto(Guid Id, Guid JobPostId, string JobTitle, string CompanyName, Guid StudentId, string StudentName,
     string StudentCode, string Major, int Credits, string? Skills, string CvUrl, string? CoverLetter, ApplicationStatus Status,
     DateTime? InterviewAt, string? InterviewLocation, string? InterviewNote, DateTime? OfferExpiresAt, string? RejectionReason, DateTime CreatedAt, DateTime? UpdatedAt = null);
+public sealed record ApplicationHistoryItemDto(string Event, string? Reason, DateTime CreatedAt);
 public sealed record ApplicationDecisionRequest(ApplicationStatus Status, DateTime? InterviewAt, string? InterviewLocation, string? InterviewNote, string? Reason);
 
 public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me, Notifier notifier, PeriodService periods,
@@ -22,9 +23,10 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         [ApplicationStatus.Sent, ApplicationStatus.UnderReview, ApplicationStatus.Interview, ApplicationStatus.Offered];
 
     /// <summary>Chiếu thẳng ra DTO trong SQL để danh sách không phải nạp cả entity + navigation.</summary>
-    private static readonly Expression<Func<JobApplication, ApplicationDto>> Projection = a => new ApplicationDto(
+    private static Expression<Func<JobApplication, ApplicationDto>> Projection(bool forCompany) => a => new ApplicationDto(
         a.Id, a.JobPostId, a.JobPost.Title, a.JobPost.Company.Name, a.StudentId, a.Student.User.FullName,
-        a.Student.StudentCode, a.Student.Major, a.Student.Credits, a.Student.Skills, a.Student.CvShareConsent && a.Status != ApplicationStatus.Withdrawn ? a.CvUrl : "", a.CoverLetter,
+        a.Student.StudentCode, a.Student.Major, a.Student.Credits, a.Student.Skills, !forCompany || (a.Student.CvShareConsent && a.Status != ApplicationStatus.Withdrawn
+            && a.Status != ApplicationStatus.Rejected && a.Status != ApplicationStatus.Expired) ? a.CvUrl : "", a.CoverLetter,
         a.Status, a.InterviewAt, a.InterviewLocation, a.InterviewNote, a.OfferExpiresAt, a.RejectionReason, a.CreatedAt, a.UpdatedAt);
 
     private static ApplicationDto ToDto(JobApplication a, bool showCv = true) => new(a.Id, a.JobPostId, a.JobPost.Title, a.JobPost.Company.Name,
@@ -46,6 +48,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
     private async Task<ApplicationDto> ApplyLockedAsync(Guid sid, ApplyRequest r, CancellationToken ct)
     {
         var student = Guard.Found(await db.Students.FirstOrDefaultAsync(s => s.UserId == sid, ct), "Hồ sơ sinh viên");
+        await db.HoldJobPostForApplicationAsync(r.JobPostId, ct);
         var post = Guard.Found(await db.JobPosts.Include(p => p.Period).Include(p => p.Company).FirstOrDefaultAsync(p => p.Id == r.JobPostId, ct), "Tin tuyển dụng");
         var now = clock.GetUtcNow().UtcDateTime;
 
@@ -81,7 +84,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         app.InterviewAt = app.OfferedAt = app.OfferExpiresAt = app.RespondedAt = app.UpdatedAt = null;
         app.InterviewLocation = app.InterviewNote = app.RejectionReason = null;
         if (previous == null) db.Applications.Add(app);
-        else notifier.Audit("Reapply", "Application", app.Id);
+        RecordHistory(app, previous == null ? "Submitted" : "Resubmitted");
         await notifier.NotifyCompanyAsync(post.CompanyId, "Có đơn ứng tuyển mới", $"{post.Title}", "ApplicationSubmitted", app.Id.ToString(), ct);
         await db.SaveChangesAsync(ct);
         return ToDto(await Full().FirstAsync(a => a.Id == app.Id, ct));
@@ -94,7 +97,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         return await db.Applications.AsNoTracking()
             .Where(a => a.StudentId == sid)
             .OrderByDescending(a => a.CreatedAt)
-            .Select(Projection)
+            .Select(Projection(forCompany: false))
             .ToListAsync(ct);
     }
 
@@ -108,8 +111,31 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         if (status.HasValue) q = q.Where(a => a.Status == status);
         if (!string.IsNullOrWhiteSpace(major)) q = q.Where(a => a.Student.Major.Contains(major));
         if (!string.IsNullOrWhiteSpace(skill)) q = q.Where(a => a.Student.Skills != null && a.Student.Skills.Contains(skill));
-        return await q.OrderByDescending(a => a.CreatedAt).Select(Projection).ToListAsync(ct);
+        return await q.OrderByDescending(a => a.CreatedAt).Select(Projection(forCompany: true)).ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<ApplicationHistoryItemDto>> HistoryAsync(Guid id, CancellationToken ct)
+    {
+        var uid = me.GetRequiredUserId();
+        var owned = db.Applications.Where(a => a.Id == id);
+        if (me.Role == Role.Student)
+            owned = owned.Where(a => a.StudentId == uid);
+        else
+        {
+            var cid = await RecruitmentAccess.RecruiterAsync(db, me, ct);
+            owned = owned.Where(a => a.JobPost.CompanyId == cid);
+        }
+        if (!await owned.AnyAsync(ct)) throw new NotFoundException("Không tìm thấy đơn ứng tuyển");
+        var entityId = id.ToString();
+        return await db.AuditLogs.AsNoTracking()
+            .Where(l => l.EntityType == "ApplicationHistory" && l.EntityId == entityId)
+            .OrderBy(l => l.CreatedAt).ThenBy(l => l.Id)
+            .Select(l => new ApplicationHistoryItemDto(l.Action, l.Reason, l.CreatedAt))
+            .ToListAsync(ct);
+    }
+
+    private void RecordHistory(JobApplication application, string action, string? reason = null) =>
+        notifier.Audit(action, "ApplicationHistory", application.Id, reason: reason);
 
     public async Task<ApplicationDto> DecideAsync(Guid id, ApplicationDecisionRequest r, CancellationToken ct)
     {
@@ -150,6 +176,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         }
         a.Status = r.Status;
         a.UpdatedAt = now;
+        RecordHistory(a, r.Status.ToString(), r.Status == ApplicationStatus.Rejected ? a.RejectionReason : null);
         var msg = r.Status switch
         {
             ApplicationStatus.Offered => $"{a.JobPost.Company.Name} gửi đề nghị nhận thực tập. Vui lòng phản hồi trước {a.OfferExpiresAt:dd/MM/yyyy HH:mm} UTC.",
@@ -165,7 +192,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         };
         notifier.Notify(a.StudentId, "Cập nhật đơn ứng tuyển", msg, eventName, a.Id.ToString());
         await db.SaveChangesAsync(ct);
-        return ToDto(a, a.Student.CvShareConsent);
+        return ToDto(a, a.Student.CvShareConsent && a.Status != ApplicationStatus.Rejected);
     }
 
     public async Task WithdrawAsync(Guid id, CancellationToken ct)
@@ -180,6 +207,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         if (!Active.Contains(a.Status)) throw new ConflictException("Đơn không còn ở trạng thái có thể rút");
         a.Status = ApplicationStatus.Withdrawn;
         a.UpdatedAt = a.RespondedAt = clock.GetUtcNow().UtcDateTime;
+        RecordHistory(a, "Withdrawn");
         await db.SaveChangesAsync(ct);
     }
 
@@ -216,9 +244,15 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
             if (post.AcceptedCount >= post.Quota) post.Status = JobPostStatus.QuotaReached;
             a.Status = ApplicationStatus.Accepted;
             a.UpdatedAt = a.RespondedAt = now;
+            RecordHistory(a, "Accepted");
 
             var others = await db.Applications.Where(x => x.StudentId == sid && x.Id != id && Active.Contains(x.Status)).ToListAsync(ct);
-            foreach (var o in others) { o.Status = ApplicationStatus.Withdrawn; o.UpdatedAt = o.RespondedAt = a.RespondedAt; }
+            foreach (var other in others)
+            {
+                other.Status = ApplicationStatus.Withdrawn;
+                other.UpdatedAt = other.RespondedAt = now;
+                RecordHistory(other, "AutoWithdrawn", "Sinh viên đã nhận đề nghị thực tập khác");
+            }
 
             var c = post.Company;
             var i = existing ?? new InternshipEntity { PeriodId = period.Id, StudentId = sid };
@@ -252,6 +286,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
             throw new ConflictException("Đơn không có đề nghị đang chờ hoặc đã hết hạn");
         a.RejectionReason = string.IsNullOrWhiteSpace(reason) ? "Sinh viên từ chối đề nghị" : reason.Trim();
         a.Status = ApplicationStatus.Withdrawn; a.UpdatedAt = a.RespondedAt = clock.GetUtcNow().UtcDateTime;
+        RecordHistory(a, "Declined", a.RejectionReason);
         await notifier.NotifyCompanyAsync(a.JobPost.CompanyId, "Sinh viên từ chối đề nghị", $"{a.JobPost.Title} — {a.RejectionReason}", "OfferDeclined", a.Id.ToString(), ct);
         await db.SaveChangesAsync(ct);
     }
@@ -271,6 +306,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         {
             offer.Status = ApplicationStatus.Expired;
             offer.UpdatedAt = now;
+            RecordHistory(offer, "Expired");
             notifier.Notify(offer.StudentId, "Đề nghị đã hết hạn", "Bạn không phản hồi kịp thời hạn.", "OfferExpired", offer.Id.ToString());
         }
         await db.SaveChangesAsync(ct);

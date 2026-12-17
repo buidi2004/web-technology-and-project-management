@@ -127,6 +127,7 @@ stateDiagram-v2
 | Method & Path | Quyền | Mô tả nghiệp vụ | Ràng buộc / Ghi chú |
 |---|---|---|---|
 | `POST /api/applications` | `Student` | Nộp đơn ứng tuyển vào tin `Open` kèm `CvUrl`, `CoverLetter` | Kiểm tra `BR-05` (`< 5` đơn xử lý), không trùng tin chưa rút/hủy |
+| `GET /api/applications/{id}/history` | Chủ đơn hoặc HR/quản trị doanh nghiệp sở hữu tin | Xem lịch sử thao tác mới | Phần bổ sung từ Baseline 3.1, dùng nhật ký sẵn có. Các API hiện hành giữ nguyên |
 | `GET /api/applications/mine` | `Student` | Xem danh sách đơn đã nộp, lịch phỏng vấn & Offer (còn hạn 72h) | Hiển thị đếm ngược `OfferExpiresAt` |
 | `POST /api/applications/{id}/withdraw` | `Student` | SV tự rút đơn đang xử lý (`Withdrawn`) | Chặn nếu đã `Accepted` |
 | `POST /api/applications/{id}/accept` | `Student` | Chấp nhận Offer trong hạn 72h → rút các đơn khác (`BR-06`) + trừ chỉ tiêu (`BR-08`) + tạo `Internship` (`SystemOffer`) | Trả về `InternshipId`; chống race condition bằng `RowVersion` |

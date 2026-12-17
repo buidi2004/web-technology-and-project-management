@@ -127,6 +127,8 @@ public static class EndpointRegistration
     private static void MapApplications(RouteGroupBuilder g)
     {
         var a = g.MapGroup("/applications").WithTags("Applications");
+        a.MapGet("/{id:guid}/history", (Guid id, ApplicationService s, CancellationToken ct) => s.HistoryAsync(id, ct))
+            .RequireAuthorization(p => p.RequireRole(Student, Company));
         var sv = a.MapGroup("").RequireAuthorization(p => p.RequireRole(Student));
         sv.MapPost("", (ApplyRequest r, ApplicationService s, CancellationToken ct) => s.ApplyAsync(r, ct));
         sv.MapGet("/mine", (ApplicationService s, CancellationToken ct) => s.ListMineAsync(ct));

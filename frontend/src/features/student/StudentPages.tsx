@@ -1,3 +1,4 @@
+import { ApplicationHistory } from '@/features/jobs/ApplicationHistory';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -58,6 +59,7 @@ export function gradeLabel(score: number): string {
 
 export function MyApplicationsPage() {
   const { state, session, withdrawApplication, respondOffer } = useStore();
+  const [history, setHistory] = useState<Application | null>(null);
   const [confirmWithdraw, setConfirmWithdraw] = useState<Application | null>(null);
   const [offer, setOffer] = useState<Application | null>(null);
   const [declining, setDeclining] = useState(false);
@@ -124,6 +126,7 @@ export function MyApplicationsPage() {
       width: 168,
       cell: (app) => (
         <div className="flex justify-end gap-1.5">
+          <Button size="xs" variant="outline" onClick={() => setHistory(app)}>Lịch sử</Button>
           {app.status === 'offer' && (
             <Button size="xs" onClick={() => openOffer(app)}>Phản hồi</Button>
           )}
@@ -181,6 +184,16 @@ export function MyApplicationsPage() {
           emptyDescription="Tìm vị trí phù hợp trong mục Tin thực tập và gửi đơn đầu tiên."
         />
       </Card>
+
+      <Dialog open={history !== null} onOpenChange={open => { if (!open) setHistory(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Lịch sử ứng tuyển</DialogTitle>
+            <DialogDescription>{history?.jobTitle} · {history?.companyName}</DialogDescription>
+          </DialogHeader>
+          {history && <ApplicationHistory applicationId={history.id} />}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!confirmWithdraw} onOpenChange={(open) => !open && setConfirmWithdraw(null)}>
         <DialogContent className="sm:max-w-md">

@@ -8,6 +8,7 @@ const origin = process.env.TV3_WEB ?? 'http://localhost:5174';
 assert.match(origin, /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/);
 const browser = await chromium.launch();
 const errors = [];
+const screenshots = process.env.TV3_SCREENSHOTS;
 const period = (await request(null, '/public/periods')).find(p => p.type === 'Ttcs');
 const admin = await login('admin', 'Admin@123');
 
@@ -72,6 +73,7 @@ async function workflow(width, height) {
     await submit(school, button(row(school, title), 'Duyệt'), '/' + job.id + '/approve');
     await check(guest, '/tin-thuc-tap', title);
     await check(guest, '/tin-thuc-tap/' + job.id, title);
+    if (screenshots) await guest.screenshot({ path: screenshots + '/tin-thuc-tap-' + width + '.png' });
 
     const sv = await actor((await student('sv001')).token);
     await check(sv, '/app/tin-thuc-tap', title);
@@ -93,10 +95,16 @@ async function workflow(width, height) {
     await process('review');
     await process('interview');
     await check(sv, '/app/don-ung-tuyen', 'Phòng TV3');
+    await button(row(sv, title), 'Lịch sử').click();
+    await button(sv, 'Xem lịch sử xử lý').click();
+    await sv.getByText('Đã đặt lịch phỏng vấn', { exact: true }).waitFor();
+    if (screenshots) await sv.screenshot({ path: screenshots + '/lich-su-ung-tuyen-' + width + '.png' });
+    await sv.keyboard.press('Escape');
     await check(hr, '/app/lich-phong-van', 'Phòng TV3');
     await submit(hr, button(hr, 'Gửi Offer'), '/' + application.id + '/decision');
     await check(hr, '/app/thong-ke-dn', 'Phễu tuyển dụng');
     await check(sv, '/app/don-ung-tuyen', 'đề nghị nhận thực tập cần phản hồi');
+    if (screenshots) await sv.screenshot({ path: screenshots + '/offer-' + width + '.png' });
     await button(sv, 'Chấp nhận').first().click();
     const result = await submit(sv, button(sv, 'Chấp nhận đề nghị'), '/' + application.id + '/accept');
     assert.equal((await request(admin, '/internships/' + result.internshipId)).status, 'Pending');

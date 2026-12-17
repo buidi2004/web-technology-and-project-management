@@ -68,13 +68,14 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
     {
         var a = Guard.Found(await db.Attachments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct), "Tệp");
         var uid = me.GetRequiredUserId();
-        if (me.Role != Role.Admin && a.UploadedByUserId != uid && a.Category is "company" or "cv")
+        if (a.UploadedByUserId != uid && (a.Category == "cv" || a.Category == "company" && me.Role != Role.Admin))
         {
             var url = $"/api/files/{id}";
             var allowed = a.Category == "company"
                 ? await db.CompanyMembers.AnyAsync(m => m.UserId == uid && m.Company.ProofDocumentUrl == url, ct)
                 : await db.Applications.AnyAsync(x => x.StudentId == a.UploadedByUserId && x.CvUrl == url
                     && x.Student.CvShareConsent && x.Status != ApplicationStatus.Withdrawn
+                    && x.Status != ApplicationStatus.Rejected && x.Status != ApplicationStatus.Expired
                     && x.JobPost.Company.VerifyStatus == CompanyVerifyStatus.Verified
                     && x.JobPost.Company.Members.Any(m => m.UserId == uid && m.MemberRole != CompanyMemberRole.Mentor), ct);
             if (!allowed) throw new ForbiddenException("Bạn không có quyền tải tệp này");

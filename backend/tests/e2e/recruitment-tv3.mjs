@@ -48,6 +48,7 @@ async function exercise() {
   const proofDocumentUrl = await upload(null, 'company');
   const registration = { email, password, taxCode, name: 'TV3 ' + run, address: 'Đồng Tháp', representativeName: 'An',
     fullName: 'Minh An', contactEmail: email, proofDocumentUrl };
+  await request(null, '/auth/register-company', { ...registration, proofDocumentUrl: null }, 400);
   const { companyId } = await request(null, '/auth/register-company', registration, 201);
   await request(null, '/auth/register-company', registration, 409);
   await request(null, '/auth/login', { identifier: email, password }, 403);
@@ -93,6 +94,14 @@ async function exercise() {
   await apply({ ...s1, cvUrl: s2.cvUrl }, post, 400);
   const a = await apply(s1, post);
   const b = await apply(s2, post);
+  const historyPath = '/applications/' + a.id + '/history';
+  assert.deepEqual((await request(s1.token, historyPath)).map(x => x.event), ['Submitted']);
+  await request(s2.token, historyPath, undefined, 404);
+  await request(mentor, historyPath, undefined, 403);
+  await request(admin, s1.cvUrl.slice(4), undefined, 403);
+  const cvResponse = await fetch(base + s1.cvUrl.slice(4), { headers: { Authorization: 'Bearer ' + hr } });
+  assert.ok(cvResponse.ok);
+  await cvResponse.arrayBuffer();
   const others = [];
   for (const j of jobs.slice(1, 4)) others.push(await apply(s1, j));
   const last = await Promise.all(jobs.slice(4).map(j => apply(s1, j, [200, 409])));
@@ -104,6 +113,10 @@ async function exercise() {
   await decide(others[1], 'UnderReview');
   await decide(others[1], 'Offered');
   await request(s1.token, '/applications/' + others[1].id + '/decline', { reason: 'Trùng lịch' });
+  const past = await request(hr, '/applications/' + others[1].id + '/history');
+  assert.equal(past.at(-1).event, 'Declined');
+  assert.equal(past.at(-1).reason, 'Trùng lịch');
+  assert.equal((await request(hr, '/applications/company?jobPostId=' + others[1].jobPostId))[0].cvUrl, '');
   for (const x of [a, b]) {
     await decide(x, 'UnderReview');
     await decide(x, 'Interview', { interviewAt: new Date(Date.now() + 3600000), interviewLocation: 'Cao Lãnh' });

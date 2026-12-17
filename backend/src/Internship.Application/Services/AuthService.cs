@@ -96,12 +96,11 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
             Email = email, Username = email, FullName = r.FullName?.Trim() ?? "", Role = Role.CompanyMember,
             Status = UserStatus.PendingVerification, PasswordHash = hasher.Hash(password)
         };
-        if (!string.IsNullOrWhiteSpace(r.ProofDocumentUrl))
-        {
-            var proof = await RecruitmentAccess.FileAsync(db, r.ProofDocumentUrl, "company", Guid.Empty, ct);
-            proof.UploadedByUserId = user.Id;
-            company.ProofDocumentUrl = $"/api/files/{proof.Id}";
-        }
+        if (string.IsNullOrWhiteSpace(r.ProofDocumentUrl))
+            throw new BadRequestException("Vui lòng đính kèm giấy tờ chứng minh doanh nghiệp");
+        var proof = await RecruitmentAccess.FileAsync(db, r.ProofDocumentUrl, "company", Guid.Empty, ct);
+        proof.UploadedByUserId = user.Id;
+        company.ProofDocumentUrl = $"/api/files/{proof.Id}";
         db.Companies.Add(company);
         db.Users.Add(user);
         db.CompanyMembers.Add(new CompanyMember

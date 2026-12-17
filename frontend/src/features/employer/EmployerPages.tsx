@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '@/lib/api';
+import { ApplicationHistory } from '@/features/jobs/ApplicationHistory';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -459,6 +460,7 @@ export function EmployerCandidatesPage() {
               </div>
               {selected.interviewAt && <InfoRow label="Phỏng vấn" value={new Date(selected.interviewAt).toLocaleString('vi-VN') + ' · ' + selected.interviewLocation} />}
               {selected.note && <InfoRow label="Ghi chú" value={selected.note} />}
+              <ApplicationHistory applicationId={selected.id} />
               {editable && <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Chuyển trạng thái" htmlFor="candidate-status" required>
                   <NativeSelect id="candidate-status" value={status} onChange={e => setStatus(e.target.value as Application['status'])}>
