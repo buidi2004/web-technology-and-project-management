@@ -2,7 +2,7 @@
 
 **Phân hệ doanh nghiệp, tin tuyển dụng, ứng tuyển và Offer 72 giờ**
 
-Minh Chiến (TV4, GitHub `MingJien`) · 17/12/2026 · Nhánh `feat/tv3-chien` · Mốc gốc `develop@b2a3620`
+Minh Chiến (TV4, GitHub `MingJien`) · 17/12/2026 · Nhánh `tv4-Chiến` · Mốc gốc `develop@b2a3620`
 
 Phạm vi lấy từ [BA thành viên 3](BA_ThanhVien3.md) và [BA hệ thống](../BA_He_thong_Quan_ly_Thuc_tap.md). Bản này kế thừa API, thực thể, phân quyền JWT, giao diện và quy trình thực tập của nhóm. Các kết quả dưới đây đo trên môi trường thử. Nhóm trưởng vẫn cần rà soát PR trước khi gộp.
 
@@ -99,4 +99,4 @@ npm run test:tv3
 
 ## 4. Phạm vi tích hợp Git
 
-PR nhắm vào `develop`. [CI chung](../.github/workflows/ci.yml) kiểm tra backend, frontend, hợp đồng thông minh và tài liệu. Hai kịch bản HTTP và Playwright chạy riêng vì cần SQL Server đang hoạt động và tài khoản mẫu. Không nhập lịch sử nhánh TV4 cũ, không thêm MySQL, không tạo solution phụ và không thay đổi lược đồ cơ sở dữ liệu. Nhóm trưởng quyết định nghiệm thu và gộp sau khi rà soát.
+PR từ `tv4-Chiến` nhắm vào `develop`. [CI chung](../.github/workflows/ci.yml) kiểm tra backend, frontend, hợp đồng thông minh và tài liệu. Hai kịch bản HTTP và Playwright chạy riêng vì cần SQL Server đang hoạt động và tài khoản mẫu. Bản demo MySQL cũ được lưu trong lịch sử Git tại `38b9a9f`. Bản bàn giao dùng solution và lược đồ SQL Server hiện có của nhóm. Nhóm trưởng quyết định nghiệm thu và gộp sau khi rà soát.
