@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useJobDetail } from '@/features/jobs/useJobDetail';
 import { api } from '@/lib/api';
+import { ApplicationHistory } from '@/features/jobs/ApplicationHistory';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -86,10 +88,10 @@ export function EmployerPostsPage() {
       width: 260,
       cell: (job) => (
         <div className="flex justify-end gap-1.5">
-          <Button size="xs" variant="outline" onClick={() => navigate(`/app/tin-tuyen-dung/${job.id}`)}>Sửa</Button>
-          <Button size="xs" variant="ghost" onClick={() => void cloneJobPost(job.id)} title="Nhân bản tin cũ"><Copy /> Nhân bản</Button>
-          {['draft', 'rejected'].includes(job.status) && <Button size="xs" onClick={() => submitPost(job.id)}>Gửi duyệt</Button>}
-          {job.status === 'open' && <Button size="xs" variant="ghost" onClick={() => updatePost(job.id, { status: 'closed' })}>Đóng</Button>}
+          {['draft', 'rejected', 'open'].includes(job.status) && <Button size="xs" variant="outline" onClick={() => navigate(`/app/tin-tuyen-dung/${job.id}`)}>Sửa</Button>}
+          <Button size="xs" variant="ghost" onClick={() => void cloneJobPost(job.id).catch(() => undefined)} title="Nhân bản tin cũ"><Copy /> Nhân bản</Button>
+          {['draft', 'rejected'].includes(job.status) && <Button size="xs" onClick={() => void submitPost(job.id).catch(() => undefined)}>Gửi duyệt</Button>}
+          {['open', 'full'].includes(job.status) && <Button size="xs" variant="ghost" onClick={() => void updatePost(job.id, { status: 'closed' }).catch(() => undefined)}>Đóng</Button>}
         </div>
       ),
     },
@@ -132,10 +134,27 @@ const emptyPost = {
 
 export function EmployerPostFormPage() {
   const { id } = useParams<{ id: string }>();
+  const { company } = useCompany();
+  const editId = id === 'moi' ? undefined : id;
+  const result = useJobDetail(editId);
+  if (editId && !result) return <p role="status">Đang tải thông tin tuyển dụng…</p>;
+  if (!company) return <AppPage title="Chưa tải được hồ sơ doanh nghiệp"><Button onClick={() => window.location.reload()}>Thử lại</Button></AppPage>;
+  const editing = result?.job;
+  if (editId && (!editing || editing.companyId !== company.id || !['draft', 'open', 'rejected'].includes(editing.status))) {
+    return (
+      <AppPage title="Không thể chỉnh sửa tin">
+        <Card><EmptyState title={result?.error ?? 'Tin không thuộc doanh nghiệp hoặc không còn được phép chỉnh sửa'}
+          action={<Button asChild><Link to="/app/tin-tuyen-dung">Về danh sách</Link></Button>} /></Card>
+      </AppPage>
+    );
+  }
+  return <PostEditor key={editId ?? 'new'} editing={editing} />;
+}
+
+function PostEditor({ editing }: { editing?: JobPost }) {
   const { state, createPost, updatePost, submitPost } = useStore();
   const { company } = useCompany();
   const navigate = useNavigate();
-  const editing = id && id !== 'moi' ? state.jobs.find((j) => j.id === id) : undefined;
 
   const [values, setValues] = useState(() =>
     editing
@@ -150,12 +169,13 @@ export function EmployerPostFormPage() {
           location: editing.location,
           mode: editing.mode,
           allowance: editing.allowance,
-          deadline: editing.deadline,
+          deadline: editing.deadline.slice(0, 10),
         }
       : emptyPost,
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const periods = state.periods.filter((p) => ['open', 'upcoming'].includes(p.status));
+  const periods = state.periods.filter((p) => p.status === 'open');
+  const [saving, setSaving] = useState(false);
 
   function set<K extends keyof typeof emptyPost>(key: K, value: (typeof emptyPost)[K]) {
     setValues((v) => ({ ...v, [key]: value }));
@@ -176,42 +196,38 @@ export function EmployerPostFormPage() {
     return Object.keys(next).length === 0;
   }
 
-  function save(send: boolean) {
+  async function save(send: boolean) {
+    if (saving) return;
     if (!company) return;
     if (!validate()) return;
     const period = state.periods.find((p) => p.id === values.periodId);
     const payload = {
       ...values,
+      deadline: new Date(values.deadline + 'T23:59:59+07:00').toISOString(),
       companyId: company.id,
       type: period?.type ?? 'TTCS',
       title: values.title.trim(),
-      description: values.description.trim(),
+      description: [values.description.trim(), values.benefits.trim() && 'Quyền lợi\n' + values.benefits.trim()].filter(Boolean).join('\n\n'),
       requirements: values.requirements.trim(),
-      benefits: values.benefits.trim() || 'Theo quy định của doanh nghiệp.',
       location: values.location.trim(),
       allowance: values.allowance.trim(),
     };
 
-    if (editing) {
-      void updatePost(editing.id, payload).then(() => {
-        if (send) return submitPost(editing.id);
-      });
-    } else {
-      void createPost(payload).then((newId) => {
-        if (send && newId) return submitPost(newId);
-      });
-    }
-    navigate('/app/tin-tuyen-dung');
+    setSaving(true);
+    try {
+      const jobId = editing ? editing.id : await createPost(payload);
+      if (editing) await updatePost(jobId, payload);
+      if (send && editing?.status !== 'open') {
+        try { await submitPost(jobId); }
+        catch { navigate('/app/tin-tuyen-dung/' + jobId); return; }
+      }
+      navigate('/app/tin-tuyen-dung');
+    } catch {
+      // runMutation displays the API error. Keep the form open for corrections.
+    } finally { setSaving(false); }
   }
 
   if (!company) return null;
-  if (id && id !== 'moi' && !editing) {
-    return (
-      <AppPage title="Không tìm thấy tin">
-        <Card><EmptyState title="Tin không tồn tại" action={<Button asChild><Link to="/app/tin-tuyen-dung">Về danh sách</Link></Button>} /></Card>
-      </AppPage>
-    );
-  }
 
   return (
     <AppPage
@@ -220,8 +236,8 @@ export function EmployerPostFormPage() {
       leading={<Button size="icon-sm" variant="ghost" aria-label="Quay lại" asChild><Link to="/app/tin-tuyen-dung"><ArrowLeft /></Link></Button>}
       actions={
         <div className="flex gap-2">
-          <Button size="toolbar" variant="outline" onClick={() => save(false)}><Save /> Lưu nháp</Button>
-          <Button size="toolbar" onClick={() => save(true)}><Send /> Gửi duyệt</Button>
+          <Button size="toolbar" disabled={saving} variant="outline" onClick={() => save(false)}><Save /> {editing?.status === 'open' ? 'Lưu và duyệt lại' : 'Lưu nháp'}</Button>
+          {editing?.status !== 'open' && <Button disabled={saving} size="toolbar" onClick={() => save(true)}><Send /> Gửi duyệt</Button>}
         </div>
       }
     >
@@ -245,7 +261,7 @@ export function EmployerPostFormPage() {
               </Field>
               <Field label="Lĩnh vực" htmlFor="post-field" required>
                 <NativeSelect id="post-field" value={values.field} onChange={(e) => set('field', e.target.value)}>
-                  {['Công nghệ thông tin', 'Dữ liệu & AI', 'Marketing & Truyền thông', 'Thiết kế & Sáng tạo', 'Tài chính – Ngân hàng', 'Thương mại & Phân phối', 'Khác'].map((f) => (
+                  {Array.from(new Set([values.field, 'Công nghệ thông tin', 'Dữ liệu & AI', 'Marketing & Truyền thông', 'Thiết kế & Sáng tạo', 'Tài chính – Ngân hàng', 'Thương mại & Phân phối', 'Khác'])).map((f) => (
                     <option key={f} value={f}>{f}</option>
                   ))}
                 </NativeSelect>
@@ -271,7 +287,7 @@ export function EmployerPostFormPage() {
                   placeholder="Kỹ năng, công cụ, số ngày làm việc tối thiểu..."
                 />
               </Field>
-              <Field label="Quyền lợi" htmlFor="post-benefits" className="sm:col-span-2">
+              <Field label="Quyền lợi thực tập" htmlFor="post-benefits" className="sm:col-span-2">
                 <Textarea
                   id="post-benefits"
                   className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
@@ -330,12 +346,26 @@ export function EmployerPostFormPage() {
 /* ------------------------------------------------------------------ */
 
 export function EmployerCandidatesPage() {
-  const { state, updateApplicationStatus, withdrawOffer } = useStore();
+  const { state, updateApplicationStatus, notify } = useStore();
+  const [at, setAt] = useState('');
+  const [location, setLocation] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [jobFilter, setJobFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [major, setMajor] = useState('');
+  const [skill, setSkill] = useState('');
   const { applications, jobs } = useCompany();
   const [selected, setSelected] = useState<Application | null>(null);
   const [status, setStatus] = useState<Application['status']>('review');
   const [note, setNote] = useState('');
 
+  const matches = applications.filter(app => {
+    const student = state.students.find(s => s.id === app.studentId);
+    return (!jobFilter || app.jobPostId === jobFilter) && (!statusFilter || app.status === statusFilter)
+      && (!major || student?.major.toLowerCase().includes(major.trim().toLowerCase()))
+      && (!skill || student?.skills.join(', ').toLowerCase().includes(skill.trim().toLowerCase()));
+  });
+  const editable = selected && ['sent', 'review', 'interview'].includes(selected.status);
   const columns: Column<Application>[] = [
     {
       key: 'student',
@@ -345,7 +375,7 @@ export function EmployerCandidatesPage() {
         return (
           <div className="min-w-0">
             <span className="block truncate font-semibold">{student?.name}</span>
-            <span className="block truncate text-small text-muted-foreground">{student?.code} · {student?.className} · GPA {student?.gpa.toFixed(2)}</span>
+            <span className="block truncate text-small text-muted-foreground">{student?.code} · {student?.major} · {student?.credits} tín chỉ</span>
           </div>
         );
       },
@@ -367,8 +397,8 @@ export function EmployerCandidatesPage() {
           variant="outline"
           onClick={() => {
             setSelected(app);
-            setStatus(app.status);
-            setNote(app.note ?? '');
+            setStatus(app.status === 'sent' ? 'review' : app.status === 'review' ? 'interview' : 'offer');
+            setAt(''); setLocation(''); setNote('');
           }}
         >
           Xử lý
@@ -383,10 +413,23 @@ export function EmployerCandidatesPage() {
   return (
     <AppPage title="Ứng viên" description={`${applications.length} đơn · ${applications.filter((a) => a.status === 'sent').length} đơn mới`} wide>
       <Card>
+        <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <NativeSelect aria-label="Vị trí ứng tuyển" value={jobFilter} onChange={e => setJobFilter(e.target.value)}>
+            <option value="">Tất cả tin</option>
+            {jobs.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
+          </NativeSelect>
+          <NativeSelect aria-label="Trạng thái đơn" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="">Tất cả trạng thái</option>
+            {Object.entries({ sent: 'Mới nộp', review: 'Đang xem xét', interview: 'Phỏng vấn', offer: 'Đề nghị nhận', accepted: 'Đã nhận', rejected: 'Từ chối', withdrawn: 'Đã rút', expired: 'Hết hạn' })
+              .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </NativeSelect>
+          <Input aria-label="Ngành học" placeholder="Ngành học" value={major} onChange={e => setMajor(e.target.value)} />
+          <Input aria-label="Kỹ năng" placeholder="Kỹ năng" value={skill} onChange={e => setSkill(e.target.value)} />
+        </div>
         <DataTable
           label="Đơn ứng tuyển của ứng viên"
           columns={columns}
-          rows={applications}
+          rows={matches}
           getRowId={(a) => a.id}
           minWidthClass="min-w-[58rem]"
           emptyTitle="Chưa có ứng viên"
@@ -405,7 +448,7 @@ export function EmployerCandidatesPage() {
               <div className="grid gap-2 sm:grid-cols-2">
                 <InfoRow label="Mã số sinh viên" value={selectedStudent.code} />
                 <InfoRow label="Lớp / Ngành" value={`${selectedStudent.className} · ${selectedStudent.major}`} />
-                <InfoRow label="GPA" value={selectedStudent.gpa.toFixed(2)} />
+                <InfoRow label="Trạng thái" value={<ApplicationStatusBadge status={selected.status} />} />
                 <InfoRow label="Tín chỉ" value={`${selectedStudent.credits}`} />
                 <InfoRow label="Email" value={selectedStudent.email} icon={<Mail />} />
                 <InfoRow label="Điện thoại" value={selectedStudent.phone} icon={<Phone />} />
@@ -422,46 +465,53 @@ export function EmployerCandidatesPage() {
               </div>
               <div className="flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-body">
                 <FileText className="size-4 text-primary" />
-                <span className="min-w-0 flex-1 truncate">{selected.cvName}</span>
-                <Button size="xs" variant="ghost">Tải CV</Button>
+                <span className="min-w-0 flex-1 truncate">{selected.cvUrl ? 'CV của ' + selectedStudent.code : 'CV đã ngừng chia sẻ'}</span>
+                {selected.cvUrl && <Button size="xs" variant="ghost" onClick={() => void api.downloadFile(selected.cvUrl!, 'CV-' + selectedStudent.code)
+                  .catch(err => notify(err.message, 'destructive'))}>Tải CV</Button>}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              {selected.interviewAt && <InfoRow label="Phỏng vấn" value={new Date(selected.interviewAt).toLocaleString('vi-VN') + ' · ' + selected.interviewLocation} />}
+              {selected.note && <InfoRow label="Ghi chú" value={selected.note} />}
+              <ApplicationHistory applicationId={selected.id} />
+              {editable && <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Chuyển trạng thái" htmlFor="candidate-status" required>
-                  <NativeSelect id="candidate-status" value={status} onChange={(e) => setStatus(e.target.value as Application['status'])}>
-                    <option value="review">Đang xem xét</option>
-                    <option value="interview">Mời phỏng vấn</option>
-                    <option value="offer">Đề nghị nhận thực tập</option>
+                  <NativeSelect id="candidate-status" value={status} onChange={e => setStatus(e.target.value as Application['status'])}>
+                    {selected.status === 'sent' && <option value="review">Đang xem xét</option>}
+                    {selected.status === 'review' && <option value="interview">Mời phỏng vấn</option>}
+                    {selected.status !== 'sent' && <option value="offer">Đề nghị nhận thực tập</option>}
                     <option value="rejected">Từ chối</option>
                   </NativeSelect>
                 </Field>
-                <Field label="Ghi chú cho sinh viên" htmlFor="candidate-note">
-                  <Input id="candidate-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Lịch phỏng vấn, lý do..." />
-                </Field>
-              </div>
+                {status === 'interview' && <>
+                  <Field label="Thời gian phỏng vấn" htmlFor="interview-at" required>
+                    <Input id="interview-at" type="datetime-local" value={at} onChange={e => setAt(e.target.value)} />
+                  </Field>
+                  <Field label="Địa điểm hoặc đường dẫn" htmlFor="interview-location" required>
+                    <Input id="interview-location" value={location} onChange={e => setLocation(e.target.value)} />
+                  </Field>
+                </>}
+                {(status === 'interview' || status === 'rejected') &&
+                  <Field label={status === 'rejected' ? 'Lý do từ chối' : 'Ghi chú cho sinh viên'} htmlFor="candidate-note" required={status === 'rejected'}>
+                    <Input id="candidate-note" value={note} onChange={e => setNote(e.target.value)} />
+                  </Field>}
+              </div>}
             </div>
           )}
           <DialogFooter>
-            {selected?.status === 'offer' && (
-              <Button
-                variant="destructive"
-                className="mr-auto"
-                onClick={() => {
-                  void withdrawOffer(selected.id, note.trim() || undefined);
-                  setSelected(null);
-                }}
-              >
-                Thu hồi đề nghị
-              </Button>
-            )}
             <Button variant="outline" onClick={() => setSelected(null)}>Đóng</Button>
-            <Button
-              onClick={() => {
-                if (selected) updateApplicationStatus(selected.id, status, note.trim() || undefined);
-                setSelected(null);
-              }}
-            >
+            {editable && <Button disabled={saving || (status === 'rejected' && !note.trim()) ||
+              (status === 'interview' && (!at || !location.trim()))}
+              onClick={async () => {
+                if (!selected) return;
+                setSaving(true);
+                try {
+                  await updateApplicationStatus(selected.id, status, note.trim() || undefined,
+                    status === 'interview' ? new Date(at).toISOString() : undefined, location.trim() || undefined);
+                  setSelected(null);
+                } catch { /* Store reports the failure. */ }
+                finally { setSaving(false); }
+              }}>
               <Save /> Cập nhật
-            </Button>
+            </Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -800,7 +850,9 @@ export function EmployerEvaluationsPage() {
 /* ------------------------------------------------------------------ */
 
 export function EmployerProfilePage() {
-  const { state, updateCompany } = useStore();
+  const { state, session, updateCompany, notify } = useStore();
+  const [file, setFile] = useState<File>();
+  const [saving, setSaving] = useState(false);
   const { company } = useCompany();
   const [values, setValues] = useState(() => ({
     name: company?.name ?? '',
@@ -815,11 +867,12 @@ export function EmployerProfilePage() {
     contactName: company?.contactName ?? '',
     contactEmail: company?.contactEmail ?? '',
     contactPhone: company?.contactPhone ?? '',
+    logoUrl: company?.logoUrl ?? '',
   }));
 
   const [members, setMembers] = useState<Array<{ userId: string; fullName: string; email: string; memberRole: string; position: string }>>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteForm, setInviteForm] = useState({ fullName: '', email: '', password: 'Mentor@123', memberRole: 'Mentor', position: 'Mentor kỹ thuật' });
+  const [inviteForm, setInviteForm] = useState({ fullName: '', email: '', password: '', memberRole: 'Mentor', position: 'Mentor kỹ thuật' });
 
   useEffect(() => {
     void api
@@ -830,6 +883,18 @@ export function EmployerProfilePage() {
 
   if (!company) return null;
 
+  async function saveCompany() {
+    if (!company || saving) return;
+    setSaving(true);
+    try {
+      const proofDocumentUrl = file ? (await api.upload(file, 'company')).url : company.proofDocumentUrl;
+      await updateCompany(company.id, { ...values, proofDocumentUrl });
+      setFile(undefined);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không thể lưu hồ sơ', 'destructive');
+    } finally { setSaving(false); }
+  }
+
   function set(key: keyof typeof values, value: string) {
     setValues((v) => ({ ...v, [key]: value }));
   }
@@ -838,7 +903,7 @@ export function EmployerProfilePage() {
     <AppPage
       title="Hồ sơ doanh nghiệp"
       description="Thông tin hiển thị với sinh viên và dùng để xác thực với Nhà trường"
-      actions={<Button size="toolbar" onClick={() => updateCompany(company!.id, values)}><Save /> Lưu thay đổi</Button>}
+      actions={<Button size="toolbar" disabled={saving || company.status === 'locked'} onClick={saveCompany}><Save /> Lưu thay đổi</Button>}
     >
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card>
@@ -849,37 +914,40 @@ export function EmployerProfilePage() {
               <p className="m-0 text-small text-muted-foreground">{company.field} · {company.size}</p>
             </div>
             <Badge variant={company.status === 'verified' ? 'success' : company.status === 'pending' ? 'warning' : 'destructive'} dot className="ml-auto">
-              {company.status === 'verified' ? 'Đã xác thực' : company.status === 'pending' ? 'Chờ xác thực' : 'Bị từ chối'}
+              {company.status === 'verified' ? 'Đã xác thực' : company.status === 'pending' ? 'Chờ xác thực' : company.status === 'locked' ? 'Đã khóa' : 'Bị từ chối'}
             </Badge>
           </CardHeader>
           <CardContent className="grid gap-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Tên doanh nghiệp" htmlFor="co-name" required className="sm:col-span-2">
-                <Input id="co-name" value={values.name} onChange={(e) => set('name', e.target.value)} />
+                <Input readOnly id="co-name" value={values.name} />
               </Field>
               <Field label="Tên ngắn" htmlFor="co-short" required>
-                <Input id="co-short" value={values.shortName} onChange={(e) => set('shortName', e.target.value)} />
+                <Input readOnly id="co-short" value={values.shortName} />
               </Field>
               <Field label="Mã số thuế" htmlFor="co-tax" required>
-                <Input id="co-tax" value={values.taxCode} onChange={(e) => set('taxCode', e.target.value)} />
+                <Input readOnly id="co-tax" value={values.taxCode} />
               </Field>
               <Field label="Lĩnh vực" htmlFor="co-field" required>
                 <Input id="co-field" value={values.field} onChange={(e) => set('field', e.target.value)} />
               </Field>
               <Field label="Quy mô" htmlFor="co-size">
-                <Input id="co-size" value={values.size} onChange={(e) => set('size', e.target.value)} />
+                <Input readOnly id="co-size" value={values.size} />
+              </Field>
+              <Field label="Đường dẫn logo" htmlFor="co-logo">
+                <Input id="co-logo" type="url" value={values.logoUrl} onChange={e => set('logoUrl', e.target.value)} />
               </Field>
               <Field label="Website" htmlFor="co-website">
                 <Input id="co-website" value={values.website} onChange={(e) => set('website', e.target.value)} />
               </Field>
               <Field label="Người đại diện" htmlFor="co-rep" required>
-                <Input id="co-rep" value={values.representative} onChange={(e) => set('representative', e.target.value)} />
+                <Input readOnly id="co-rep" value={values.representative} />
               </Field>
               <Field label="Người liên hệ" htmlFor="co-contact" required>
-                <Input id="co-contact" value={values.contactName} onChange={(e) => set('contactName', e.target.value)} />
+                <Input readOnly id="co-contact" value={values.contactName} />
               </Field>
               <Field label="Email" htmlFor="co-email" required>
-                <Input id="co-email" type="email" value={values.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} />
+                <Input readOnly id="co-email" type="email" value={values.contactEmail} />
               </Field>
               <Field label="Điện thoại" htmlFor="co-phone" required>
                 <Input id="co-phone" value={values.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} />
@@ -918,10 +986,13 @@ export function EmployerProfilePage() {
             <CardContent className="grid gap-2">
               <label htmlFor="co-file" className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-dashed bg-secondary/50 px-3 py-2.5 text-small text-muted-foreground hover:border-primary">
                 <span className="flex items-center gap-1.5"><Upload className="size-3.5" /> Giấy phép kinh doanh</span>
-                <span>Tải lên</span>
-                <input id="co-file" type="file" className="sr-only" accept=".pdf,.jpg,.png" />
+                <span>{file?.name ?? 'Chọn tệp'}</span>
+                <input id="co-file" type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png" onChange={e => setFile(e.target.files?.[0])} />
               </label>
-              <p className="m-0 text-small text-muted-foreground">Thay đổi thông tin pháp lý cần được Giáo vụ xác thực lại.</p>
+              {company.proofDocumentUrl && <Button variant="outline" size="sm" onClick={() => void api.downloadFile(company.proofDocumentUrl!, 'giay-phep-' + company.taxCode)
+                .catch(err => notify(err.message, 'destructive'))}>Tải giấy phép hiện tại</Button>}
+              <p className="m-0 text-small text-muted-foreground">Chọn PDF, JPG hoặc PNG tối đa 5 MB rồi lưu thay đổi.</p>
+              {company.note && <p className="text-small">{company.note}</p>}
             </CardContent>
           </Card>
 
@@ -938,7 +1009,7 @@ export function EmployerProfilePage() {
           <Card>
             <CardHeader className="items-center justify-between">
               <CardTitle>HR &amp; Mentor ({members.length})</CardTitle>
-              <Button size="xs" variant="outline" onClick={() => setInviteOpen(true)}><Plus /> Mời</Button>
+              {session?.memberRole === 'Admin' && company.status === 'verified' && <Button size="xs" variant="outline" onClick={() => setInviteOpen(true)}><Plus /> Mời</Button>}
             </CardHeader>
             <CardContent className="grid gap-2">
               {members.length === 0 ? (
@@ -962,8 +1033,8 @@ export function EmployerProfilePage() {
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Mời HR / Mentor doanh nghiệp</DialogTitle>
-            <DialogDescription>Tài khoản được cấp quyền xác nhận nhật ký hoặc đánh giá thực tập sinh.</DialogDescription>
+            <DialogTitle>Thêm thành viên doanh nghiệp</DialogTitle>
+            <DialogDescription>HR quản lý tuyển dụng. Mentor theo dõi thực tập. Quản trị có thêm quyền tạo tài khoản.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <Field label="Họ tên" htmlFor="inv-name" required>
@@ -972,10 +1043,15 @@ export function EmployerProfilePage() {
             <Field label="Email" htmlFor="inv-email" required>
               <Input id="inv-email" type="email" value={inviteForm.email} onChange={(e) => setInviteForm((f) => ({ ...f, email: e.target.value }))} />
             </Field>
+            <Field label="Mật khẩu ban đầu" htmlFor="inv-password" required>
+              <Input id="inv-password" autoComplete="new-password" type="password" value={inviteForm.password}
+                onChange={e => setInviteForm(f => ({ ...f, password: e.target.value }))} />
+            </Field>
             <Field label="Vai trò" htmlFor="inv-role">
               <NativeSelect id="inv-role" value={inviteForm.memberRole} onChange={(e) => setInviteForm((f) => ({ ...f, memberRole: e.target.value }))}>
                 <option value="Mentor">Mentor hướng dẫn</option>
                 <option value="Hr">Nhân sự (HR)</option>
+                <option value="Admin">Quản trị doanh nghiệp</option>
               </NativeSelect>
             </Field>
             <Field label="Chức vụ" htmlFor="inv-pos">
@@ -989,11 +1065,12 @@ export function EmployerProfilePage() {
                 if (!inviteForm.fullName.trim() || !inviteForm.email.trim()) return;
                 void api.inviteCompanyMember(inviteForm).then(() => api.companyMembers()).then((list) => {
                   setMembers(list as typeof members);
+                  setInviteForm(f => ({ ...f, password: '', fullName: '', email: '' }));
                   setInviteOpen(false);
-                });
+                }).catch(err => notify(err.message, 'destructive'));
               }}
             >
-              Gửi lời mời
+              Tạo tài khoản
             </Button>
           </DialogFooter>
         </DialogContent>

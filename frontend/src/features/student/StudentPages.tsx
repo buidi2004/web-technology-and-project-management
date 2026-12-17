@@ -1,3 +1,4 @@
+import { ApplicationHistory } from '@/features/jobs/ApplicationHistory';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -58,16 +59,41 @@ export function gradeLabel(score: number): string {
 
 export function MyApplicationsPage() {
   const { state, session, withdrawApplication, respondOffer } = useStore();
+  const [history, setHistory] = useState<Application | null>(null);
   const [confirmWithdraw, setConfirmWithdraw] = useState<Application | null>(null);
   const [offer, setOffer] = useState<Application | null>(null);
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState('');
+  const [processing, setProcessing] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function openOffer(app: Application, decline = false) {
+    setReason(''); setDeclining(decline); setOffer(app);
+  }
+
+  async function respond() {
+    if (!offer || processing) return;
+    setProcessing(true);
+    try {
+      await respondOffer(offer.id, !declining, declining ? reason.trim() : undefined);
+      setOffer(null);
+    } catch { /* Store displays the server response. */ }
+    finally { setProcessing(false); }
+  }
   const student = state.students.find((s) => s.id === session?.userId);
 
   const applications = useMemo(
     () =>
       state.applications
         .filter((a) => a.studentId === student?.id)
+        .map(a => a.status === 'offer' && a.offerExpiresAt && Date.parse(a.offerExpiresAt) < now
+          ? { ...a, status: 'expired' as const } : a)
         .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt)),
-    [state.applications, student?.id],
+    [state.applications, student?.id, now],
   );
   const offers = applications.filter((a) => a.status === 'offer');
 
@@ -79,10 +105,13 @@ export function MyApplicationsPage() {
         const job = state.jobs.find((j) => j.id === app.jobPostId);
         return (
           <div className="min-w-0">
-            <Link to={`/app/tin-thuc-tap/${job?.id ?? ''}`} className="block truncate font-semibold text-foreground no-underline hover:text-primary">
-              {job?.title ?? 'Tin đã gỡ'}
-            </Link>
-            <span className="block truncate text-small text-muted-foreground">{job ? state.companies.find((c) => c.id === job.companyId)?.shortName : '—'}</span>
+            {job ? <Link to={`/app/tin-thuc-tap/${job.id}`} className="block truncate font-semibold text-foreground no-underline hover:text-primary">
+              {job.title}
+            </Link> : <strong>{app.jobTitle}</strong>}
+            <span className="block truncate text-small text-muted-foreground">{app.companyName}</span>
+            {app.status === 'interview' && app.interviewAt &&
+              <span className="block text-small">{new Date(app.interviewAt).toLocaleString('vi-VN')} · {app.interviewLocation}</span>}
+            {app.note && <span className="block text-small text-muted-foreground">{app.note}</span>}
           </div>
         );
       },
@@ -97,10 +126,11 @@ export function MyApplicationsPage() {
       width: 168,
       cell: (app) => (
         <div className="flex justify-end gap-1.5">
+          <Button size="xs" variant="outline" onClick={() => setHistory(app)}>Lịch sử</Button>
           {app.status === 'offer' && (
-            <Button size="xs" onClick={() => setOffer(app)}>Phản hồi</Button>
+            <Button size="xs" onClick={() => openOffer(app)}>Phản hồi</Button>
           )}
-          {['sent', 'review', 'interview', 'offer'].includes(app.status) && (
+          {['sent', 'review', 'interview'].includes(app.status) && (
             <Button size="xs" variant="outline" onClick={() => setConfirmWithdraw(app)}>Rút</Button>
           )}
           {app.status === 'accepted' && <Badge variant="success" dot>Đã nhận</Badge>}
@@ -123,20 +153,20 @@ export function MyApplicationsPage() {
           {offers.map((app) => {
             const job = state.jobs.find((j) => j.id === app.jobPostId);
             const company = job ? state.companies.find((c) => c.id === job.companyId) : undefined;
-            const hoursLeft = app.offerExpiresAt
-              ? Math.max(0, Math.ceil((new Date(app.offerExpiresAt).getTime() - Date.now()) / (60 * 60 * 1000)))
-              : 72;
+            const seconds = Math.max(0, Math.floor((Date.parse(app.offerExpiresAt!) - now) / 1000));
+            const hoursLeft = Math.floor(seconds / 3600);
+            const remaining = [hoursLeft, Math.floor(seconds / 60) % 60, seconds % 60].map(v => String(v).padStart(2, '0')).join(':');
             return (
               <div key={app.id} className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 text-body font-semibold">
-                    <span>{job?.title}</span>
-                    <Badge variant={hoursLeft <= 24 ? 'destructive' : 'warning'}>Còn {hoursLeft} giờ</Badge>
+                    <span>{job?.title ?? app.jobTitle}</span>
+                    <Badge variant={hoursLeft <= 24 ? 'destructive' : 'warning'}>Còn {remaining}</Badge>
                   </div>
-                  <div className="text-small text-muted-foreground">{company?.name} · {app.note ?? 'Hạn phản hồi 72 giờ'}</div>
+                  <div className="text-small text-muted-foreground">{company?.name ?? app.companyName} · {app.note ?? 'Hạn phản hồi 72 giờ'}</div>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => respondOffer(app.id, false)}>Từ chối</Button>
-                <Button size="sm" onClick={() => setOffer(app)}>Chấp nhận</Button>
+                <Button size="sm" variant="outline" onClick={() => openOffer(app, true)}>Từ chối</Button>
+                <Button size="sm" onClick={() => openOffer(app)}>Chấp nhận</Button>
               </div>
             );
           })}
@@ -155,12 +185,22 @@ export function MyApplicationsPage() {
         />
       </Card>
 
+      <Dialog open={history !== null} onOpenChange={open => { if (!open) setHistory(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Lịch sử ứng tuyển</DialogTitle>
+            <DialogDescription>{history?.jobTitle} · {history?.companyName}</DialogDescription>
+          </DialogHeader>
+          {history && <ApplicationHistory applicationId={history.id} />}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!confirmWithdraw} onOpenChange={(open) => !open && setConfirmWithdraw(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Rút đơn ứng tuyển?</DialogTitle>
             <DialogDescription>
-              Đơn sẽ chuyển sang trạng thái “Đã rút” và doanh nghiệp không thể xem tiếp. Bạn có thể ứng tuyển lại nếu tin còn mở.
+              Đơn sẽ chuyển sang trạng thái “Đã rút” và doanh nghiệp không thể tải CV từ đơn này. Bạn có thể ứng tuyển lại nếu tin còn mở.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -168,7 +208,7 @@ export function MyApplicationsPage() {
             <Button
               variant="destructive"
               onClick={() => {
-                if (confirmWithdraw) withdrawApplication(confirmWithdraw.id);
+                if (confirmWithdraw) void withdrawApplication(confirmWithdraw.id).catch(() => undefined);
                 setConfirmWithdraw(null);
               }}
             >
@@ -181,21 +221,23 @@ export function MyApplicationsPage() {
       <Dialog open={!!offer} onOpenChange={(open) => !open && setOffer(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Xác nhận đề nghị nhận thực tập</DialogTitle>
+            <DialogTitle>{declining ? 'Từ chối đề nghị thực tập' : 'Xác nhận đề nghị nhận thực tập'}</DialogTitle>
             <DialogDescription>
-              Khi chấp nhận, hệ thống tạo đăng ký thực tập chờ Giáo vụ duyệt và tự động rút các đơn khác đang xử lý.
+              {declining ? 'Lý do sẽ được gửi đến doanh nghiệp.' : 'Khi chấp nhận, hệ thống tạo đăng ký thực tập chờ Giáo vụ duyệt và tự động rút các đơn khác đang xử lý.'}
             </DialogDescription>
           </DialogHeader>
           {offer && (
             <div className="grid gap-2 text-body">
-              <InfoRow label="Vị trí" value={state.jobs.find((j) => j.id === offer.jobPostId)?.title ?? '—'} />
-              <InfoRow label="Doanh nghiệp" value={state.companies.find((c) => c.id === state.jobs.find((j) => j.id === offer.jobPostId)?.companyId)?.name ?? '—'} />
-              <InfoRow label="Ghi chú từ doanh nghiệp" value={offer.note ?? '—'} />
+              <InfoRow label="Vị trí" value={offer.jobTitle ?? '—'} />
+              <InfoRow label="Doanh nghiệp" value={offer.companyName ?? '—'} />
+              <InfoRow label="Phản hồi trước" value={new Date(offer.offerExpiresAt!).toLocaleString('vi-VN')} />
+              {declining && <Textarea aria-label="Lý do từ chối" value={reason} onChange={e => setReason(e.target.value)} placeholder="Lý do từ chối" />}
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => { if (offer) respondOffer(offer.id, false); setOffer(null); }}>Từ chối</Button>
-            <Button onClick={() => { if (offer) respondOffer(offer.id, true); setOffer(null); }}>Chấp nhận đề nghị</Button>
+            <Button variant="outline" onClick={() => setDeclining(!declining)}>{declining ? 'Quay lại' : 'Từ chối'}</Button>
+            <Button disabled={processing || (declining && !reason.trim()) || (!!offer?.offerExpiresAt && Date.parse(offer.offerExpiresAt) < now)}
+              onClick={respond}>{declining ? 'Xác nhận từ chối' : 'Chấp nhận đề nghị'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,0 +1,5 @@
+# Tiến độ của Minh Chiến (TV4)
+
+- **Bản trên hệ thống chung.** Đã làm doanh nghiệp, duyệt tin, ứng tuyển và Offer 72 giờ theo BA-TV3. Đã kiểm tra nhận suất đồng thời, tạo hồ sơ thực tập và hoàn chỉ tiêu qua TV1. Bổ sung tra cứu và nộp lại giấy phép bị từ chối, tìm kiếm phân trang trên máy chủ và khôi phục dữ liệu khi mở trang sửa tin trực tiếp. Kiểm thử đạt 133/133 xUnit và Playwright trên máy tính và điện thoại mô phỏng. [Báo cáo BA-TV3](../BaoCao_ThanhVien3.md)
+- **Bản demo MySQL cũ.** Đã làm nộp và xét đơn, quyền tải CV, xác nhận và hủy xác nhận. Kiểm thử cục bộ đạt 30/30 xUnit, 3/3 Vitest và một luồng Playwright. Mã nguồn và tài liệu demo được lưu ở commit `38b9a9f`. [Kết quả kiểm thử bản cũ](https://github.com/buidi2004/web-technology-and-project-management/blob/38b9a9f3a48166df11b0570c298821a0adfd38eb/docs/TV4/kiem-thu.md)
+- **Còn lại.** Chờ nhóm trưởng nghiệm thu và gộp vào `develop`. Chưa kiểm chứng gửi email thật qua SMTP. Portal DThU, biểu mẫu, trang AuditLogs, dữ liệu DThU và ứng dụng mobile theo BA-TV4 mới chưa thuộc phần Chiến đã triển khai. Phần kho tệp đã triển khai phục vụ CV và giấy phép doanh nghiệp trong BA-TV3.

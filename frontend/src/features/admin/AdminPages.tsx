@@ -695,7 +695,10 @@ export function AdminRegistrationsPage() {
 /* ------------------------------------------------------------------ */
 
 export function AdminCompaniesPage() {
-  const { state, decideCompany, decidePost } = useStore();
+  const { state, decideCompany, decidePost, refreshData, notify } = useStore();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [preview, setPreview] = useState<JobPost | null>(null);
   const [company, setCompany] = useState<Company | null>(null);
   const [post, setPost] = useState<JobPost | null>(null);
   const [reason, setReason] = useState('');
@@ -719,8 +722,10 @@ export function AdminCompaniesPage() {
       width: 180,
       cell: (c) => (
         <div className="flex justify-end gap-1.5">
-          {c.status !== 'verified' && <Button size="xs" onClick={() => decideCompany(c.id, true)}>Xác thực</Button>}
-          {c.status !== 'rejected' && <Button size="xs" variant="outline" onClick={() => { setCompany(c); setReason(''); }}>Từ chối</Button>}
+          {c.proofDocumentUrl && <Button size="xs" variant="ghost" onClick={() => void api.downloadFile(c.proofDocumentUrl!, 'giay-phep-' + c.taxCode)
+            .catch(err => notify(err.message, 'destructive'))}>Giấy phép</Button>}
+          {['pending', 'rejected'].includes(c.status) && <Button size="xs" onClick={() => void decideCompany(c.id, true).catch(() => undefined)}>Xác thực</Button>}
+          {['pending', 'verified'].includes(c.status) && <Button size="xs" variant="outline" onClick={() => { setCompany(c); setReason(''); }}>{c.status === 'verified' ? 'Khóa' : 'Từ chối'}</Button>}
         </div>
       ),
     },
@@ -749,7 +754,8 @@ export function AdminCompaniesPage() {
         <div className="flex justify-end gap-1.5">
           {j.status === 'pending' && (
             <>
-              <Button size="xs" onClick={() => decidePost(j.id, true)}>Duyệt</Button>
+              <Button size="xs" variant="ghost" onClick={() => setPreview(j)}>Xem tin</Button>
+              <Button size="xs" onClick={() => void decidePost(j.id, true).catch(() => undefined)}>Duyệt</Button>
               <Button size="xs" variant="outline" onClick={() => { setPost(j); setReason(''); }}>Từ chối</Button>
             </>
           )}
@@ -766,10 +772,18 @@ export function AdminCompaniesPage() {
           <CardTitle>Xác thực doanh nghiệp</CardTitle>
           <Badge variant="warning">{state.companies.filter((c) => c.status === 'pending').length} chờ xác thực</Badge>
         </CardHeader>
+        <div className="flex flex-wrap gap-2 p-3">
+          <Input className="max-w-sm" value={search} onChange={e => setSearch(e.target.value)} placeholder="Tên doanh nghiệp hoặc mã số thuế" aria-label="Tìm doanh nghiệp" />
+          <select className="rounded-md border bg-background px-3 text-small" aria-label="Trạng thái xác thực" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="">Tất cả trạng thái</option><option value="pending">Chờ xác thực</option>
+            <option value="verified">Đã xác thực</option><option value="rejected">Từ chối</option><option value="locked">Đã khóa</option>
+          </select>
+        </div>
         <DataTable
           label="Doanh nghiệp"
           columns={companyColumns}
-          rows={state.companies}
+          rows={state.companies.filter(c => (!statusFilter || c.status === statusFilter) &&
+            (c.name + ' ' + c.taxCode).toLowerCase().includes(search.trim().toLowerCase()))}
           getRowId={(c) => c.id}
           minWidthClass="min-w-[52rem]"
           emptyTitle="Chưa có doanh nghiệp"
@@ -784,20 +798,30 @@ export function AdminCompaniesPage() {
         <DataTable
           label="Tin tuyển dụng"
           columns={postColumns}
-          rows={state.jobs.filter((j) => j.status !== 'draft')}
+          rows={state.jobs.filter((j) => j.status === 'pending' || j.status === 'open').sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'))}
           getRowId={(j) => j.id}
           minWidthClass="min-w-[52rem]"
           emptyTitle="Chưa có tin"
         />
       </Card>
 
+      <Dialog open={!!preview} onOpenChange={open => !open && setPreview(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{preview?.title}</DialogTitle>
+            <DialogDescription>{preview?.field} · {preview?.quota} suất · {preview?.location} · {formatDate(preview?.deadline)}</DialogDescription>
+          </DialogHeader>
+          <p className="whitespace-pre-wrap">{preview?.description}</p>
+          <strong>Yêu cầu ứng viên</strong><p className="whitespace-pre-wrap">{preview?.requirements}</p>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!company} onOpenChange={(open) => !open && setCompany(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Từ chối doanh nghiệp</DialogTitle>
+            <DialogTitle>{company?.status === 'verified' ? 'Khóa doanh nghiệp và đóng các tin đang tuyển' : 'Từ chối doanh nghiệp'}</DialogTitle>
             <DialogDescription>{company?.name}</DialogDescription>
           </DialogHeader>
-          <Field label="Lý do từ chối" htmlFor="company-reason" required hint="Doanh nghiệp sẽ thấy lý do để bổ sung hồ sơ.">
+          <Field label="Lý do" htmlFor="company-reason" required>
             <Textarea
               id="company-reason"
               className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"
@@ -807,8 +831,17 @@ export function AdminCompaniesPage() {
           </Field>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCompany(null)}>Hủy</Button>
-            <Button variant="destructive" onClick={() => { if (company && reason.trim()) decideCompany(company.id, false, reason.trim()); setCompany(null); }}>
-              <Trash2 /> Từ chối
+            <Button variant="destructive" disabled={!reason.trim()} onClick={async () => {
+              if (!company) return;
+              try {
+                if (company.status === 'verified') {
+                  await api.lockCompany(company.id, reason.trim());
+                  await refreshData();
+                } else await decideCompany(company.id, false, reason.trim());
+                setCompany(null);
+              } catch (err) { notify(err instanceof Error ? err.message : 'Không thể xử lý hồ sơ', 'destructive'); }
+            }}>
+              <Trash2 /> {company?.status === 'verified' ? 'Khóa' : 'Từ chối'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -830,7 +863,7 @@ export function AdminCompaniesPage() {
           </Field>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPost(null)}>Hủy</Button>
-            <Button variant="destructive" onClick={() => { if (post && reason.trim()) decidePost(post.id, false, reason.trim()); setPost(null); }}>Từ chối tin</Button>
+            <Button variant="destructive" disabled={!reason.trim()} onClick={() => { if (post) void decidePost(post.id, false, reason.trim()).then(() => setPost(null)).catch(() => undefined); }}>Từ chối tin</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

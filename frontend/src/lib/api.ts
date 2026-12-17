@@ -278,7 +278,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload as T;
 }
 
+export interface CompanyReview {
+  name: string;
+  taxCode: string;
+  status: 'Pending' | 'Rejected';
+  note: string | null;
+}
+
 export const api = {
+  companyReview(body: { identifier: string; password: string }): Promise<CompanyReview> {
+    return request('/auth/company-review', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  resubmitCompany(body: { identifier: string; password: string; proofDocumentUrl: string }): Promise<CompanyReview> {
+    return request('/auth/resubmit-company', { method: 'POST', body: JSON.stringify(body) });
+  },
+
   // Auth & Account
   login(identifier: string, password: string): Promise<LoginResponse> {
     return request<LoginResponse>('/auth/login', {
@@ -382,9 +397,25 @@ export const api = {
   },
 
   // Job Posts
-  jobs(params: URLSearchParams = new URLSearchParams()): Promise<PagedApiResult> {
+  jobDetail(id: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return request('/job-posts/' + encodeURIComponent(id), { signal });
+  },
+
+  jobMajors(signal?: AbortSignal): Promise<string[]> {
+    return request('/job-posts/majors', { signal });
+  },
+
+  jobs(params: URLSearchParams = new URLSearchParams(), signal?: AbortSignal): Promise<PagedApiResult> {
     const query = params.toString();
-    return request<PagedApiResult>(`/job-posts${query ? `?${query}` : ''}`);
+    return request<PagedApiResult>(`/job-posts${query ? `?${query}` : ''}`, { signal });
+  },
+
+  cloneJobPost(id: string): Promise<unknown> {
+    return request(`/job-posts/${id}/clone`, { method: 'POST' });
+  },
+
+  lockCompany(id: string, reason: string): Promise<void> {
+    return request(`/companies/${id}/lock`, { method: 'POST', body: JSON.stringify({ reason }) });
   },
 
   myJobPosts(status?: string): Promise<unknown[]> {
@@ -420,6 +451,10 @@ export const api = {
   },
 
   // Applications
+  applicationHistory(id: string): Promise<Array<{ event: string; reason: string | null; createdAt: string }>> {
+    return request(`/applications/${id}/history`);
+  },
+
   applications(params = ''): Promise<unknown> {
     return request(`/applications/mine${params}`);
   },
@@ -436,8 +471,8 @@ export const api = {
     return request(`/applications/${id}/accept`, { method: 'POST' });
   },
 
-  declineOffer(id: string): Promise<void> {
-    return request(`/applications/${id}/decline`, { method: 'POST' });
+  declineOffer(id: string, reason?: string): Promise<void> {
+    return request(`/applications/${id}/decline`, { method: 'POST', body: JSON.stringify({ reason }) });
   },
 
   companyApplications(params = ''): Promise<unknown[]> {
@@ -855,15 +890,23 @@ export const api = {
     const token = getAccessToken();
     const origin = API_BASE.replace(/\/api$/, '');
     const resolved = /^https?:\/\//i.test(url) ? url : `${origin}${url.startsWith('/') ? url : `/${url}`}`;
+    const internal = new URL(resolved, location.href).origin === new URL(API_BASE, location.href).origin;
     const res = await fetch(resolved, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      headers: token && internal ? { Authorization: `Bearer ${token}` } : undefined,
     });
     if (!res.ok) throw new ApiError('Không thể tải tệp đính kèm.', res.status);
     const blob = await res.blob();
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = objectUrl;
-    a.download = fallbackName;
+    // Uploaded CVs and proofs can have different extensions even for the same category.
+    let name = fallbackName;
+    if (internal && /^(CV-|giay-phep-)/.test(name)) {
+      const bytes = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+      const extension = ({ 0x25: '.pdf', 0x89: '.png', 0xff: '.jpg', 0x50: '.docx' } as Record<number, string>)[bytes[0]];
+      if (extension) name += extension;
+    }
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();

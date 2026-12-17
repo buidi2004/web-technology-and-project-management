@@ -1,5 +1,6 @@
 using Internship.Application.Abstractions;
 using Internship.Domain.Entities;
+using Internship.Domain.Enums;
 using Internship.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,7 +32,25 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
         if (!rule.Ext.Contains(ext, StringComparer.OrdinalIgnoreCase))
             throw new BadRequestException($"Chỉ chấp nhận định dạng: {string.Join(", ", rule.Ext)}");
         if (length > rule.Max) throw new BadRequestException($"Dung lượng tối đa {rule.Max >> 20} MB");
-        var uid = anonymousOk ? me.UserId ?? Guid.Empty : me.GetRequiredUserId();
+        Guard.Require(length > 0, "Tệp không được rỗng");
+        category = category.ToLowerInvariant();
+        var uid = anonymousOk && category == "company" ? me.UserId ?? Guid.Empty : me.GetRequiredUserId();
+        if (category == "company")
+        {
+            // Reject mislabeled anonymous uploads before writing anything to storage.
+            var header = new byte[8];
+            if (!content.CanSeek || await content.ReadAtLeastAsync(header, header.Length, false, ct) < header.Length)
+                throw new BadRequestException("Tệp giấy phép không hợp lệ");
+            content.Position = 0;
+            var valid = ext.ToLowerInvariant() switch
+            {
+                ".pdf" => header.AsSpan().StartsWith("%PDF-"u8),
+                ".jpg" or ".jpeg" => header is [0xff, 0xd8, 0xff, ..],
+                ".png" => header is [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+                _ => false
+            };
+            Guard.Require(valid, "Nội dung tệp không khớp định dạng giấy phép");
+        }
         var f = await storage.SaveAsync(content, fileName, category, ct);
         if (f.SizeBytes > rule.Max)
             throw new BadRequestException($"Dung lượng tối đa {rule.Max >> 20} MB");
@@ -48,6 +67,19 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
     public async Task<(Stream Stream, string FileName)> OpenAsync(Guid id, CancellationToken ct)
     {
         var a = Guard.Found(await db.Attachments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct), "Tệp");
+        var uid = me.GetRequiredUserId();
+        if (a.UploadedByUserId != uid && (a.Category == "cv" || a.Category == "company" && me.Role != Role.Admin))
+        {
+            var url = $"/api/files/{id}";
+            var allowed = a.Category == "company"
+                ? await db.CompanyMembers.AnyAsync(m => m.UserId == uid && m.Company.ProofDocumentUrl == url, ct)
+                : await db.Applications.AnyAsync(x => x.StudentId == a.UploadedByUserId && x.CvUrl == url
+                    && x.Student.CvShareConsent && x.Status != ApplicationStatus.Withdrawn
+                    && x.Status != ApplicationStatus.Rejected && x.Status != ApplicationStatus.Expired
+                    && x.JobPost.Company.VerifyStatus == CompanyVerifyStatus.Verified
+                    && x.JobPost.Company.Members.Any(m => m.UserId == uid && m.MemberRole != CompanyMemberRole.Mentor), ct);
+            if (!allowed) throw new ForbiddenException("Bạn không có quyền tải tệp này");
+        }
         return (storage.Open(a.StoredPath), a.FileName);
     }
 

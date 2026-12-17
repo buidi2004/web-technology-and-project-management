@@ -83,6 +83,7 @@ const certVariant: Record<CertificateStatus, Variant> = {
 const companyVariant: Record<CompanyStatus, Variant> = {
   pending: 'warning',
   verified: 'success',
+  locked: 'destructive',
   rejected: 'destructive',
 };
 

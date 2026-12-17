@@ -43,6 +43,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
+    public async Task HoldJobPostForApplicationAsync(Guid jobPostId, CancellationToken ct)
+    {
+        if (!Database.IsSqlServer()) return;
+        // Hold the shared lock until the student transaction commits. Closing the post must wait.
+        await Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT [Id] FROM [JobPosts] WITH (HOLDLOCK) WHERE [Id] = {jobPostId}", ct);
+    }
+
+    public async Task<T> WithStudentLockAsync<T>(Guid studentId, Func<Task<T>> action, CancellationToken ct)
+    {
+        if (!Database.IsSqlServer()) return await action();
+
+        // Lock just this student until commit. Different students still contend on JobPost.RowVersion.
+        return await Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            ChangeTracker.Clear();
+            await using var transaction = await Database.BeginTransactionAsync(ct);
+            await Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT [UserId] FROM [Students] WITH (UPDLOCK, HOLDLOCK) WHERE [UserId] = {studentId}", ct);
+            var result = await action();
+            await transaction.CommitAsync(ct);
+            return result;
+        });
+    }
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<User>(e =>
@@ -79,12 +104,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Company).WithMany(x => x.Members).HasForeignKey(x => x.CompanyId);
             e.Property(x => x.MemberRole).HasConversion<string>().HasMaxLength(30);
         });
+        b.Entity<Attachment>().Property(x => x.UploadedByUserId).IsConcurrencyToken();
         b.Entity<Company>(e =>
         {
             e.HasIndex(x => x.TaxCode).IsUnique();
             e.HasIndex(x => x.VerifyStatus);
             e.Property(x => x.TaxCode).HasMaxLength(20);
-            e.Property(x => x.VerifyStatus).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.VerifyStatus).HasConversion<string>().HasMaxLength(30).IsConcurrencyToken();
         });
         b.Entity<InternshipPeriod>(e =>
         {
@@ -107,6 +133,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<JobApplication>(e =>
         {
             e.HasIndex(x => new { x.JobPostId, x.StudentId }).IsUnique();
+            e.Property(x => x.Status).IsConcurrencyToken();
             e.HasIndex(x => new { x.JobPostId, x.Status });
             e.HasIndex(x => new { x.StudentId, x.Status });
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);

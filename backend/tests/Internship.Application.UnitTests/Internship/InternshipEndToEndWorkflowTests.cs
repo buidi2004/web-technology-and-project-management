@@ -11,6 +11,13 @@ namespace Internship.Application.UnitTests.Workflow;
 /// </summary>
 public class InternshipEndToEndWorkflowTests
 {
+    private static void AttachCv(Infrastructure.Persistence.AppDbContext db, StudentProfile student)
+    {
+        var file = new Attachment { Category = "cv", UploadedByUserId = student.UserId, FileName = "CV.pdf" };
+        db.Attachments.Add(file);
+        student.CvUrl = $"/api/files/{file.Id}";
+    }
+
     private sealed record Suite(
         Infrastructure.Persistence.AppDbContext Db,
         FakeCurrentUser Me,
@@ -57,10 +64,10 @@ public class InternshipEndToEndWorkflowTests
         s.Db.Users.Add(admin);
         var (uSv, sv) = TestDb.AddStudent(s.Db, "0022410001", credits: 118, passedTtcs: true);
         sv.CvShareConsent = true;
-        sv.CvUrl = "/api/files/cv-001";
+        AttachCv(s.Db, sv);
         var (uGvhd, _) = TestDb.AddLecturer(s.Db, "GV001", specialization: "CNTT");
         var (uGvpb, _) = TestDb.AddLecturer(s.Db, "GV002", specialization: "CNTT");
-        var (company, uHrMentor, _) = TestDb.AddCompany(s.Db, "TMA Solutions", "0301234567");
+        var (company, uHrMentor, _) = TestDb.AddCompany(s.Db, "TMA Solutions", "0301234567", memberRole: CompanyMemberRole.Admin);
         await s.Db.SaveChangesAsync();
 
         // ---- TV2: Giáo vụ tạo & mở đợt TTTN ----
@@ -205,9 +212,10 @@ public class InternshipEndToEndWorkflowTests
         var (uSv1, sv1) = TestDb.AddStudent(s.Db, "sv_e2e_1", credits: 80, passedTtcs: false);
         var (uSv2, sv2) = TestDb.AddStudent(s.Db, "sv_e2e_2", credits: 80, passedTtcs: false);
         sv1.CvShareConsent = sv2.CvShareConsent = true;
-        sv1.CvUrl = "/api/files/cv1"; sv2.CvUrl = "/api/files/cv2";
+        AttachCv(s.Db, sv1);
+        AttachCv(s.Db, sv2);
         var (uGv, _) = TestDb.AddLecturer(s.Db, "GV_E2E");
-        var (company, uHr, _) = TestDb.AddCompany(s.Db, "VNPT Đồng Tháp", "1400123456");
+        var (company, uHr, _) = TestDb.AddCompany(s.Db, "VNPT Đồng Tháp", "1400123456", memberRole: CompanyMemberRole.Hr);
 
         var period = TestDb.AddPeriod(s.Db, InternshipType.Ttcs);
         period.RegisterStart = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);

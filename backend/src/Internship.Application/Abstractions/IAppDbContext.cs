@@ -35,5 +35,8 @@ public interface IAppDbContext
     DbSet<KbChunk> KbChunks { get; }
     DbSet<ChatSession> ChatSessions { get; }
     DbSet<ChatMessage> ChatMessages { get; }
+    // Serialize limits and offer acceptance across all requests for the same student.
+    Task HoldJobPostForApplicationAsync(Guid jobPostId, CancellationToken ct);
+    Task<T> WithStudentLockAsync<T>(Guid studentId, Func<Task<T>> action, CancellationToken ct);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
