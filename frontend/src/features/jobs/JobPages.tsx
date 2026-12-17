@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -28,9 +28,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Progress } from '@/components/ui/progress';
+import { api } from '@/lib/api';
+import { useJobDetail } from './useJobDetail';
+import { mapCompany, mapJob } from '@/data/recruitment';
 import { useStore } from '@/data/store';
 import { daysLeft, formatDate, modeLabels, postStatusLabels, typeLabels } from '@/lib/format';
-import type { JobPost, WorkMode } from '@/data/types';
+import type { JobPost } from '@/data/types';
 
 const DTHU_MAJORS = [
   'Công nghệ thông tin',
@@ -125,9 +128,13 @@ function deadlineTone(job: JobPost): 'destructive' | 'warning' | 'success' | 'se
   return 'success';
 }
 
+function jobCompany(job: JobPost) {
+  return mapCompany({ id: job.companyId, name: job.companyName, logoUrl: job.companyLogo });
+}
+
 function JobCard({ job, inApp }: { job: JobPost; inApp: boolean }) {
   const { state } = useStore();
-  const company = state.companies.find((c) => c.id === job.companyId);
+  const company = state.companies.find((c) => c.id === job.companyId) ?? jobCompany(job);
   const left = daysLeft(job.deadline);
   const base = inApp ? '/app/tin-thuc-tap' : '/tin-thuc-tap';
 
@@ -181,40 +188,70 @@ function JobCard({ job, inApp }: { job: JobPost; inApp: boolean }) {
 
 export function JobBoardPage({ inApp }: { inApp: boolean }) {
   const { state, session } = useStore();
-  const [searchParams] = useSearchParams();
-  const [q, setQ] = useState(searchParams.get('q') ?? '');
-  const [type, setType] = useState(searchParams.get('type') ?? '');
-  const [field, setField] = useState('');
-  const [periodId, setPeriodId] = useState('');
-  const [mode, setMode] = useState<WorkMode | ''>('');
-  const [sort, setSort] = useState('deadline');
-  const [visibleCount, setVisibleCount] = useState(24);
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const type = params.get('type') ?? '';
+  const mode = params.get('mode') ?? '';
+  const field = params.get('major') ?? '';
+  const periodId = params.get('periodId') ?? '';
+  const sort = params.get('sort') ?? 'deadline';
+  const pageSize = 24;
+  const requestedPage = Number(params.get('page'));
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= Math.floor(2_147_483_647 / pageSize) ? requestedPage : 1;
+  const [majors, setMajors] = useState<string[]>([]);
+  const [retry, setRetry] = useState(0);
+  const [result, setResult] = useState<{ key: string; jobs: JobPost[]; total: number; error?: string }>();
+
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    if (key !== 'page') next.delete('page');
+    setParams(next, { replace: key !== 'page', preventScrollReset: true });
+    if (key === 'page') window.scrollTo(0, 0);
+  }
 
   const fields = useMemo(
-    () => Array.from(new Set([...DTHU_MAJORS, ...state.jobs.map((j) => j.field)])).sort((a, b) => a.localeCompare(b, 'vi')),
-    [state.jobs],
+    () => Array.from(new Set([...DTHU_MAJORS, ...majors])).sort((a, b) => a.localeCompare(b, 'vi')),
+    [majors],
   );
+  useEffect(() => {
+    const controller = new AbortController();
+    api.jobMajors(controller.signal).then(setMajors).catch(() => { /* Giữ danh sách ngành của trường. */ });
+    return () => controller.abort();
+  }, [retry]);
 
-  const jobs = useMemo(() => {
-    const list = state.jobs.filter((job) => {
-      if (job.status !== 'open' || (periodId && job.periodId !== periodId)) return false;
-      const company = state.companies.find((c) => c.id === job.companyId);
-      if (company && company.status !== 'verified') return false;
-      if (q && !`${job.title} ${company?.name ?? ''} ${job.field}`.toLowerCase().includes(q.toLowerCase())) return false;
-      if (type && job.type !== type) return false;
-      if (field && job.field !== field) return false;
-      if (mode && job.mode !== mode) return false;
-      return true;
-    });
-    return list.sort((a, b) =>
-      sort === 'deadline'
-        ? a.deadline.localeCompare(b.deadline)
-        : sort === 'quota'
-          ? b.quota - b.accepted - (a.quota - a.accepted)
-          : a.title.localeCompare(b.title, 'vi'),
-    );
-  }, [state.jobs, state.companies, q, type, field, mode, sort, periodId]);
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize), sort });
+  if (q.trim()) query.set('q', q.trim());
+  if (type === 'TTCS' || type === 'TTTN') query.set('type', type === 'TTCS' ? 'Ttcs' : 'Tttn');
+  if (field) query.set('major', field);
+  if (periodId) query.set('periodId', periodId);
+  if (mode) query.set('workMode', mode === 'online' ? 'Remote' : mode === 'hybrid' ? 'Hybrid' : 'Onsite');
+  const key = query.toString();
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await api.jobs(new URLSearchParams(key), signal);
+        if (signal.aborted) return;
+        const last = Math.max(1, Math.ceil(data.total / pageSize));
+        if (page > last) {
+          setParams(prev => { prev.set('page', String(last)); return prev; }, { replace: true });
+          return;
+        }
+        setResult({ key, jobs: (data.items as Record<string, unknown>[]).map(mapJob), total: data.total });
+      } catch {
+        if (!signal.aborted) setResult({ key, jobs: [], total: 0, error: 'Chưa tải được danh sách tin thực tập.' });
+      }
+    }, 200);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [key, page, retry, setParams]);
 
+  const loading = result?.key !== key;
+  const jobs = loading ? [] : result.jobs;
+  const total = loading ? 0 : result.total;
+  const pages = Math.ceil(total / pageSize);
   const body = (
     <>
       <div className="rounded-xl border bg-[linear-gradient(120deg,var(--accent),var(--card)_65%)] px-4 py-5 sm:px-6">
@@ -222,7 +259,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
           <div>
             <h2 className="m-0 text-title font-bold tracking-tight text-foreground">Tìm nơi thực tập phù hợp</h2>
             <p className="m-0 mt-1 text-body text-muted-foreground">
-              {jobs.length} vị trí từ doanh nghiệp đã được Khoa xác thực.
+              Tin từ các doanh nghiệp đã được Khoa xác thực.
             </p>
           </div>
           {!session && (
@@ -239,8 +276,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
               placeholder="Tìm theo vị trí, doanh nghiệp, ngành..."
               value={q}
               onChange={(e) => {
-                setQ(e.target.value);
-                setVisibleCount(24);
+                filter('q', e.target.value);
               }}
               aria-label="Tìm tin thực tập"
             />
@@ -249,8 +285,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
             aria-label="Loại thực tập"
             value={type}
             onChange={(e) => {
-              setType(e.target.value);
-              setVisibleCount(24);
+              filter('type', e.target.value);
             }}
           >
             <option value="">Tất cả loại</option>
@@ -261,8 +296,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
             aria-label="Ngành"
             value={field}
             onChange={(e) => {
-              setField(e.target.value);
-              setVisibleCount(24);
+              filter('major', e.target.value);
             }}
           >
             <option value="">Tất cả ngành</option>
@@ -270,7 +304,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
               <option key={f} value={f}>{f}</option>
             ))}
           </NativeSelect>
-          <NativeSelect aria-label="Đợt thực tập" value={periodId} onChange={e => { setPeriodId(e.target.value); setVisibleCount(24); }}>
+          <NativeSelect aria-label="Đợt thực tập" value={periodId} onChange={e => { filter('periodId', e.target.value); }}>
             <option value="">Tất cả đợt</option>
             {state.periods.filter(p => p.status === 'open').map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </NativeSelect>
@@ -278,8 +312,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
             aria-label="Hình thức"
             value={mode}
             onChange={(e) => {
-              setMode(e.target.value as WorkMode | '');
-              setVisibleCount(24);
+              filter('mode', e.target.value);
             }}
           >
             <option value="">Mọi hình thức</option>
@@ -292,16 +325,16 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 text-body text-muted-foreground">
-          Hiển thị <strong className="text-foreground">{Math.min(visibleCount, jobs.length)}</strong> /{' '}
-          <strong className="text-foreground">{jobs.length}</strong> tin đang tuyển
+          {loading ? 'Đang tìm tin…' : result.error ? 'Tìm kiếm gián đoạn' : total > 0
+            ? `Hiển thị ${(page - 1) * pageSize + 1}–${(page - 1) * pageSize + jobs.length} trong ${total} tin đang tuyển`
+            : '0 tin đang tuyển'}
         </p>
         <NativeSelect
           className="w-48"
           aria-label="Sắp xếp"
           value={sort}
           onChange={(e) => {
-            setSort(e.target.value);
-            setVisibleCount(24);
+            filter('sort', e.target.value);
           }}
         >
           <option value="deadline">Hạn nộp gần nhất</option>
@@ -310,7 +343,9 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
         </NativeSelect>
       </div>
 
-      {jobs.length === 0 ? (
+      {loading ? <div role="status" className="py-8 text-center text-muted-foreground">Đang tải danh sách…</div>
+        : result.error ? <Card><EmptyState title={result.error} action={<Button onClick={() => { setResult(undefined); setRetry(n => n + 1); }}>Thử lại</Button>} /></Card>
+        : jobs.length === 0 ? (
         <Card>
           <EmptyState
             title="Không tìm thấy tin phù hợp"
@@ -318,14 +353,7 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
             action={
               <Button
                 variant="outline"
-                onClick={() => {
-                  setQ('');
-                  setType('');
-                  setField('');
-                  setMode('');
-                  setPeriodId('');
-                  setVisibleCount(24);
-                }}
+                onClick={() => setParams({}, { replace: true })}
               >
                 Xóa bộ lọc
               </Button>
@@ -335,27 +363,17 @@ export function JobBoardPage({ inApp }: { inApp: boolean }) {
       ) : (
         <>
           <section aria-label="Danh sách tin thực tập" className="grid gap-3 md:grid-cols-2">
-            {jobs.slice(0, visibleCount).map((job) => (
+            {jobs.map((job) => (
               <JobCard key={job.id} job={job} inApp={inApp} />
             ))}
           </section>
 
-          {jobs.length > visibleCount && (
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <Button
-                variant="outline"
-                onClick={() => setVisibleCount((prev) => prev + 24)}
-              >
-                Xem thêm tin thực tập (còn {jobs.length - visibleCount} tin)
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setVisibleCount(jobs.length)}
-              >
-                Hiện tất cả ({jobs.length})
-              </Button>
-            </div>
+          {pages > 1 && (
+            <nav aria-label="Phân trang tin thực tập" className="flex flex-wrap items-center justify-center gap-3 py-2">
+              <Button variant="outline" disabled={page === 1} onClick={() => filter('page', String(page - 1))}>Trang trước</Button>
+              <span className="text-body" aria-live="polite">Trang {page} / {pages}</span>
+              <Button variant="outline" disabled={page === pages} onClick={() => filter('page', String(page + 1))}>Trang sau</Button>
+            </nav>
           )}
         </>
       )}
@@ -423,27 +441,33 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
   const [cvName, setCvName] = useState('');
   const [error, setError] = useState('');
 
-  const job = state.jobs.find((j) => j.id === id);
-  const company = job ? state.companies.find((c) => c.id === job.companyId) : undefined;
+  const detail = useJobDetail(id);
+  const job = detail?.job;
+  const company = job ? state.companies.find((c) => c.id === job.companyId) ?? jobCompany(job) : undefined;
   const period = job ? state.periods.find((p) => p.id === job.periodId) : undefined;
   const student = session?.role === 'student' ? state.students.find((s) => s.id === session.userId) : null;
   const myApplication = student ? state.applications.find((a) => a.jobPostId === id && a.studentId === student.id && a.status !== 'withdrawn') : undefined;
-  const companyOpenJobs = useMemo(
-    () => (company ? state.jobs.filter((j) => j.companyId === company.id && j.status === 'open') : []),
-    [company, state.jobs],
-  );
-  const otherCompanyJobs = useMemo(
-    () => companyOpenJobs.filter((j) => j.id !== job?.id).slice(0, 4),
-    [companyOpenJobs, job?.id],
-  );
+  const [related, setRelated] = useState<{ companyId: string; jobs: JobPost[]; total: number }>();
+  const companyId = job?.companyId;
+  useEffect(() => {
+    if (!companyId) return;
+    const controller = new AbortController();
+    api.jobs(new URLSearchParams({ companyId, pageSize: '5' }), controller.signal).then(data => {
+      if (!controller.signal.aborted) setRelated({ companyId, jobs: (data.items as Record<string, unknown>[]).map(mapJob), total: data.total });
+    }).catch(() => { /* Chi tiết vẫn dùng được khi danh sách gợi ý bị gián đoạn. */ });
+    return () => controller.abort();
+  }, [companyId]);
+  const suggestions = related?.companyId === companyId ? related : undefined;
+  const otherCompanyJobs = suggestions?.jobs.filter(j => j.id !== id).slice(0, 4) ?? [];
 
+  if (id && !detail) return <p role="status" className="p-6 text-center">Đang tải tin thực tập…</p>;
   if (!job || job.status !== 'open' || !company) {
     return (
       <AppPage title="Không tìm thấy tin" head={inApp} leading={inApp ? <BackButton inApp /> : undefined}>
         <Card>
           <EmptyState
             title="Tin tuyển dụng không tồn tại"
-            description="Tin có thể đã bị gỡ hoặc đường dẫn không đúng."
+            description={detail?.error ?? "Tin có thể đã bị gỡ hoặc đường dẫn không đúng."}
             action={<Button onClick={() => navigate(inApp ? '/app/tin-thuc-tap' : '/tin-thuc-tap')}>Về danh sách tin</Button>}
           />
         </Card>
@@ -561,7 +585,7 @@ export function JobDetailPage({ inApp }: { inApp: boolean }) {
                 <p className="m-0 mt-0.5 text-small text-muted-foreground">{company.name}</p>
               </div>
             </div>
-            <Badge variant="secondary">{companyOpenJobs.length} vị trí đang mở</Badge>
+            {suggestions && <Badge variant="secondary">{suggestions.total} vị trí đang mở</Badge>}
           </CardHeader>
           <CardContent className="grid gap-3 text-body">
             <p className="m-0 leading-relaxed text-muted-foreground">{company.description}</p>

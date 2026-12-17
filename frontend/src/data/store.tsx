@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { mapCompany, mapJob } from './recruitment';
 import { api, getAccessToken, type ApiUser, type AttachmentUploadResult } from '@/lib/api';
 import { kbRoleToApi, mapKbDocument, toKbDocumentInput } from '@/lib/kb';
 import { criteriaTemplates } from '@/lib/rubric';
@@ -43,7 +44,6 @@ import type {
   Student,
   VerifyResult,
   WeeklyLog,
-  WorkMode,
 } from './types';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -238,35 +238,6 @@ function apiRole(user: ApiUser): Role {
   return 'student';
 }
 
-function mapJob(job: Record<string, unknown>): JobPost {
-  return {
-    id: String(job.id),
-    code: String(job.id).slice(0, 8).toUpperCase(),
-    companyId: String(job.companyId),
-    periodId: String(job.periodId),
-    title: String(job.title ?? ''),
-    type: String(job.internshipType ?? 'TTCS').toUpperCase() as InternshipType,
-    field: String(job.major ?? ''),
-    description: String(job.description ?? ''),
-    requirements: String(job.requirements ?? ''),
-    benefits: '',
-    quota: Number(job.quota ?? 0),
-    accepted: Number(job.acceptedCount ?? 0),
-    location: String(job.location ?? ''),
-    rejectReason: job.rejectionReason ? String(job.rejectionReason) : undefined,
-    mode: job.workMode === 'Remote' ? 'online' : String(job.workMode ?? 'Onsite').toLowerCase() as WorkMode,
-    allowance: String(job.allowance ?? ''),
-    deadline: String(job.deadline ?? ''),
-    status: ((): JobPost['status'] => {
-      const s = String(job.status ?? 'Open').toLowerCase();
-      if (s === 'quotareached') return 'full';
-      if (s === 'pendingapproval') return 'pending';
-      return s as JobPost['status'];
-    })(),
-    createdAt: String(job.createdAt ?? ''),
-  };
-}
-
 function mapPeriod(period: Record<string, unknown>): Period {
   const cfg = period.config as Record<string, unknown> | undefined;
   const cw = Number(cfg?.companyWeight ?? 0.4);
@@ -295,31 +266,6 @@ function mapPeriod(period: Record<string, unknown>): Period {
       reviewer: Math.round(rvw * 100),
     },
     status: String(period.status ?? 'Open').toLowerCase() as Period['status'],
-  };
-}
-
-function mapCompany(c: Record<string, unknown>): Company {
-  const name = String(c.name ?? 'Doanh nghiệp');
-  const rep = String(c.representativeName || 'Bộ phận Tuyển dụng Nhân sự');
-  return {
-    id: String(c.id),
-    name,
-    shortName: name.replace(/^Công ty\s+(TNHH|Cổ phần)\s+/i, '').slice(0, 24) || name,
-    taxCode: String(c.taxCode || 'Đang cập nhật'),
-    address: String(c.address || 'Việt Nam'),
-    field: String(c.industry || 'Đa ngành nghề'),
-    size: String(c.companySize || 'Doanh nghiệp đối tác ĐH Đồng Tháp'),
-    website: String(c.website ?? ''),
-    description: String(c.description || `${name} — Doanh nghiệp đối tác tiếp nhận sinh viên thực tập Trường Đại học Đồng Tháp.`),
-    representative: rep,
-    contactName: rep,
-    contactEmail: String(c.contactEmail ?? ''),
-    contactPhone: String(c.contactPhone ?? ''),
-    proofDocumentUrl: c.proofDocumentUrl ? String(c.proofDocumentUrl) : undefined,
-    note: c.verifyNote ? String(c.verifyNote) : undefined,
-    status: String(c.verifyStatus ?? 'Verified').toLowerCase() as Company['status'],
-    logoText: name.slice(0, 2).toUpperCase(),
-    logoUrl: c.logoUrl ? String(c.logoUrl) : undefined,
   };
 }
 
@@ -534,6 +480,19 @@ function finalScoreOf(state: AppState, internship: Internship): number | undefin
   return company.score;
 }
 
+// Trang chủ chỉ cần một nhóm tin sắp hết hạn. Giáo vụ dùng toàn bộ danh sách để thống kê.
+async function loadJobSummary(admin = false) {
+  const params = new URLSearchParams({ pageSize: admin ? '100' : '24', sort: 'deadline' });
+  const result = await api.jobs(params);
+  for (let page = 2; admin && result.items.length < result.total; page++) {
+    params.set('page', String(page));
+    const next = await api.jobs(params);
+    if (!next.items.length) break;
+    result.items.push(...next.items);
+  }
+  return result.items as Record<string, unknown>[];
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(emptyState);
   const [session, setSession] = useState<Session | null>(null);
@@ -581,17 +540,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const hydratePublic = useCallback(async () => {
     try {
       const [jobRes, periodRes, portalRes] = await Promise.all([
-        api.jobs(new URLSearchParams({ pageSize: '500' })).catch(() => ({ items: [], total: 0, page: 1, pageSize: 500 })),
+        loadJobSummary().catch(() => []),
         api.publicPeriods().catch(() => []),
         api.publicPortal().catch(() => ({ news: [], gallery: [], lecturers: [], companies: [], stats: undefined })),
       ]);
 
-      const mappedJobs = (jobRes.items as Array<Record<string, unknown>>).map(mapJob);
+      const mappedJobs = jobRes.map(mapJob);
       const mappedPeriods = (periodRes as Array<Record<string, unknown>>).map(mapPeriod);
       const mappedCompanies = (portalRes.companies as Array<Record<string, unknown>>).map((c) =>
         mapCompany({ ...c, verifyStatus: 'Verified' }),
       );
-      for (const rawJob of jobRes.items as Array<Record<string, unknown>>) {
+      for (const rawJob of jobRes) {
         const cid = String(rawJob.companyId ?? '');
         const clogo = rawJob.companyLogo ? String(rawJob.companyLogo) : undefined;
         if (cid && !mappedCompanies.some(c => c.id === cid))
@@ -661,11 +620,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refreshAll = useCallback(
-    async (roleOverride?: Role, userIdOverride?: string, memberRole = session?.memberRole, verification = session?.verifyStatus) => {
+  // Giữ hàm tải ổn định để khi đăng nhập, đổi session không chạy lại cả bước khôi phục phiên.
+  const loadSessionData = useCallback(
+    async (role?: Role, uid?: string, memberRole?: string, verification?: string) => {
       const recruiter = memberRole !== 'Mentor' && verification === 'Verified';
-      const role = roleOverride ?? session?.role;
-      const uid = userIdOverride ?? session?.userId;
       if (!role || !uid || !getAccessToken()) return;
 
       const [
@@ -684,7 +642,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         api.certificates().catch(() => []),
         role !== 'employer' ? api.changeRequests().catch(() => []) : Promise.resolve([]),
         api.periods().catch(() => []),
-        api.jobs(new URLSearchParams({ pageSize: '500' })).catch(() => ({ items: [], total: 0, page: 1, pageSize: 500 })),
+        loadJobSummary(role === 'admin').catch(() => []),
         role === 'admin' ? api.issuers().catch(() => []) : Promise.resolve([]),
         role === 'lecturer' || role === 'admin'
           ? api.laggingStudents().catch(() => [] as LaggingStudentItem[])
@@ -912,7 +870,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
 
       setState((prev) => {
-        const mergedJobs = [...(jobsPublicRes.items as Array<Record<string, unknown>>).map(mapJob)];
+        const mergedJobs = [...jobsPublicRes.map(mapJob)];
         for (const ej of extraJobs) {
           if (!mergedJobs.some((j) => j.id === ej.id)) mergedJobs.push(ej);
         }
@@ -937,7 +895,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
 
         const mergedCompanies = [...prev.companies];
-        for (const raw of jobsPublicRes.items as Array<Record<string, unknown>>) {
+        for (const raw of jobsPublicRes) {
           if (!mergedCompanies.some(c => c.id === raw.companyId))
             mergedCompanies.push(mapCompany({ id: raw.companyId, name: raw.companyName, logoUrl: raw.companyLogo }));
         }
@@ -984,7 +942,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [session?.role, session?.userId, session?.memberRole, session?.verifyStatus],
+    [],
+  );
+
+  const refreshAll = useCallback(
+    () => loadSessionData(session?.role, session?.userId, session?.memberRole, session?.verifyStatus),
+    [loadSessionData, session],
   );
 
   useEffect(() => {
@@ -1023,7 +986,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
           return next;
         });
-        await refreshAll(role, userId, user.company?.memberRole, user.company?.verifyStatus);
+        await loadSessionData(role, userId, user.company?.memberRole, user.company?.verifyStatus);
       })
       .catch(() => {
         if (!mounted) return;
@@ -1036,7 +999,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [hydratePublic, refreshAll]);
+  }, [hydratePublic, loadSessionData]);
 
   const refreshData = useCallback(async () => {
     await hydratePublic();
@@ -1077,13 +1040,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ],
           }));
         }
-        await refreshAll(role, userId, res.user.company?.memberRole, res.user.company?.verifyStatus);
+        await loadSessionData(role, userId, res.user.company?.memberRole, res.user.company?.verifyStatus);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : 'Đăng nhập thất bại.' };
       }
     },
-    [refreshAll],
+    [loadSessionData],
   );
 
   const logout = useCallback(() => {
@@ -1363,8 +1326,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const updatePost = useCallback<StoreValue['updatePost']>(
     async (id, patch) => {
-      const current = state.jobs.find((j) => j.id === id);
-      if (!current) return;
+      const current = state.jobs.find((j) => j.id === id) ?? mapJob(await api.jobDetail(id));
       if (patch.status === 'closed') {
         await runMutation(() => api.closeJobPost(id), 'Đã đóng tin tuyển dụng.');
         return;

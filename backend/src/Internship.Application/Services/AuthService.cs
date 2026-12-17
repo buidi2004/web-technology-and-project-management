@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Internship.Application.Services;
 
 public sealed record LoginRequest(string Identifier, string Password);
+public sealed record CompanyReview(string Name, string TaxCode, CompanyVerifyStatus Status, string? Note);
+public sealed record ResubmitCompanyRequest(string Identifier, string Password, string ProofDocumentUrl);
 public sealed record RegisterCompanyRequest(
     string TaxCode, string Name, string Address, string RepresentativeName, string ContactEmail,
     string? ContactPhone, string? Industry, string? ProofDocumentUrl,
@@ -30,6 +32,18 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
 
     public async Task<AuthResult> LoginAsync(LoginRequest req, CancellationToken ct)
     {
+        var user = await CheckCredentialsAsync(req, ct);
+        if (user.Status == UserStatus.PendingVerification)
+            throw new ForbiddenException("Tài khoản chưa được kích hoạt. Chọn Tra cứu hồ sơ doanh nghiệp để xem kết quả và bổ sung giấy tờ.");
+
+        var token = jwt.Create(user);
+        return new AuthResult(token.AccessToken, token.ExpiresAt, await BuildInfoAsync(user.Id, ct));
+    }
+
+    private async Task<User> CheckCredentialsAsync(LoginRequest req, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(req.Identifier) || string.IsNullOrEmpty(req.Password))
+            throw new UnauthorizedException("Tài khoản hoặc mật khẩu không đúng");
         var id = req.Identifier.Trim().ToLowerInvariant();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == id || u.Username == id, ct)
             ?? throw new UnauthorizedException("Tài khoản hoặc mật khẩu không đúng");
@@ -52,8 +66,7 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
 
         if (user.Status == UserStatus.Locked || user.Status == UserStatus.Inactive)
             throw new ForbiddenException("Tài khoản đã bị khóa hoặc ngừng hoạt động");
-        if (user.Status == UserStatus.PendingVerification)
-            throw new ForbiddenException("Tài khoản đang chờ Giáo vụ xác thực doanh nghiệp");
+
 
         if (user.FailedLoginCount != 0 || user.LockoutEndUtc is not null)
         {
@@ -62,8 +75,51 @@ public sealed class AuthService(IAppDbContext db, IPasswordHasher hasher, IJwtSe
             await db.SaveChangesAsync(ct);
         }
 
-        var token = jwt.Create(user);
-        return new AuthResult(token.AccessToken, token.ExpiresAt, await BuildInfoAsync(user.Id, ct));
+        return user;
+    }
+
+    // Xác thực lại khi gửi, không cấp JWT và không nhận mã doanh nghiệp từ trình duyệt.
+    private async Task<(User Owner, Company Company)> ReviewOwnerAsync(LoginRequest req, CancellationToken ct)
+    {
+        var owner = await CheckCredentialsAsync(req, ct);
+        if (owner.Role != Role.CompanyMember || owner.Status != UserStatus.PendingVerification)
+            throw new ForbiddenException("Tài khoản không có hồ sơ chờ xét duyệt. Nếu đã được kích hoạt, vui lòng đăng nhập.");
+        var company = await db.CompanyMembers
+            .Where(m => m.UserId == owner.Id && m.MemberRole == CompanyMemberRole.Admin)
+            .Select(m => m.Company).SingleOrDefaultAsync(ct);
+        if (company is null || company.VerifyStatus is not (CompanyVerifyStatus.Pending or CompanyVerifyStatus.Rejected))
+            throw new ForbiddenException("Hồ sơ không thuộc diện bổ sung. Vui lòng liên hệ Giáo vụ.");
+        return (owner, company);
+    }
+
+    public async Task<CompanyReview> CompanyReviewAsync(LoginRequest req, CancellationToken ct)
+    {
+        var (_, company) = await ReviewOwnerAsync(req, ct);
+        return new(company.Name, company.TaxCode, company.VerifyStatus, company.VerifyNote);
+    }
+
+    public async Task<CompanyReview> ResubmitCompanyAsync(ResubmitCompanyRequest req, CancellationToken ct)
+    {
+        var (owner, company) = await ReviewOwnerAsync(new(req.Identifier, req.Password), ct);
+        if (company.VerifyStatus != CompanyVerifyStatus.Rejected)
+            throw new ConflictException("Hồ sơ đang chờ duyệt, không thể nộp lại.");
+        var proof = await RecruitmentAccess.FileAsync(db, req.ProofDocumentUrl ?? "", "company", Guid.Empty, ct);
+        var old = new { company.VerifyStatus, company.ProofDocumentUrl };
+        proof.UploadedByUserId = owner.Id;
+        company.ProofDocumentUrl = $"/api/files/{proof.Id}";
+        company.VerifyStatus = CompanyVerifyStatus.Pending;
+        company.VerifyNote = null;
+        company.VerifiedAt = null;
+        company.VerifiedByUserId = null;
+        company.UpdatedAt = clock.GetUtcNow().UtcDateTime;
+        notifier.Audit("ResubmitCompany", "Company", company.Id, old,
+            new { company.VerifyStatus, company.ProofDocumentUrl }, actor: owner);
+        notifier.Notify(owner.Id, "Đã nhận giấy tờ bổ sung", "Hồ sơ đang chờ Giáo vụ xét duyệt lại.",
+            "CompanyResubmitted", company.Id.ToString());
+        await notifier.NotifyRoleAsync(Role.Admin, "Hồ sơ doanh nghiệp cần duyệt lại",
+            $"{company.Name} đã bổ sung giấy tờ.", "CompanyResubmitted", company.Id.ToString(), ct);
+        await db.SaveChangesAsync(ct);
+        return new(company.Name, company.TaxCode, company.VerifyStatus, null);
     }
 
     /// <summary>UC-NTD-01: đăng ký doanh nghiệp, chờ Giáo vụ duyệt.</summary>

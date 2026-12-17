@@ -53,10 +53,10 @@ public sealed class Notifier(IAppDbContext db, ICurrentUserService me)
         await db.CompanyMembers.Where(m => m.UserId == userId).Select(m => (Guid?)m.CompanyId).FirstOrDefaultAsync(ct);
 
     public void Audit(string action, string entityType, object entityId, object? oldValues = null,
-        object? newValues = null, string? reason = null) =>
+        object? newValues = null, string? reason = null, User? actor = null) =>
         db.AuditLogs.Add(new AuditLog
         {
-            ActorUserId = me.UserId, ActorEmail = me.Email, Action = action, EntityType = entityType,
+            ActorUserId = actor?.Id ?? me.UserId, ActorEmail = actor?.Email ?? me.Email, Action = action, EntityType = entityType,
             EntityId = entityId.ToString() ?? "", Reason = reason,
             OldValuesJson = oldValues is null ? null : JsonSerializer.Serialize(oldValues, Json),
             NewValuesJson = newValues is null ? null : JsonSerializer.Serialize(newValues, Json)

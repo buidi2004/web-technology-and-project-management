@@ -28,7 +28,11 @@ Nguồn gốc là `BTL_THUC_TAP_BASELINE_3_1_FINAL (1).docx` và `Phan_cong_va_b
 | Ứng tuyển và thống kê | 8 | Nộp, đơn của sinh viên, rút, nhận, từ chối, danh sách ứng viên, quyết định của HR, bảng thống kê doanh nghiệp |
 | **Tổng theo BA-TV3** | **28** | [Kịch bản HTTP và SQL Server](../backend/tests/e2e/recruitment-tv3.mjs) dùng tài khoản thật của bộ dữ liệu mẫu, JWT và tệp thử |
 
-Ngoài 28 API BA-TV3, giao diện dùng `GET /api/applications/{id}/history` để xem lịch sử theo quyền.
+Ngoài 28 API gốc, bản này có bốn API bổ sung.
+
+- `POST /api/auth/company-review` và `POST /api/auth/resubmit-company` xác thực bằng email và mật khẩu của chủ hồ sơ. Cả hai dùng chung cơ chế khóa tạm khi sai mật khẩu và không cấp JWT. Vào [trang tra cứu](http://localhost:5174/tra-cuu-doanh-nghiep) từ trang đăng nhập hoặc đăng ký. Chủ hồ sơ bị từ chối xem lý do, chọn tệp thay thế và gửi lại. Tài khoản và MST giữ nguyên. Giáo vụ nhận thông báo, xét duyệt lại và thao tác được ghi vào nhật ký.
+- `GET /api/job-posts/majors` trả các ngành từ toàn bộ tin đủ điều kiện hiển thị. Trang tìm kiếm dùng API để lọc, sắp xếp theo hạn nộp, số chỗ còn trống hoặc tên và phân trang 24 tin. URL giữ bộ lọc và số trang. Chi tiết và trang sửa lấy tin theo ID khi mở trực tiếp.
+- `GET /api/applications/{id}/history` trả lịch sử theo quyền.
 
 ### Doanh nghiệp và tin tuyển dụng
 
@@ -64,15 +68,15 @@ Các quyết định triển khai để giữ tương thích với dữ liệu c
 | Hạng mục | Kết quả |
 |---|---|
 | .NET 10 Release | Build thành công, 0 lỗi và 0 cảnh báo |
-| xUnit | 131/131 đạt, gồm 9 ca miền nghiệp vụ, 97 ca ứng dụng gốc và 25 ca [tuyển dụng mới](../backend/tests/Internship.Application.UnitTests/Recruitment/RecruitmentTests.cs) |
+| xUnit | 133/133 đạt, gồm 9 ca miền nghiệp vụ, 97 ca ứng dụng gốc và 27 ca [tuyển dụng mới](../backend/tests/Internship.Application.UnitTests/Recruitment/RecruitmentTests.cs) |
 | SQL Server 2022 Developer | Kiểm thử API thật qua HTTP, cả ba tình huống chạy đồng thời và hai đường hoàn chỉ tiêu đều đạt |
 | TypeScript và Vite | `npm ci` và build thành công. Giữ nguyên hai tệp package của ứng dụng chung |
 | oxlint | 0 lỗi, 80 cảnh báo. Cùng phiên bản oxlint trên mã gốc báo 82 cảnh báo |
 | Chromium qua Playwright 1.66.0 | 1440 × 900 và 390 × 844 đều hoàn tất. Không có lỗi console, lỗi JavaScript, API ngoài dự kiến hoặc tràn chiều rộng toàn trang trong kịch bản |
 
-[Kịch bản trình duyệt](../frontend/tests/recruitment-tv3.mjs) đăng ký doanh nghiệp bằng giao diện, duyệt trên tài khoản Giáo vụ, xem hồ sơ, danh sách tin, tạo và gửi tin, duyệt tin, tìm và xem chi tiết công khai và trong ứng dụng. Sinh viên nộp đơn, HR tiếp nhận, đặt lịch phỏng vấn, gửi Offer và kiểm tra thống kê. Sinh viên xem lịch, nhận đề nghị, kiểm tra hồ sơ mới. Kịch bản còn mở lịch sử đơn trên màn hình sinh viên, xác minh mốc đặt lịch phỏng vấn, gọi API hủy hồ sơ của TV1 và kiểm tra tin mở lại. Cuối luồng, kịch bản mở màn hình sửa tin và xác minh sinh viên bị chặn ở trang ứng viên.
+[Kịch bản trình duyệt](../frontend/tests/recruitment-tv3.mjs) kiểm tra đăng ký, từ chối, xem lý do, gửi lại giấy phép và duyệt doanh nghiệp. Sau đó, doanh nghiệp đăng tin, Giáo vụ duyệt, sinh viên tìm kiếm và nộp đơn. HR xét đơn, hẹn phỏng vấn và gửi Offer. Sinh viên xem lịch sử rồi nhận Offer. Giáo vụ hủy hồ sơ qua giao diện TV1 và kiểm tra tin mở lại. Sinh viên khác từ chối Offer có lý do. Cuối cùng Giáo vụ khóa doanh nghiệp, kiểm tra tin đóng và quyền truy cập trang ứng viên. Kịch bản còn kiểm tra tải lại trang sửa tin, gồm cả quyền lợi và đợt, cùng thao tác chuyển trang trên máy tính với 25 tin thật. xUnit kiểm tra tìm kiếm, sắp xếp và phân trang với 501 tin.
 
-Phiên đăng nhập của từng vai trò được tạo qua API đăng nhập chung. Kích thước điện thoại được mô phỏng trên Chromium. Môi trường thử dùng kho tệp riêng, blockchain mô phỏng và CSDL thử tách biệt. Máy thử thiếu bộ nhớ khi các truy vấn tải trang chạy đồng thời, vì vậy chỉ CSDL thử được giới hạn mức song song và bộ nhớ cấp cho từng truy vấn đọc. Các thiết lập này không nằm trong mã nguồn hay cấu hình dùng chung. Kết quả không đo tải 500 người dùng của TV5.
+Từng vai trò đăng nhập bằng biểu mẫu thật. API hỗ trợ chuẩn bị CV, Offer thứ hai, các tin phục vụ kiểm tra phân trang và đối chiếu kết quả. Kích thước điện thoại được mô phỏng trên Chromium. Môi trường thử dùng kho tệp riêng, blockchain mô phỏng và CSDL thử tách biệt. Máy thử thiếu bộ nhớ khi các truy vấn tải trang chạy đồng thời, vì vậy chỉ CSDL thử được giới hạn mức song song và bộ nhớ cấp cho từng truy vấn đọc. Các thiết lập này không nằm trong mã nguồn hay cấu hình dùng chung. Kết quả không đo tải 500 người dùng của TV5.
 
 ## 3. Chạy lại trên môi trường thử
 

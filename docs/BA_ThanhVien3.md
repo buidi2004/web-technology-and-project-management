@@ -15,8 +15,9 @@
 | **Vai trò** | Phụ trách trọn vẹn **Phân hệ Doanh nghiệp & Sàn Tuyển dụng**: đăng ký & xác thực pháp lý doanh nghiệp (MST), quản lý thành viên HR/Mentor, đăng/duyệt/đóng & hoàn chỉ tiêu tin tuyển dụng (`BR-22`), luồng sinh viên ứng tuyển tối đa 5 đơn (`BR-05`, `BR-25`), hẹn phỏng vấn, gửi & xác nhận Offer `72 giờ` (`BR-06`, `BR-07`, `BR-08`) tự động sinh hồ sơ thực tập `SystemOffer` |
 | **Bảng CSDL sở hữu** | `Companies`, `CompanyMembers`, `JobPosts`, `Applications` (4 bảng lõi + đồng bộ trực tiếp `AcceptedCount`/`Quota` và `OfferExpiresAt`) |
 | **Thành phần Backend** | `CompanyService`, `JobPostService`, `ApplicationService`, `AuthService.RegisterCompanyAsync`, `DashboardService.CompanyAsync`, `MaintenanceService.ExpireOffers` / `JobPostService.ExpireAsync`, `UserEntities.cs` (`Company`, `CompanyMember`), `RecruitmentEntities.cs` (`JobPost`, `Application`), `InternshipEnums.cs` (`CompanyVerifyStatus`, `CompanyMemberRole`, `JobPostStatus`, `ApplicationStatus`) |
-| **API Endpoints (28 API)** | `POST /api/auth/register-company`, `/api/companies/*` (8 API: `GET`, `me`, `PUT me`, `me/members`, `POST me/members`, `GET {id}`, `POST {id}/verify`, `POST {id}/lock`), `/api/job-posts/*` (11 API: `GET` công khai, `{id}`, `mine`, `POST`, `PUT {id}`, `clone`, `submit`, `close`, `pending`, `approve`, `reject`), `/api/applications/*` (7 API: `POST`, `mine`, `withdraw`, `accept`, `decline`, `company`, `decision`), `GET /api/dashboard/company` |
-| **Màn hình Frontend** | **Công khai & Dùng chung:** `/dang-ky-doanh-nghiep` (`CompanyRegisterPage`), `/tin-thuc-tap` & `/app/tin-thuc-tap` (`JobBoardPage`), `/tin-thuc-tap/:id` & `/app/tin-thuc-tap/:id` (`JobDetailPage`)<br>**Sinh viên:** `/app/don-ung-tuyen` (`MyApplicationsPage`)<br>**Doanh nghiệp:** `/app/doanh-nghiep` (`EmployerProfilePage`), `/app/tin-tuyen-dung`, `/app/tin-tuyen-dung/moi`, `/app/tin-tuyen-dung/:id` (`EmployerPostsPage`, `EmployerPostFormPage`), `/app/ung-vien` (`EmployerCandidatesPage`), `/app/lich-phong-van` (`EmployerInterviewsPage`), `/app/thong-ke-dn` (`EmployerStatsPage`)<br>**Giáo vụ (`Admin`):** `/app/duyet-doanh-nghiep` (`AdminCompaniesPage` — gồm duyệt DN & duyệt tin tuyển dụng) |
+| **28 API gốc** | `POST /api/auth/register-company`, `/api/companies/*` (8 API: `GET`, `me`, `PUT me`, `me/members`, `POST me/members`, `GET {id}`, `POST {id}/verify`, `POST {id}/lock`), `/api/job-posts/*` (11 API: `GET` công khai, `{id}`, `mine`, `POST`, `PUT {id}`, `clone`, `submit`, `close`, `pending`, `approve`, `reject`), `/api/applications/*` (7 API: `POST`, `mine`, `withdraw`, `accept`, `decline`, `company`, `decision`), `GET /api/dashboard/company` |
+| **4 API bổ sung** | Tra cứu và nộp lại hồ sơ, danh sách ngành đang tuyển, lịch sử xử lý đơn |
+| **Màn hình Frontend** | **Công khai & Dùng chung:** `/dang-ky-doanh-nghiep` (`CompanyRegisterPage`), `/tra-cuu-doanh-nghiep` (`CompanyReviewPage`), `/tin-thuc-tap` & `/app/tin-thuc-tap` (`JobBoardPage`), `/tin-thuc-tap/:id` & `/app/tin-thuc-tap/:id` (`JobDetailPage`)<br>**Sinh viên:** `/app/don-ung-tuyen` (`MyApplicationsPage`)<br>**Doanh nghiệp:** `/app/doanh-nghiep` (`EmployerProfilePage`), `/app/tin-tuyen-dung`, `/app/tin-tuyen-dung/moi`, `/app/tin-tuyen-dung/:id` (`EmployerPostsPage`, `EmployerPostFormPage`), `/app/ung-vien` (`EmployerCandidatesPage`), `/app/lich-phong-van` (`EmployerInterviewsPage`), `/app/thong-ke-dn` (`EmployerStatsPage`)<br>**Giáo vụ (`Admin`):** `/app/duyet-doanh-nghiep` (`AdminCompaniesPage` — gồm duyệt DN & duyệt tin tuyển dụng) |
 
 ---
 
@@ -90,13 +91,15 @@ stateDiagram-v2
 
 ---
 
-## 3. Đặc tả API Endpoints thuộc phạm vi Thành viên 3 (28 API)
+## 3. Đặc tả API Endpoints thuộc phạm vi Thành viên 3 (28 API gốc và 4 API bổ sung)
 
-### 3.1 Nhóm Doanh nghiệp & Xác thực đối tác (9 API)
+### 3.1 Nhóm Doanh nghiệp & Xác thực đối tác (9 API gốc và 2 API bổ sung)
 
 | Method & Path | Quyền | Mô tả nghiệp vụ | Ràng buộc / Ghi chú |
 |---|---|---|---|
 | `POST /api/auth/register-company` | `AllowAnonymous` | Đăng ký doanh nghiệp + tài khoản đại diện đầu tiên | Kiểm tra trùng `TaxCode`/Email; `VerifyStatus = Pending` |
+| `POST /api/auth/company-review` | Chủ tài khoản đăng ký, xác thực email và mật khẩu | Xem trạng thái và lý do từ chối tại doanh nghiệp của mình | Không cấp JWT |
+| `POST /api/auth/resubmit-company` | Chủ tài khoản đăng ký, xác thực lại | Nộp giấy tờ mới cho hồ sơ bị từ chối | `Rejected → Pending`, giữ MST, chờ Giáo vụ duyệt lại |
 | `GET /api/companies` | `Admin` | Danh sách toàn bộ doanh nghiệp (lọc theo `VerifyStatus`, từ khóa) | Phục vụ duyệt MST & quản lý đối tác |
 | `GET /api/companies/me` | `CompanyMember` | Xem hồ sơ doanh nghiệp của tài khoản đang đăng nhập | Trả `CompanyDto` |
 | `PUT /api/companies/me` | `CompanyMember` | Cập nhật mô tả, website, địa chỉ, logo, giấy phép (`ProofDocumentUrl`) | Không tự đổi được `VerifyStatus` |
@@ -106,11 +109,12 @@ stateDiagram-v2
 | `POST /api/companies/{id}/verify` | `Admin` | Xác thực hoặc từ chối hồ sơ pháp lý doanh nghiệp (`Verified`/`Rejected`) | Ghi `VerifiedByUserId`, `VerifiedAt`, `AuditLog` |
 | `POST /api/companies/{id}/lock` | `Admin` | Khóa doanh nghiệp vi phạm (`Locked` kèm lý do) | Chặn đăng/gửi tin mới & xử lý ứng viên |
 
-### 3.2 Nhóm Tin tuyển dụng (11 API)
+### 3.2 Nhóm Tin tuyển dụng (11 API gốc và 1 API bổ sung)
 
 | Method & Path | Quyền | Mô tả nghiệp vụ | Ràng buộc / Ghi chú |
 |---|---|---|---|
-| `GET /api/job-posts` | `AllowAnonymous` | Tìm kiếm & phân trang tin tuyển dụng công khai (`Open`) | Lọc `q`, `major`, `workMode`, `internshipType`, `periodId`, `companyId` |
+| `GET /api/job-posts/majors` | `AllowAnonymous` | Lấy ngành từ toàn bộ tin đủ điều kiện hiển thị | Dùng cho bộ lọc |
+| `GET /api/job-posts` | `AllowAnonymous` | Tìm kiếm & phân trang tin tuyển dụng công khai (`Open`) | Lọc `q`, `major`, `workMode`, `internshipType`, `periodId`, `companyId`. Phân trang bằng `page`, `pageSize` và sắp xếp bằng `sort` (`deadline`, `quota`, `title`) |
 | `GET /api/job-posts/{id}` | `AllowAnonymous` | Xem chi tiết tin tuyển dụng kèm thông tin doanh nghiệp | Không lộ tin `Draft`/`Pending` của DN khác cho khách |
 | `GET /api/job-posts/mine` | `CompanyMember` | Danh sách tin tuyển dụng của doanh nghiệp hiện tại | Lọc theo `JobPostStatus` |
 | `POST /api/job-posts` | `CompanyMember` | Tạo tin tuyển dụng mới (`Draft`) | Gắn `CompanyId` từ tài khoản hiện tại |
@@ -122,7 +126,7 @@ stateDiagram-v2
 | `POST /api/job-posts/{id}/approve` | `Admin` | Duyệt tin tuyển dụng (`PendingApproval → Open`) | Ghi `ApprovedByUserId`, `ApprovedAt` |
 | `POST /api/job-posts/{id}/reject` | `Admin` | Từ chối tin tuyển dụng (`Rejected` kèm `RejectionReason`) | Thông báo DN chỉnh sửa lại |
 
-### 3.3 Nhóm Ứng tuyển, Offer 72h & Bảng điều khiển Doanh nghiệp (8 API)
+### 3.3 Nhóm Ứng tuyển, Offer 72h & Bảng điều khiển Doanh nghiệp (8 API gốc và 1 API bổ sung)
 
 | Method & Path | Quyền | Mô tả nghiệp vụ | Ràng buộc / Ghi chú |
 |---|---|---|---|
@@ -142,6 +146,7 @@ stateDiagram-v2
 
 | Tuyến đường (`router.tsx`) | Component | Vai trò truy cập | Chức năng chính |
 |---|---|---|---|
+| `/tra-cuu-doanh-nghiep` | `CompanyReviewPage` | Chủ tài khoản đăng ký | Tra cứu, xem lý do và thay giấy tờ khi bị từ chối |
 | `/dang-ky-doanh-nghiep` | `CompanyRegisterPage` | Công khai | Form đăng ký đối tác (MST, giấy phép, người đại diện, tài khoản đầu tiên) |
 | `/tin-thuc-tap`, `/app/tin-thuc-tap`, `/tin-thuc-tap/:id` | `JobBoardPage`, `JobDetailPage` | Công khai & Tất cả vai trò | Tìm kiếm tin theo chuyên ngành, hình thức (`Onsite`/`Hybrid`/`Remote`), đợt, nút ứng tuyển ngay cho SV |
 | `/app/don-ung-tuyen` | `MyApplicationsPage` | `Student` | Theo dõi trạng thái đơn (`Sent`..`Offered`), xem lịch phỏng vấn, bấm `Chấp nhận Offer` / `Từ chối` / `Rút đơn` |

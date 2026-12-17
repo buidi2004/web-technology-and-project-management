@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useJobDetail } from '@/features/jobs/useJobDetail';
 import { api } from '@/lib/api';
 import { ApplicationHistory } from '@/features/jobs/ApplicationHistory';
 import {
@@ -133,10 +134,27 @@ const emptyPost = {
 
 export function EmployerPostFormPage() {
   const { id } = useParams<{ id: string }>();
+  const { company } = useCompany();
+  const editId = id === 'moi' ? undefined : id;
+  const result = useJobDetail(editId);
+  if (editId && !result) return <p role="status">Đang tải thông tin tuyển dụng…</p>;
+  if (!company) return <AppPage title="Chưa tải được hồ sơ doanh nghiệp"><Button onClick={() => window.location.reload()}>Thử lại</Button></AppPage>;
+  const editing = result?.job;
+  if (editId && (!editing || editing.companyId !== company.id || !['draft', 'open', 'rejected'].includes(editing.status))) {
+    return (
+      <AppPage title="Không thể chỉnh sửa tin">
+        <Card><EmptyState title={result?.error ?? 'Tin không thuộc doanh nghiệp hoặc không còn được phép chỉnh sửa'}
+          action={<Button asChild><Link to="/app/tin-tuyen-dung">Về danh sách</Link></Button>} /></Card>
+      </AppPage>
+    );
+  }
+  return <PostEditor key={editId ?? 'new'} editing={editing} />;
+}
+
+function PostEditor({ editing }: { editing?: JobPost }) {
   const { state, createPost, updatePost, submitPost } = useStore();
   const { company } = useCompany();
   const navigate = useNavigate();
-  const editing = id && id !== 'moi' ? state.jobs.find((j) => j.id === id) : undefined;
 
   const [values, setValues] = useState(() =>
     editing
@@ -210,13 +228,6 @@ export function EmployerPostFormPage() {
   }
 
   if (!company) return null;
-  if (id && id !== 'moi' && !editing) {
-    return (
-      <AppPage title="Không tìm thấy tin">
-        <Card><EmptyState title="Tin không tồn tại" action={<Button asChild><Link to="/app/tin-tuyen-dung">Về danh sách</Link></Button>} /></Card>
-      </AppPage>
-    );
-  }
 
   return (
     <AppPage
@@ -250,7 +261,7 @@ export function EmployerPostFormPage() {
               </Field>
               <Field label="Lĩnh vực" htmlFor="post-field" required>
                 <NativeSelect id="post-field" value={values.field} onChange={(e) => set('field', e.target.value)}>
-                  {['Công nghệ thông tin', 'Dữ liệu & AI', 'Marketing & Truyền thông', 'Thiết kế & Sáng tạo', 'Tài chính – Ngân hàng', 'Thương mại & Phân phối', 'Khác'].map((f) => (
+                  {Array.from(new Set([values.field, 'Công nghệ thông tin', 'Dữ liệu & AI', 'Marketing & Truyền thông', 'Thiết kế & Sáng tạo', 'Tài chính – Ngân hàng', 'Thương mại & Phân phối', 'Khác'])).map((f) => (
                     <option key={f} value={f}>{f}</option>
                   ))}
                 </NativeSelect>
@@ -276,7 +287,7 @@ export function EmployerPostFormPage() {
                   placeholder="Kỹ năng, công cụ, số ngày làm việc tối thiểu..."
                 />
               </Field>
-              <Field label="Bổ sung quyền lợi vào mô tả" htmlFor="post-benefits" className="sm:col-span-2">
+              <Field label="Quyền lợi thực tập" htmlFor="post-benefits" className="sm:col-span-2">
                 <Textarea
                   id="post-benefits"
                   className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-control outline-none focus-visible:border-primary focus-visible:shadow-focus-field"

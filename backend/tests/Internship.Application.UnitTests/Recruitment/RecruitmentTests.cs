@@ -91,6 +91,59 @@ public sealed class RecruitmentTests : IDisposable
         Assert.Contains(db.Notifications, n => n.Type == "CompanyVerified");
     }
 
+    [Fact]
+    public async Task Only_rejected_owner_can_replace_proof_and_must_wait_for_approval()
+    {
+        var id = await auth.RegisterCompanyAsync(Registration, default);
+        var login = new LoginRequest(Registration.Email, Registration.Password);
+        var proof = new Attachment { Category = "company", UploadedByUserId = Guid.Empty };
+        db.Attachments.Add(proof);
+        await db.SaveChangesAsync();
+        var req = new ResubmitCompanyRequest(login.Identifier, login.Password, $"/api/files/{proof.Id}");
+        await Assert.ThrowsAsync<ConflictException>(() => auth.ResubmitCompanyAsync(req, default));
+        As(admin);
+        await companies.VerifyAsync(id, new(false, "Thiếu dấu"), default);
+        var owner = await db.CompanyMembers.Include(m => m.User).SingleAsync(m => m.CompanyId == id);
+        Assert.Equal("Thiếu dấu", (await auth.CompanyReviewAsync(login, default)).Note);
+        await Assert.ThrowsAsync<UnauthorizedException>(() => auth.ResubmitCompanyAsync(req with { Password = "wrong" }, default));
+        await Assert.ThrowsAsync<BadRequestException>(() => auth.ResubmitCompanyAsync(req with { ProofDocumentUrl = Registration.ProofDocumentUrl! }, default));
+        Assert.Equal(CompanyVerifyStatus.Pending, (await auth.ResubmitCompanyAsync(req, default)).Status);
+        Assert.Equal(owner.UserId, proof.UploadedByUserId);
+        Assert.Equal(req.ProofDocumentUrl, owner.Company.ProofDocumentUrl);
+        Assert.Null(owner.Company.VerifiedAt);
+        Assert.Null(owner.Company.VerifiedByUserId);
+        Assert.Null(owner.Company.VerifyNote);
+        Assert.Contains(db.AuditLogs, a => a.Action == "ResubmitCompany" && a.ActorUserId == owner.UserId);
+        Assert.Contains(db.Notifications, n => n.Type == "CompanyResubmitted");
+        await Assert.ThrowsAsync<ForbiddenException>(() => auth.LoginAsync(login, default));
+        await Assert.ThrowsAsync<ConflictException>(() => auth.ResubmitCompanyAsync(req, default));
+        await companies.VerifyAsync(id, new(true, null), default);
+        Assert.Equal(UserStatus.Active, owner.User.Status);
+        await Assert.ThrowsAsync<ForbiddenException>(() => auth.CompanyReviewAsync(login, default));
+    }
+
+    [Fact]
+    public async Task Search_orders_and_filters_the_entire_catalog_beyond_500_jobs()
+    {
+        for (var i = 0; i < 501; i++)
+        {
+            var p = TestDb.AddJobPost(db, period, company);
+            p.Title = $"Job {i:D3}";
+            p.Major = i == 500 ? "Robotics" : "CNTT";
+            p.Deadline = Now.AddDays(502 - i);
+            p.Quota = i + 1;
+        }
+        await db.SaveChangesAsync();
+        var filter = new JobPostFilter(null, null, null, null, null, null, Sort: "title");
+        var last = await jobs.SearchPublicAsync(filter, 21, 25, default);
+        Assert.Equal(501, last.Total);
+        Assert.Equal("Job 500", Assert.Single(last.Items).Title);
+        Assert.Contains("Robotics", await jobs.PublicMajorsAsync(default));
+        foreach (var sort in new[] { "deadline", "quota" })
+            Assert.Equal("Job 500", Assert.Single((await jobs.SearchPublicAsync(filter with { Sort = sort }, 1, 1, default)).Items).Title);
+        Assert.Equal(1, (await jobs.SearchPublicAsync(filter with { Q = "Robotics" }, 1, 24, default)).Total);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("123456789")]

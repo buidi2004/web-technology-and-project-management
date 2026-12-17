@@ -31,6 +31,8 @@ public static class EndpointRegistration
     private static void MapPublic(RouteGroupBuilder api)
     {
         api.MapPost("/auth/login", (LoginRequest r, AuthService s, CancellationToken ct) => s.LoginAsync(r, ct)).WithTags("Auth");
+        api.MapPost("/auth/company-review", (LoginRequest r, AuthService s, CancellationToken ct) => s.CompanyReviewAsync(r, ct)).WithTags("Auth");
+        api.MapPost("/auth/resubmit-company", (ResubmitCompanyRequest r, AuthService s, CancellationToken ct) => s.ResubmitCompanyAsync(r, ct)).WithTags("Auth");
         api.MapPost("/auth/register-company", async (RegisterCompanyRequest r, AuthService s, CancellationToken ct) =>
             Results.Created("/api/companies", new { companyId = await s.RegisterCompanyAsync(r, ct), message = "Đã gửi đăng ký, chờ Giáo vụ xác thực" })).WithTags("Auth");
         api.MapPost("/public/verify", (VerifyRequest r, BlockchainService s, CancellationToken ct) => s.VerifyAsync(r, ct)).WithTags("Verify");
@@ -106,8 +108,9 @@ public static class EndpointRegistration
     {
         var j = api.MapGroup("/job-posts").WithTags("JobPosts");
         // Công khai: danh sách và chi tiết tin (không cần đăng nhập)
-        j.MapGet("", (string? q, string? major, string? location, WorkMode? workMode, InternshipType? type, Guid? periodId, Guid? companyId, InternshipType? internshipType, int? page, int? pageSize, JobPostService s, CancellationToken ct) =>
-            s.SearchPublicAsync(new JobPostFilter(q, major, location, workMode, internshipType ?? type, periodId, companyId), page ?? 1, pageSize ?? 20, ct));
+        j.MapGet("", (string? q, string? major, string? location, WorkMode? workMode, InternshipType? type, Guid? periodId, Guid? companyId, InternshipType? internshipType, string? sort, int? page, int? pageSize, JobPostService s, CancellationToken ct) =>
+            s.SearchPublicAsync(new JobPostFilter(q, major, location, workMode, internshipType ?? type, periodId, companyId, sort), page ?? 1, pageSize ?? 20, ct));
+        j.MapGet("/majors", (JobPostService s, CancellationToken ct) => s.PublicMajorsAsync(ct));
         j.MapGet("/{id:guid}", (Guid id, JobPostService s, CancellationToken ct) => s.GetAsync(id, ct));
 
         var co = j.MapGroup("").RequireAuthorization(p => p.RequireRole(Company));

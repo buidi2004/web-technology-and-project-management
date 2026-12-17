@@ -211,8 +211,8 @@ function StudentDashboard() {
                   <div key={app.id} className="flex items-center gap-2.5 rounded-lg border px-3 py-2">
                     <span className="grid size-8 flex-none place-items-center rounded-md bg-secondary text-small font-bold text-primary">{comp?.logoText ?? 'DN'}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-body font-semibold">{job?.title ?? 'Tin đã gỡ'}</div>
-                      <div className="text-small text-muted-foreground">{comp?.shortName} · {formatDate(app.appliedAt)}</div>
+                      <div className="truncate text-body font-semibold">{job?.title ?? app.jobTitle ?? 'Tin đã gỡ'}</div>
+                      <div className="text-small text-muted-foreground">{comp?.shortName ?? app.companyName} · {formatDate(app.appliedAt)}</div>
                     </div>
                     <ApplicationStatusBadge status={app.status} />
                   </div>

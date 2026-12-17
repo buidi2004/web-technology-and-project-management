@@ -12,7 +12,7 @@ public sealed record JobPostRequest(Guid PeriodId, string Title, InternshipType 
 public sealed record JobPostDto(Guid Id, Guid CompanyId, string CompanyName, string? CompanyLogo, Guid PeriodId, string Title,
     InternshipType InternshipType, string Major, string Description, string Requirements, string Location, WorkMode WorkMode,
     string? Allowance, int Quota, int AcceptedCount, DateTime Deadline, JobPostStatus Status, string? RejectionReason, DateTime CreatedAt);
-public sealed record JobPostFilter(string? Q, string? Major, string? Location, WorkMode? WorkMode, InternshipType? Type, Guid? PeriodId, Guid? CompanyId = null);
+public sealed record JobPostFilter(string? Q, string? Major, string? Location, WorkMode? WorkMode, InternshipType? Type, Guid? PeriodId, Guid? CompanyId = null, string? Sort = null);
 public sealed record RejectRequest(string Reason);
 
 public sealed class JobPostService(IAppDbContext db, ICurrentUserService me, Notifier notifier, TimeProvider clock)
@@ -38,21 +38,36 @@ public sealed class JobPostService(IAppDbContext db, ICurrentUserService me, Not
         if (p.Deadline < clock.GetUtcNow().UtcDateTime) throw new ConflictException("Tin đã quá hạn nộp hồ sơ");
     }
 
+    private IQueryable<JobPost> PublicJobs()
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        return db.JobPosts.AsNoTracking()
+            .Where(p => p.Status == JobPostStatus.Open && p.Deadline >= now && p.AcceptedCount < p.Quota
+                && p.Period.Status == PeriodStatus.Open && p.Company.VerifyStatus == CompanyVerifyStatus.Verified);
+    }
+
+    public Task<List<string>> PublicMajorsAsync(CancellationToken ct) =>
+        PublicJobs().Select(p => p.Major).Distinct().OrderBy(m => m).ToListAsync(ct);
+
     /// <summary>SV-04: danh sách tin công khai (đã duyệt, còn hạn).</summary>
     public async Task<PagedResult<JobPostDto>> SearchPublicAsync(JobPostFilter f, int page, int pageSize, CancellationToken ct)
     {
-        var now = clock.GetUtcNow().UtcDateTime;
-        var q = db.JobPosts.AsNoTracking()
-            .Where(p => p.Status == JobPostStatus.Open && p.Deadline >= now && p.AcceptedCount < p.Quota
-                && p.Period.Status == PeriodStatus.Open && p.Company.VerifyStatus == CompanyVerifyStatus.Verified);
+        var q = PublicJobs();
         if (f.CompanyId.HasValue) q = q.Where(p => p.CompanyId == f.CompanyId);
-        if (!string.IsNullOrWhiteSpace(f.Q)) q = q.Where(p => p.Title.Contains(f.Q) || p.Company.Name.Contains(f.Q) || p.Description.Contains(f.Q));
+        if (!string.IsNullOrWhiteSpace(f.Q)) q = q.Where(p => p.Title.Contains(f.Q) || p.Company.Name.Contains(f.Q) || p.Description.Contains(f.Q) || p.Major.Contains(f.Q));
         if (!string.IsNullOrWhiteSpace(f.Major)) q = q.Where(p => p.Major.Contains(f.Major));
         if (!string.IsNullOrWhiteSpace(f.Location)) q = q.Where(p => p.Location.Contains(f.Location));
         if (f.WorkMode.HasValue) q = q.Where(p => p.WorkMode == f.WorkMode);
         if (f.Type.HasValue) q = q.Where(p => p.InternshipType == f.Type);
         if (f.PeriodId.HasValue) q = q.Where(p => p.PeriodId == f.PeriodId);
-        return await q.OrderByDescending(p => p.CreatedAt).Select(Projection).ToPagedAsync(page, pageSize, ct);
+        var ordered = f.Sort switch
+        {
+            "deadline" => q.OrderBy(p => p.Deadline),
+            "quota" => q.OrderByDescending(p => p.Quota - p.AcceptedCount),
+            "title" => q.OrderBy(p => p.Title),
+            _ => q.OrderByDescending(p => p.CreatedAt)
+        };
+        return await ordered.ThenBy(p => p.Id).Select(Projection).ToPagedAsync(page, pageSize, ct);
     }
 
     public async Task<JobPostDto> GetAsync(Guid id, CancellationToken ct)

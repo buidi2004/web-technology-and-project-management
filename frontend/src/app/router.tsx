@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import { PublicLayout } from '@/layout/PublicLayout';
 import { AppLayout } from '@/layout/AppLayout';
 import { ProtectedRoute, RoleRoute } from '@/routes/guards';
+import { CompanyReviewPage } from '@/features/public/CompanyReviewPage';
 import { LoginPage } from '@/features/public/LoginPage';
 import { CompanyRegisterPage, HomePage, VerifyPage } from '@/features/public/PublicPages';
 import { GalleryPage } from '@/features/public/PortalShowcasePages';
@@ -165,6 +166,7 @@ export const router = createBrowserRouter([
       { path: 'xac-minh', element: <VerifyPage /> },
       // Đường dẫn trong QR/VerifyUrl của backend: /verify?recordId=...
       { path: 'verify', element: <VerifyPage /> },
+      { path: 'tra-cuu-doanh-nghiep', element: <CompanyReviewPage /> },
       { path: 'dang-ky-doanh-nghiep', element: <CompanyRegisterPage /> },
     ],
   },

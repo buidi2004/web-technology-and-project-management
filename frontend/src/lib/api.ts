@@ -278,7 +278,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload as T;
 }
 
+export interface CompanyReview {
+  name: string;
+  taxCode: string;
+  status: 'Pending' | 'Rejected';
+  note: string | null;
+}
+
 export const api = {
+  companyReview(body: { identifier: string; password: string }): Promise<CompanyReview> {
+    return request('/auth/company-review', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  resubmitCompany(body: { identifier: string; password: string; proofDocumentUrl: string }): Promise<CompanyReview> {
+    return request('/auth/resubmit-company', { method: 'POST', body: JSON.stringify(body) });
+  },
+
   // Auth & Account
   login(identifier: string, password: string): Promise<LoginResponse> {
     return request<LoginResponse>('/auth/login', {
@@ -382,9 +397,17 @@ export const api = {
   },
 
   // Job Posts
-  jobs(params: URLSearchParams = new URLSearchParams()): Promise<PagedApiResult> {
+  jobDetail(id: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return request('/job-posts/' + encodeURIComponent(id), { signal });
+  },
+
+  jobMajors(signal?: AbortSignal): Promise<string[]> {
+    return request('/job-posts/majors', { signal });
+  },
+
+  jobs(params: URLSearchParams = new URLSearchParams(), signal?: AbortSignal): Promise<PagedApiResult> {
     const query = params.toString();
-    return request<PagedApiResult>(`/job-posts${query ? `?${query}` : ''}`);
+    return request<PagedApiResult>(`/job-posts${query ? `?${query}` : ''}`, { signal });
   },
 
   cloneJobPost(id: string): Promise<unknown> {

@@ -107,6 +107,8 @@ export interface Period {
 }
 
 export interface JobPost {
+  companyName?: string;
+  companyLogo?: string;
   id: string;
   code: string;
   companyId: string;

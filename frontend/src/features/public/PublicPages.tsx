@@ -521,6 +521,7 @@ export function CompanyRegisterPage() {
             subTitle="Giáo vụ Khoa sẽ kiểm tra mã số thuế và giấy tờ trước khi kích hoạt tài khoản. Thông thường trong 1–2 ngày làm việc."
             extra={
               <>
+                <Button variant="outline" asChild><Link to="/tra-cuu-doanh-nghiep">Tra cứu hồ sơ doanh nghiệp</Link></Button>
                 <Button asChild><Link to="/dang-nhap">Đăng nhập khi được duyệt</Link></Button>
                 <Button variant="outline" onClick={() => { setValues(emptyCompany); setDone(false); }}>Đăng ký doanh nghiệp khác</Button>
               </>
@@ -542,6 +543,7 @@ export function CompanyRegisterPage() {
     <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 lg:grid-cols-[0.8fr_1.2fr]">
       <aside className="grid content-start gap-4">
         <Badge variant="info"><Building2 className="size-3" /> Dành cho doanh nghiệp</Badge>
+        <Link className="text-body font-semibold text-primary" to="/tra-cuu-doanh-nghiep">Đã đăng ký? Tra cứu và bổ sung giấy tờ</Link>
         <h1 className="m-0 text-[clamp(1.6rem,3vw,2.2rem)] leading-tight font-extrabold tracking-tight">
           Tuyển thực tập sinh chất lượng từ Đại học Đồng Tháp
         </h1>
