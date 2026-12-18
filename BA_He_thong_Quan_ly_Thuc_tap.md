@@ -370,7 +370,7 @@ flowchart TD
 | NTD-04 | Đăng và quản lý tin | Vị trí, yêu cầu, chỉ tiêu, hạn | M |
 | NTD-05 | Quản lý ứng viên | Xem CV, lọc, đổi trạng thái | M |
 | NTD-06 | Hẹn phỏng vấn | Thời gian, địa điểm hoặc link | S |
-| NTD-07 | Gửi đề nghị nhận | Nhập đủ vị trí, mentor, ngày bắt đầu/kết thúc; hạn phản hồi cố định `72 giờ` (`OfferExpiryDays = 3`) | M |
+| NTD-07 | Gửi đề nghị nhận | Nhập vị trí, chọn Mentor của doanh nghiệp, ngày bắt đầu/kết thúc trong phạm vi đợt; sinh viên xem đủ điều khoản trước khi xác nhận; hạn phản hồi cố định `72 giờ` (`OfferExpiryDays = 3`) | M |
 | NTD-08 | Quản lý thực tập sinh | Danh sách đang thực tập | M |
 | NTD-09 | Xác nhận nhật ký | Mentor xác nhận chuyên cần, công việc | S |
 | NTD-10 | Phiếu đánh giá cuối kỳ | Chấm điểm và nhận xét | M |
@@ -450,10 +450,10 @@ flowchart TD
 | BR-02 | Phải đạt điều kiện của đợt mới được đăng ký, ngoại lệ do Giáo vụ cấp và ghi lý do |
 | BR-03 | TTTN yêu cầu đã đạt TTCS (có thể tắt theo chương trình đào tạo) |
 | BR-04 | Chỉ DN đã xác thực được đăng tin, tin phải được duyệt |
-| BR-05 | SV có tối đa 5 đơn ứng tuyển đang xử lý (gồm `Đã nộp`, `Đang xem xét`, `Phỏng vấn`, `Đề nghị nhận` — `BR-25`) |
+| BR-05 | SV có tối đa 5 đơn ứng tuyển đang xử lý (gồm `Đã nộp`, `Đang xem xét`, `Phỏng vấn`, `Đề nghị nhận` — `BR-25`); việc kiểm tra giới hạn và tạo đơn được tuần tự hóa theo SV để không vượt trần khi gửi đồng thời |
 | BR-06 | SV chỉ xác nhận 1 đề nghị, các đơn còn lại tự rút |
 | BR-07 | Đề nghị nhận hết hạn sau `72 giờ` (`OfferExpiryDays = 3`) kể từ lúc gửi nếu SV không phản hồi |
-| BR-08 | Số SV xác nhận không vượt chỉ tiêu tin |
+| BR-08 | Số SV xác nhận không vượt chỉ tiêu tin; giữ suất bằng cập nhật có điều kiện nguyên tử và tạo hồ sơ trong cùng giao dịch |
 | BR-09 | Mỗi GVHD tối đa `15` SV mỗi đợt (`MaxStudentsPerLecturer`) |
 | BR-10 | GVPB phải khác GVHD |
 | BR-11 | Hạn nhật ký là 23:59 Chủ nhật hằng tuần |

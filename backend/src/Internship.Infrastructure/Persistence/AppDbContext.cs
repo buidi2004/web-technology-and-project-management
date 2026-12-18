@@ -1,8 +1,11 @@
+using System.Data;
 using Internship.Application.Abstractions;
 using Internship.Domain.Entities;
 using InternshipEntity = Internship.Domain.Entities.Internship;
 using JobApplication = Internship.Domain.Entities.Application;
+using Internship.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Internship.Infrastructure.Persistence;
@@ -42,6 +45,58 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<KbChunk> KbChunks => Set<KbChunk>();
     public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+
+    async Task<IDbContextTransaction?> IAppDbContext.BeginTransactionAsync(IsolationLevel isolationLevel, CancellationToken cancellationToken)
+    {
+        if (!Database.IsRelational()) return null;
+        return await Database.BeginTransactionAsync(isolationLevel, cancellationToken);
+    }
+
+    public async Task LockStudentApplicationsAsync(Guid studentId, CancellationToken cancellationToken = default)
+    {
+        if (Database.ProviderName != "Microsoft.EntityFrameworkCore.SqlServer") return;
+
+        var connection = Database.GetDbConnection();
+        await using var command = connection.CreateCommand();
+        command.Transaction = Database.CurrentTransaction?.GetDbTransaction();
+        command.CommandText = "SELECT [UserId] FROM [Students] WITH (UPDLOCK, ROWLOCK) WHERE [UserId] = @studentId";
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "@studentId";
+        parameter.Value = studentId;
+        command.Parameters.Add(parameter);
+        if (await command.ExecuteScalarAsync(cancellationToken) is null)
+            throw new InvalidOperationException("Không tìm thấy hồ sơ sinh viên để khóa giới hạn ứng tuyển.");
+    }
+
+    public async Task<bool> TryReserveJobPostQuotaAsync(Guid jobPostId, CancellationToken cancellationToken = default)
+    {
+        if (!Database.IsRelational())
+        {
+            var post = await JobPosts.FirstOrDefaultAsync(p => p.Id == jobPostId, cancellationToken);
+            if (post is null || post.AcceptedCount >= post.Quota) return false;
+            post.AcceptedCount++;
+            if (post.AcceptedCount >= post.Quota) post.Status = JobPostStatus.QuotaReached;
+            return true;
+        }
+
+        var affected = await JobPosts.Where(p => p.Id == jobPostId && p.AcceptedCount < p.Quota)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(p => p.AcceptedCount, p => p.AcceptedCount + 1)
+                .SetProperty(p => p.Status, p => p.AcceptedCount + 1 >= p.Quota ? JobPostStatus.QuotaReached : p.Status),
+                cancellationToken);
+        if (affected == 0) return false;
+
+        var tracked = JobPosts.Local.FirstOrDefault(p => p.Id == jobPostId);
+        if (tracked is not null)
+        {
+            var entry = Entry(tracked);
+            tracked.AcceptedCount++;
+            if (tracked.AcceptedCount >= tracked.Quota) tracked.Status = JobPostStatus.QuotaReached;
+            entry.Property(p => p.AcceptedCount).IsModified = false;
+            entry.Property(p => p.Status).IsModified = false;
+        }
+        return true;
+    }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -106,10 +161,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
         b.Entity<JobApplication>(e =>
         {
-            e.HasIndex(x => new { x.JobPostId, x.StudentId }).IsUnique();
+            e.HasIndex(x => new { x.JobPostId, x.StudentId });
             e.HasIndex(x => new { x.JobPostId, x.Status });
             e.HasIndex(x => new { x.StudentId, x.Status });
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.OfferPositionTitle).HasMaxLength(200);
+            e.Property(x => x.OfferMentorName).HasMaxLength(200);
             e.HasOne(x => x.Student).WithMany(x => x.Applications).HasForeignKey(x => x.StudentId);
         });
         b.Entity<InternshipEntity>(e =>

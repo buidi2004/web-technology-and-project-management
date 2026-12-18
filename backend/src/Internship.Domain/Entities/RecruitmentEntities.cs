@@ -130,7 +130,7 @@ public class JobPost : Entity
     public Guid? ApprovedByUserId { get; set; }
     public DateTime? ApprovedAt { get; set; }
 
-    /// <summary>Optimistic concurrency token cho BR-08 (hai SV cùng xác nhận suất cuối).</summary>
+    /// <summary>Optimistic concurrency token; BR-08 được bảo vệ bằng cập nhật chỉ tiêu nguyên tử.</summary>
     public byte[] RowVersion { get; set; } = [];
 
     public ICollection<Application> Applications { get; set; } = new List<Application>();
@@ -154,6 +154,11 @@ public class Application : Entity
     public string? InterviewNote { get; set; }
     public DateTime? OfferedAt { get; set; }
     public DateTime? OfferExpiresAt { get; set; }
+    public string? OfferPositionTitle { get; set; }
+    public Guid? OfferMentorUserId { get; set; }
+    public string? OfferMentorName { get; set; }
+    public DateTime? OfferStartDate { get; set; }
+    public DateTime? OfferEndDate { get; set; }
     public DateTime? RespondedAt { get; set; }
     public string? RejectionReason { get; set; }
 }

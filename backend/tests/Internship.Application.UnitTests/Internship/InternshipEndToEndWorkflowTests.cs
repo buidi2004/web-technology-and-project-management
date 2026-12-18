@@ -88,10 +88,15 @@ public class InternshipEndToEndWorkflowTests
 
         s.Me.UserId = uHrMentor.Id; s.Me.Role = Role.CompanyMember;
         await s.Applications.DecideAsync(appDto.Id, new ApplicationDecisionRequest(ApplicationStatus.UnderReview, null, null, null, null), default);
-        await s.Applications.DecideAsync(appDto.Id, new ApplicationDecisionRequest(ApplicationStatus.Offered, null, null, null, null), default);
+        await s.Applications.DecideAsync(appDto.Id, OfferRequest(uHrMentor.Id, period), default);
 
         s.Me.UserId = uSv.Id; s.Me.Role = Role.Student;
         var internshipId = await s.Applications.AcceptOfferAsync(appDto.Id, default);
+        var offerInternship = await s.Db.Internships.FirstAsync(i => i.Id == internshipId);
+        Assert.Equal("Backend Intern", offerInternship.PositionTitle);
+        Assert.Equal(uHrMentor.Id, offerInternship.MentorUserId);
+        Assert.Equal(period.StartDate, offerInternship.StartDate);
+        Assert.Equal(period.EndDate, offerInternship.EndDate);
         Assert.Equal(JobPostStatus.QuotaReached, (await s.Db.JobPosts.FirstAsync(j => j.Id == jobPost.Id)).Status);
 
         // ---- TV4 (Giai đoạn duyệt & phân công) ----
@@ -224,7 +229,7 @@ public class InternshipEndToEndWorkflowTests
         var a1 = await s.Applications.ApplyAsync(new ApplyRequest(post.Id, null, null), default);
         s.Me.UserId = uHr.Id; s.Me.Role = Role.CompanyMember;
         await s.Applications.DecideAsync(a1.Id, new ApplicationDecisionRequest(ApplicationStatus.UnderReview, null, null, null, null), default);
-        await s.Applications.DecideAsync(a1.Id, new ApplicationDecisionRequest(ApplicationStatus.Offered, null, null, null, null), default);
+        await s.Applications.DecideAsync(a1.Id, OfferRequest(uHr.Id, period), default);
         s.Me.UserId = uSv1.Id; s.Me.Role = Role.Student;
         var i1 = await s.Applications.AcceptOfferAsync(a1.Id, default);
         Assert.Equal(JobPostStatus.QuotaReached, post.Status);
@@ -240,7 +245,7 @@ public class InternshipEndToEndWorkflowTests
         var a2 = await s.Applications.ApplyAsync(new ApplyRequest(post.Id, null, null), default);
         s.Me.UserId = uHr.Id; s.Me.Role = Role.CompanyMember;
         await s.Applications.DecideAsync(a2.Id, new ApplicationDecisionRequest(ApplicationStatus.UnderReview, null, null, null, null), default);
-        await s.Applications.DecideAsync(a2.Id, new ApplicationDecisionRequest(ApplicationStatus.Offered, null, null, null, null), default);
+        await s.Applications.DecideAsync(a2.Id, OfferRequest(uHr.Id, period), default);
         s.Me.UserId = uSv2.Id; s.Me.Role = Role.Student;
         var i2 = await s.Applications.AcceptOfferAsync(a2.Id, default);
 
@@ -269,4 +274,7 @@ public class InternshipEndToEndWorkflowTests
         Assert.Equal("Công ty Mekong Tech", finalI2.CompanyName);
         Assert.Single(await s.Tracking.ListLogsAsync(i2, default));
     }
+
+    private static ApplicationDecisionRequest OfferRequest(Guid mentorId, InternshipPeriod period) =>
+        new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern", mentorId, period.StartDate, period.EndDate);
 }

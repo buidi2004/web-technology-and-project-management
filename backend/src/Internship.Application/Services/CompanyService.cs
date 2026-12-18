@@ -83,7 +83,9 @@ public sealed class CompanyService(IAppDbContext db, ICurrentUserService me, Not
         c.VerifyStatus = CompanyVerifyStatus.Locked;
         c.VerifyNote = reason;
         // khóa luôn các tin đang hiển thị
-        var posts = await db.JobPosts.Where(p => p.CompanyId == id && p.Status == JobPostStatus.Open).ToListAsync(ct);
+        var posts = await db.JobPosts.Where(p => p.CompanyId == id &&
+            (p.Status == JobPostStatus.Draft || p.Status == JobPostStatus.PendingApproval ||
+             p.Status == JobPostStatus.Open || p.Status == JobPostStatus.QuotaReached)).ToListAsync(ct);
         foreach (var p in posts) p.Status = JobPostStatus.Closed;
         notifier.Audit("LockCompany", "Company", c.Id, reason: reason);
         await db.SaveChangesAsync(ct);

@@ -140,6 +140,18 @@ export interface Application {
   interviewAt?: string;
   interviewLocation?: string;
   note?: string;
+  offerPositionTitle?: string;
+  offerMentorUserId?: string;
+  offerMentorName?: string;
+  offerStartDate?: string;
+  offerEndDate?: string;
+}
+
+export interface OfferTerms {
+  positionTitle: string;
+  mentorUserId: string;
+  startDate: string;
+  endDate: string;
 }
 
 export interface Internship {

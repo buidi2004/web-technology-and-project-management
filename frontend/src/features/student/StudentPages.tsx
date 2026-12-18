@@ -133,7 +133,9 @@ export function MyApplicationsPage() {
                     <span>{job?.title}</span>
                     <Badge variant={hoursLeft <= 24 ? 'destructive' : 'warning'}>Còn {hoursLeft} giờ</Badge>
                   </div>
-                  <div className="text-small text-muted-foreground">{company?.name} · {app.note ?? 'Hạn phản hồi 72 giờ'}</div>
+                  <div className="text-small text-muted-foreground">
+                    {company?.name} · Mentor: {app.offerMentorName ?? '—'} · {app.offerStartDate ? formatDate(app.offerStartDate) : '—'} – {app.offerEndDate ? formatDate(app.offerEndDate) : '—'}
+                  </div>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => respondOffer(app.id, false)}>Từ chối</Button>
                 <Button size="sm" onClick={() => setOffer(app)}>Chấp nhận</Button>
@@ -189,7 +191,10 @@ export function MyApplicationsPage() {
           {offer && (
             <div className="grid gap-2 text-body">
               <InfoRow label="Vị trí" value={state.jobs.find((j) => j.id === offer.jobPostId)?.title ?? '—'} />
+              <InfoRow label="Vị trí trong Offer" value={offer.offerPositionTitle ?? '—'} />
               <InfoRow label="Doanh nghiệp" value={state.companies.find((c) => c.id === state.jobs.find((j) => j.id === offer.jobPostId)?.companyId)?.name ?? '—'} />
+              <InfoRow label="Mentor" value={offer.offerMentorName ?? '—'} />
+              <InfoRow label="Thời gian thực tập" value={`${offer.offerStartDate ? formatDate(offer.offerStartDate) : '—'} – ${offer.offerEndDate ? formatDate(offer.offerEndDate) : '—'}`} />
               <InfoRow label="Ghi chú từ doanh nghiệp" value={offer.note ?? '—'} />
             </div>
           )}

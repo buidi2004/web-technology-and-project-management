@@ -21,6 +21,7 @@ public static partial class DatabaseExtensions
             else if (!await db.Database.EnsureCreatedAsync())
             {
                 await EnsureMissingTablesAsync(db, logger);
+                await EnsureApplicationSchemaAsync(db);
                 await EnsureMissingIndexesAsync(db, logger);
             }
 
@@ -107,6 +108,7 @@ public static partial class DatabaseExtensions
                 await using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync()) existingTables.Add(reader.GetString(0));
             }
+
             await using (DbCommand idxCmd = conn.CreateCommand())
             {
                 idxCmd.CommandText = "SELECT name FROM sys.indexes WHERE name IS NOT NULL";
@@ -136,6 +138,42 @@ public static partial class DatabaseExtensions
         }
         if (created.Count > 0)
             logger.LogInformation("Đã bổ sung {Count} index tối ưu hiệu năng: {Names}", created.Count, string.Join(", ", created));
+    }
+
+    private static async Task EnsureApplicationSchemaAsync(AppDbContext db)
+    {
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.Applications', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH(N'dbo.Applications', N'OfferPositionTitle') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferPositionTitle] nvarchar(200) NULL;
+                IF COL_LENGTH(N'dbo.Applications', N'OfferMentorUserId') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferMentorUserId] uniqueidentifier NULL;
+                IF COL_LENGTH(N'dbo.Applications', N'OfferMentorName') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferMentorName] nvarchar(200) NULL;
+                IF COL_LENGTH(N'dbo.Applications', N'OfferStartDate') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferStartDate] datetime2 NULL;
+                IF COL_LENGTH(N'dbo.Applications', N'OfferEndDate') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferEndDate] datetime2 NULL;
+                UPDATE a
+                SET [OfferPositionTitle] = COALESCE(a.[OfferPositionTitle], p.[Title]),
+                    [OfferMentorName] = COALESCE(a.[OfferMentorName], c.[RepresentativeName]),
+                    [OfferStartDate] = COALESCE(a.[OfferStartDate], ip.[StartDate]),
+                    [OfferEndDate] = COALESCE(a.[OfferEndDate], ip.[EndDate])
+                FROM [dbo].[Applications] a
+                INNER JOIN [dbo].[JobPosts] p ON p.[Id] = a.[JobPostId]
+                INNER JOIN [dbo].[Companies] c ON c.[Id] = p.[CompanyId]
+                INNER JOIN [dbo].[Periods] ip ON ip.[Id] = p.[PeriodId]
+                WHERE a.[Status] = N'Offered';
+                IF EXISTS (
+                    SELECT 1 FROM sys.indexes
+                    WHERE [object_id] = OBJECT_ID(N'dbo.Applications')
+                      AND [name] = N'IX_Applications_JobPostId_StudentId'
+                      AND [is_unique] = 1
+                )
+                    DROP INDEX [IX_Applications_JobPostId_StudentId] ON [dbo].[Applications];
+            END
+            """);
     }
 
     [GeneratedRegex(@"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)]

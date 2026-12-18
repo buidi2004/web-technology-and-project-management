@@ -33,7 +33,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Progress } from '@/components/ui/progress';
 import { useStore } from '@/data/store';
 import { criteriaTemplates } from '@/lib/rubric';
-import type { Application, Criterion, Internship, JobPost } from '@/data/types';
+import type { Application, Criterion, Internship, JobPost, OfferTerms } from '@/data/types';
 import { formatDate, formatScore, totalWeeks } from '@/lib/format';
 
 function useCompany() {
@@ -335,6 +335,15 @@ export function EmployerCandidatesPage() {
   const [selected, setSelected] = useState<Application | null>(null);
   const [status, setStatus] = useState<Application['status']>('review');
   const [note, setNote] = useState('');
+  const [mentors, setMentors] = useState<Array<{ userId: string; fullName: string; email: string; memberRole: string; position: string }>>([]);
+  const [membersError, setMembersError] = useState('');
+  const [offerTerms, setOfferTerms] = useState<OfferTerms>({ positionTitle: '', mentorUserId: '', startDate: '', endDate: '' });
+
+  useEffect(() => {
+    void api.companyMembers()
+      .then((list) => setMentors((list as typeof mentors).filter((member) => member.memberRole.toLowerCase() === 'mentor')))
+      .catch((error: unknown) => setMembersError(error instanceof Error ? error.message : 'Không tải được danh sách Mentor.'));
+  }, []);
 
   const columns: Column<Application>[] = [
     {
@@ -369,6 +378,12 @@ export function EmployerCandidatesPage() {
             setSelected(app);
             setStatus(app.status);
             setNote(app.note ?? '');
+            setOfferTerms({
+              positionTitle: app.offerPositionTitle ?? jobs.find((job) => job.id === app.jobPostId)?.title ?? '',
+              mentorUserId: app.offerMentorUserId ?? '',
+              startDate: app.offerStartDate?.slice(0, 10) ?? '',
+              endDate: app.offerEndDate?.slice(0, 10) ?? '',
+            });
           }}
         >
           Xử lý
@@ -438,6 +453,33 @@ export function EmployerCandidatesPage() {
                   <Input id="candidate-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Lịch phỏng vấn, lý do..." />
                 </Field>
               </div>
+              {status === 'offer' && selected.status !== 'offer' && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Vị trí trong Offer" htmlFor="offer-position" required>
+                    <Input id="offer-position" value={offerTerms.positionTitle}
+                      onChange={(e) => setOfferTerms((terms) => ({ ...terms, positionTitle: e.target.value }))} />
+                  </Field>
+                  <Field label="Mentor phụ trách" htmlFor="offer-mentor" required>
+                    <NativeSelect id="offer-mentor" value={offerTerms.mentorUserId}
+                      onChange={(e) => setOfferTerms((terms) => ({ ...terms, mentorUserId: e.target.value }))}>
+                      <option value="">Chọn Mentor</option>
+                      {mentors.map((mentor) => (
+                        <option key={mentor.userId} value={mentor.userId}>{mentor.fullName} ({mentor.position || mentor.email})</option>
+                      ))}
+                    </NativeSelect>
+                    {membersError && <p role="alert" className="m-0 text-small text-destructive">{membersError}</p>}
+                    {!membersError && mentors.length === 0 && <p className="m-0 text-small text-muted-foreground">Doanh nghiệp cần thêm thành viên có vai trò Mentor trước.</p>}
+                  </Field>
+                  <Field label="Ngày bắt đầu" htmlFor="offer-start" required>
+                    <Input id="offer-start" type="date" value={offerTerms.startDate}
+                      onChange={(e) => setOfferTerms((terms) => ({ ...terms, startDate: e.target.value }))} />
+                  </Field>
+                  <Field label="Ngày kết thúc" htmlFor="offer-end" required>
+                    <Input id="offer-end" type="date" value={offerTerms.endDate}
+                      onChange={(e) => setOfferTerms((terms) => ({ ...terms, endDate: e.target.value }))} />
+                  </Field>
+                </div>
+              )}
             </div>
           )}
           <DialogFooter>
@@ -455,8 +497,15 @@ export function EmployerCandidatesPage() {
             )}
             <Button variant="outline" onClick={() => setSelected(null)}>Đóng</Button>
             <Button
+              disabled={status === 'offer' && selected?.status !== 'offer' &&
+                (!offerTerms.positionTitle.trim() || !offerTerms.mentorUserId || !offerTerms.startDate || !offerTerms.endDate)}
               onClick={() => {
-                if (selected) updateApplicationStatus(selected.id, status, note.trim() || undefined);
+                if (selected) updateApplicationStatus(
+                  selected.id,
+                  status,
+                  note.trim() || undefined,
+                  status === 'offer' && selected.status !== 'offer' ? offerTerms : undefined,
+                );
                 setSelected(null);
               }}
             >

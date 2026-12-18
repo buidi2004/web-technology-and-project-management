@@ -42,7 +42,7 @@ public sealed class JobPostService(IAppDbContext db, ICurrentUserService me, Not
     {
         await ExpireAsync(ct);
         var q = db.JobPosts.AsNoTracking()
-            .Where(p => p.Status == JobPostStatus.Open || p.Status == JobPostStatus.QuotaReached);
+            .Where(p => p.Status == JobPostStatus.Open);
         if (!string.IsNullOrWhiteSpace(f.Q)) q = q.Where(p => p.Title.Contains(f.Q) || p.Company.Name.Contains(f.Q) || p.Description.Contains(f.Q));
         if (!string.IsNullOrWhiteSpace(f.Major)) q = q.Where(p => p.Major.Contains(f.Major));
         if (!string.IsNullOrWhiteSpace(f.Location)) q = q.Where(p => p.Location.Contains(f.Location));
@@ -137,11 +137,16 @@ public sealed class JobPostService(IAppDbContext db, ICurrentUserService me, Not
 
     public async Task ApproveAsync(Guid id, CancellationToken ct)
     {
-        var post = Guard.Found(await db.JobPosts.Include(p => p.Company).FirstOrDefaultAsync(p => p.Id == id, ct), "Tin tuyển dụng");
+        var post = Guard.Found(await db.JobPosts.Include(p => p.Company).Include(p => p.Period)
+            .FirstOrDefaultAsync(p => p.Id == id, ct), "Tin tuyển dụng");
         if (post.Status != JobPostStatus.PendingApproval) throw new ConflictException("Tin không ở trạng thái chờ duyệt");
+        if (post.Company.VerifyStatus != CompanyVerifyStatus.Verified)
+            throw new ConflictException("Không thể duyệt tin của doanh nghiệp chưa xác thực hoặc đã bị khóa");
+        if (post.Period.Status != PeriodStatus.Open || post.Period.Type != post.InternshipType)
+            throw new ConflictException("Đợt thực tập không còn mở hoặc loại tin không khớp");
         post.Status = JobPostStatus.Open;
         post.ApprovedByUserId = me.UserId; post.ApprovedAt = clock.GetUtcNow().UtcDateTime;
-        await notifier.NotifyCompanyAsync(post.CompanyId, "Tin đã được duyệt", post.Title, "JobPostApproved", post.Id.ToString(), ct);
+        await notifier.NotifyCompanyAsync(post.CompanyId, "Tin đã được duyệt", post.Title, "JobPostDecision", post.Id.ToString(), ct);
         notifier.Audit("ApproveJobPost", "JobPost", post.Id);
         await db.SaveChangesAsync(ct);
     }
@@ -152,7 +157,7 @@ public sealed class JobPostService(IAppDbContext db, ICurrentUserService me, Not
         var post = Guard.Found(await db.JobPosts.FirstOrDefaultAsync(p => p.Id == id, ct), "Tin tuyển dụng");
         if (post.Status != JobPostStatus.PendingApproval) throw new ConflictException("Tin không ở trạng thái chờ duyệt");
         post.Status = JobPostStatus.Rejected; post.RejectionReason = r.Reason;
-        await notifier.NotifyCompanyAsync(post.CompanyId, "Tin bị từ chối", r.Reason, "JobPostRejected", post.Id.ToString(), ct);
+        await notifier.NotifyCompanyAsync(post.CompanyId, "Tin bị từ chối", r.Reason, "JobPostDecision", post.Id.ToString(), ct);
         notifier.Audit("RejectJobPost", "JobPost", post.Id, reason: r.Reason);
         await db.SaveChangesAsync(ct);
     }
@@ -174,7 +179,8 @@ public sealed class JobPostService(IAppDbContext db, ICurrentUserService me, Not
         Guard.Require(r.Quota > 0, "Chỉ tiêu phải lớn hơn 0");
         Guard.Require(r.Deadline > clock.GetUtcNow().UtcDateTime, "Hạn nộp phải ở tương lai");
         var period = Guard.Found(await db.Periods.FindAsync([r.PeriodId], ct), "Đợt thực tập");
-        if (period.Status == PeriodStatus.Closed) throw new ConflictException("Đợt đã đóng");
+        if (period.Status != PeriodStatus.Open) throw new ConflictException("Chỉ được đăng tin cho đợt đang mở");
+        if (period.Type != r.InternshipType) throw new BadRequestException("Loại tin tuyển dụng phải khớp với loại đợt thực tập");
         p.PeriodId = r.PeriodId; p.Title = r.Title.Trim(); p.InternshipType = r.InternshipType; p.Major = r.Major;
         p.Description = r.Description; p.Requirements = r.Requirements; p.Location = r.Location; p.WorkMode = r.WorkMode;
         p.Allowance = r.Allowance; p.Quota = r.Quota; p.Deadline = r.Deadline.ToUniversalTime();

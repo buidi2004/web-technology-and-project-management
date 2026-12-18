@@ -33,6 +33,7 @@ import type {
   Lecturer,
   LogStatus,
   Notification,
+  OfferTerms,
   Period,
   PortalNews,
   PortalStats,
@@ -154,7 +155,7 @@ interface StoreValue {
     comment: string,
     submit: boolean,
   ) => Promise<void>;
-  updateApplicationStatus: (applicationId: string, status: ApplicationStatus, note?: string) => Promise<void>;
+  updateApplicationStatus: (applicationId: string, status: ApplicationStatus, note?: string, offer?: OfferTerms) => Promise<void>;
   createPost: (post: Omit<JobPost, 'id' | 'code' | 'accepted' | 'createdAt' | 'status'> & { code?: string }) => Promise<string>;
   updatePost: (id: string, patch: Partial<JobPost>) => Promise<void>;
   submitPost: (id: string) => Promise<void>;
@@ -324,7 +325,9 @@ function mapApplication(a: Record<string, unknown>): Application {
   const st = String(a.status ?? 'Sent').toLowerCase();
   const statusMap: Record<string, ApplicationStatus> = {
     sent: 'sent',
+    underreview: 'review',
     reviewing: 'review',
+    interview: 'interview',
     interviewing: 'interview',
     offered: 'offer',
     accepted: 'accepted',
@@ -348,6 +351,11 @@ function mapApplication(a: Record<string, unknown>): Application {
         ? String(a.offerExpiresAt ?? new Date(new Date(updatedAt).getTime() + 72 * 60 * 60 * 1000).toISOString())
         : undefined,
     note: a.interviewNote ? String(a.interviewNote) : a.decisionReason ? String(a.decisionReason) : undefined,
+    offerPositionTitle: a.offerPositionTitle ? String(a.offerPositionTitle) : undefined,
+    offerMentorUserId: a.offerMentorUserId ? String(a.offerMentorUserId) : undefined,
+    offerMentorName: a.offerMentorName ? String(a.offerMentorName) : undefined,
+    offerStartDate: a.offerStartDate ? String(a.offerStartDate) : undefined,
+    offerEndDate: a.offerEndDate ? String(a.offerEndDate) : undefined,
   };
 }
 
@@ -1302,11 +1310,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const updateApplicationStatus = useCallback<StoreValue['updateApplicationStatus']>(
-    async (applicationId, status, note) => {
+    async (applicationId, status, note, offer) => {
       const statusMap: Record<ApplicationStatus, string> = {
         sent: 'Sent',
-        review: 'Reviewing',
-        interview: 'Interviewing',
+        review: 'UnderReview',
+        interview: 'Interview',
         offer: 'Offered',
         accepted: 'Accepted',
         rejected: 'Rejected',
@@ -1319,6 +1327,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             status: statusMap[status],
             interviewNote: note,
             reason: note,
+            offerPositionTitle: offer?.positionTitle,
+            offerMentorUserId: offer?.mentorUserId,
+            offerStartDate: offer ? `${offer.startDate}T00:00:00.000Z` : undefined,
+            offerEndDate: offer ? `${offer.endDate}T00:00:00.000Z` : undefined,
           }),
         'Đã cập nhật trạng thái ứng viên.',
       );

@@ -1,7 +1,9 @@
+using System.Data;
 using Internship.Domain.Entities;
 using InternshipEntity = Internship.Domain.Entities.Internship;
 using JobApplication = Internship.Domain.Entities.Application;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Internship.Application.Abstractions;
 
@@ -35,5 +37,8 @@ public interface IAppDbContext
     DbSet<KbChunk> KbChunks { get; }
     DbSet<ChatSession> ChatSessions { get; }
     DbSet<ChatMessage> ChatMessages { get; }
+    Task<IDbContextTransaction?> BeginTransactionAsync(IsolationLevel isolationLevel, CancellationToken cancellationToken = default);
+    Task LockStudentApplicationsAsync(Guid studentId, CancellationToken cancellationToken = default);
+    Task<bool> TryReserveJobPostQuotaAsync(Guid jobPostId, CancellationToken cancellationToken = default);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
