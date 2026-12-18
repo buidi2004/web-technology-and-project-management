@@ -17,7 +17,7 @@ public class DashboardServiceTests
         var me = new FakeCurrentUser();
         var clock = new FakeTimeProvider(new DateTimeOffset(2027, 3, 21, 9, 0, 0, TimeSpan.Zero));
         var notifier = new Notifier(db, me);
-        var files = new FileService(db, me, new MemoryStorage());
+        var files = new FileService(db, me, new MemoryStorage(), TestDb.CreateInternshipService(db, me));
         var periods = new PeriodService(db, notifier, clock, me);
         var internships = new InternshipService(db, me, notifier, periods, clock);
         var tracking = new TrackingService(db, me, notifier, internships, files, clock);
@@ -87,7 +87,7 @@ public class DashboardServiceTests
         var me = new FakeCurrentUser();
         var clock = new FakeTimeProvider(new DateTimeOffset(2027, 2, 10, 9, 0, 0, TimeSpan.Zero));
         var notifier = new Notifier(db, me);
-        var files = new FileService(db, me, new MemoryStorage());
+        var files = new FileService(db, me, new MemoryStorage(), TestDb.CreateInternshipService(db, me));
         var periods = new PeriodService(db, notifier, clock, me);
         var internships = new InternshipService(db, me, notifier, periods, clock);
         var tracking = new TrackingService(db, me, notifier, internships, files, clock);
@@ -132,7 +132,7 @@ public class DashboardServiceTests
         var me = new FakeCurrentUser();
         var clock = new FakeTimeProvider(new DateTimeOffset(2027, 3, 21, 9, 0, 0, TimeSpan.Zero));
         var notifier = new Notifier(db, me);
-        var files = new FileService(db, me, new MemoryStorage());
+        var files = new FileService(db, me, new MemoryStorage(), TestDb.CreateInternshipService(db, me));
         var periods = new PeriodService(db, notifier, clock, me);
         var internships = new InternshipService(db, me, notifier, periods, clock);
         var tracking = new TrackingService(db, me, notifier, internships, files, clock);

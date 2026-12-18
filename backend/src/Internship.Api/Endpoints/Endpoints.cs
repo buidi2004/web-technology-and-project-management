@@ -62,6 +62,12 @@ public static class EndpointRegistration
         admin.MapPut("/users/{id:guid}/status", async (Guid id, [FromBody] StatusBody b, AccountService s, CancellationToken ct) => { await s.SetStatusAsync(id, b.Status, ct); return Results.NoContent(); });
         admin.MapGet("/audit-logs", (string? entityType, string? entityId, int? page, int? pageSize, AdminService s, CancellationToken ct) => s.AuditAsync(entityType, entityId, page ?? 1, pageSize ?? 50, ct));
         admin.MapGet("/stats", (Guid? periodId, DashboardService s, CancellationToken ct) => s.AdminAsync(periodId, ct));
+        admin.MapGet("/email-outbox/failed", (int? take, AdminService s, CancellationToken ct) => s.FailedEmailDeliveriesAsync(take ?? 50, ct));
+        admin.MapPost("/email-outbox/{id:guid}/retry", async (Guid id, AdminService s, CancellationToken ct) =>
+        {
+            await s.RetryFailedEmailDeliveryAsync(id, ct);
+            return Results.NoContent();
+        });
         admin.MapGet("/lecturers", async (Internship.Application.Abstractions.IAppDbContext db, CancellationToken ct) =>
             await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
                 db.Lecturers.Select(l => new { l.UserId, l.LecturerCode, l.User.FullName, l.Department, l.Specialization, l.MaxStudents }), ct));

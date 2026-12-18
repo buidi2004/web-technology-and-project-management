@@ -9,7 +9,7 @@ namespace Internship.Application.Services;
 public sealed record AttachmentDto(Guid Id, string FileName, string Url, long SizeBytes, string Sha256, string Category);
 
 /// <summary>Upload file theo yêu cầu phi chức năng: chỉ PDF/DOCX/JPG/PNG, CV ≤ 5MB, báo cáo ≤ 20MB.</summary>
-public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileStorage storage)
+public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileStorage storage, InternshipService internships)
 {
     private static readonly Dictionary<string, (long Max, string[] Ext)> Rules = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -68,19 +68,105 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
     {
         var a = Guard.Found(await db.Attachments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct), "Tệp");
         var uid = me.GetRequiredUserId();
-        if (a.UploadedByUserId != uid && (a.Category == "cv" || a.Category == "company" && me.Role != Role.Admin))
+        if (me.Role != Role.Admin && a.UploadedByUserId != uid &&
+            !await CanReadLinkedFileAsync(a.Category, $"/api/files/{id}", a.UploadedByUserId, uid, ct))
+            throw new ForbiddenException("Bạn không có quyền tải tệp này");
+        return (storage.Open(a.StoredPath), a.FileName);
+    }
+
+    private async Task<bool> CanReadLinkedFileAsync(string category, string url, Guid uploaderId, Guid uid, CancellationToken ct)
+    {
+        switch (category.ToLowerInvariant())
         {
-            var url = $"/api/files/{id}";
-            var allowed = a.Category == "company"
-                ? await db.CompanyMembers.AnyAsync(m => m.UserId == uid && m.Company.ProofDocumentUrl == url, ct)
-                : await db.Applications.AnyAsync(x => x.StudentId == a.UploadedByUserId && x.CvUrl == url
+            case "acceptance":
+                return await HasInternshipAccessAsync(
+                    db.Internships.AsNoTracking().Where(x => x.AcceptanceLetterUrl == url).Select(x => x.Id), ct);
+            case "log":
+                return await HasInternshipAccessAsync(
+                    db.WeeklyLogs.AsNoTracking().Where(x => x.AttachmentUrl == url).Select(x => x.InternshipId), ct);
+            case "proposal":
+                return await HasInternshipAccessAsync(
+                    db.Reports.AsNoTracking().Where(x => x.FileUrl == url && x.Type == ReportType.Proposal).Select(x => x.InternshipId), ct);
+            case "report":
+                return await HasInternshipAccessAsync(
+                    db.Reports.AsNoTracking().Where(x => x.FileUrl == url && x.Type == ReportType.FinalReport).Select(x => x.InternshipId), ct);
+            case "evaluation":
+                return await CanReadEvaluationFileAsync(url, uid, ct);
+            case "certificate":
+                return await CanReadCertificateFileAsync(url, uid, ct);
+            case "cv":
+                return await db.Applications.AnyAsync(x => x.StudentId == uploaderId && x.CvUrl == url
                     && x.Student.CvShareConsent && x.Status != ApplicationStatus.Withdrawn
                     && x.Status != ApplicationStatus.Rejected && x.Status != ApplicationStatus.Expired
                     && x.JobPost.Company.VerifyStatus == CompanyVerifyStatus.Verified
                     && x.JobPost.Company.Members.Any(m => m.UserId == uid && m.MemberRole != CompanyMemberRole.Mentor), ct);
-            if (!allowed) throw new ForbiddenException("Bạn không có quyền tải tệp này");
+            case "company":
+                return await db.CompanyMembers.AnyAsync(m => m.UserId == uid && m.Company.ProofDocumentUrl == url, ct);
+            case "form":
+                return await db.FormTemplates.AsNoTracking().AnyAsync(x => x.FileUrl == url, ct);
+            case "kb":
+                var role = me.Role?.ToString();
+                if (role is null) return false;
+                var visibility = await db.KbDocuments.AsNoTracking()
+                    .Where(x => x.FileUrl == url && x.IsActive)
+                    .Select(x => x.VisibilityRoles)
+                    .ToListAsync(ct);
+                return visibility.Any(roles => KbVisibility.Split(roles).Contains(role, StringComparer.OrdinalIgnoreCase));
+            default:
+                return false;
         }
-        return (storage.Open(a.StoredPath), a.FileName);
+    }
+
+    private async Task<bool> CanReadEvaluationFileAsync(string url, Guid uid, CancellationToken ct)
+    {
+        var evaluations = await db.Evaluations.AsNoTracking()
+            .Where(x => x.SignedFileUrl == url)
+            .Select(x => new { x.InternshipId, x.EvaluatorId, x.EvaluatorRole, x.IsDraft })
+            .ToListAsync(ct);
+        if (evaluations.Count != 1) return false;
+        var evaluation = evaluations[0];
+
+        InternshipAccessInfo access;
+        try { access = await internships.AuthorizeReadAsync(evaluation.InternshipId, ct); }
+        catch (ForbiddenException) { return false; }
+
+        return me.Role switch
+        {
+            Role.Student => access.IsScorePublished && !evaluation.IsDraft,
+            Role.CompanyMember => evaluation.EvaluatorRole == EvaluatorRole.Company,
+            Role.Lecturer => evaluation.EvaluatorId == uid || access.LecturerId == uid,
+            _ => false
+        };
+    }
+
+    private async Task<bool> CanReadCertificateFileAsync(string url, Guid uid, CancellationToken ct)
+    {
+        var records = await db.BlockchainRecords.AsNoTracking()
+            .Where(x => x.FileUrl == url)
+            .Select(x => x.InternshipId)
+            .ToListAsync(ct);
+        foreach (var id in records)
+        {
+            InternshipAccessInfo access;
+            try { access = await internships.AuthorizeReadAsync(id, ct); }
+            catch (ForbiddenException) { continue; }
+            if (me.Role != Role.Lecturer || access.LecturerId == uid) return true;
+        }
+        return false;
+    }
+
+    private async Task<bool> HasInternshipAccessAsync(IQueryable<Guid> internshipIds, CancellationToken ct)
+    {
+        foreach (var id in await internshipIds.Distinct().ToListAsync(ct))
+        {
+            try
+            {
+                await internships.AuthorizeReadAsync(id, ct);
+                return true;
+            }
+            catch (ForbiddenException) { }
+        }
+        return false;
     }
 
     public async Task<Attachment> GetAsync(Guid id, string? category, CancellationToken ct)

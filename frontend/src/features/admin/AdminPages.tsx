@@ -1809,14 +1809,17 @@ export function AdminStatsPage() {
   const [periodId, setPeriodId] = useState('');
   const [remoteStats, setRemoteStats] = useState<AdminStatsDto | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
+  const [statsError, setStatsError] = useState('');
 
   const loadStats = useCallback(async (pid: string) => {
     setLoadingStats(true);
     try {
       const res = (await api.adminStats(pid || undefined)) as AdminStatsDto;
       setRemoteStats(res);
+      setStatsError('');
     } catch {
       setRemoteStats(null);
+      setStatsError('Không tải được thống kê từ máy chủ. Vui lòng thử lại.');
     } finally {
       setLoadingStats(false);
     }
@@ -1904,6 +1907,7 @@ export function AdminStatsPage() {
         </div>
       }
     >
+      {statsError && <p role="alert" className="text-sm text-destructive">{statsError}</p>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="SV đăng ký / Có chỗ"

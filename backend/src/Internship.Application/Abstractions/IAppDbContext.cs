@@ -24,6 +24,7 @@ public interface IAppDbContext
     DbSet<CompanyFeedback> CompanyFeedbacks { get; }
     DbSet<ChangeRequest> ChangeRequests { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<NotificationEmailOutbox> NotificationEmailOutboxes { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<Attachment> Attachments { get; }
     DbSet<FormTemplate> FormTemplates { get; }

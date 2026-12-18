@@ -686,7 +686,7 @@ public class InternshipServiceTests
         await c.Db.SaveChangesAsync();
 
         var notifier = new Notifier(c.Db, c.Me);
-        var files = new FileService(c.Db, c.Me, new MemoryStorage());
+        var files = new FileService(c.Db, c.Me, new MemoryStorage(), c.Svc);
         var tracking = new TrackingService(c.Db, c.Me, notifier, c.Svc, files, c.Clock);
 
         c.Me.UserId = uSv.Id; c.Me.Role = Role.Student;

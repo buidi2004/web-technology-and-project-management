@@ -7,6 +7,7 @@ using Internship.Infrastructure.Storage;
 using Internship.Infrastructure.Persistence;
 using Internship.Infrastructure.Rag;
 using Internship.Infrastructure.Services;
+using Internship.Infrastructure.Email;
 using Internship.Application.Services.Rag;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -33,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<KnowledgeBaseSeeder>();
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<GmailSmtpOptions>(configuration.GetSection(GmailSmtpOptions.SectionName));
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -51,6 +53,8 @@ public static class DependencyInjection
         }
         services.AddHostedService<BlockchainWorker>();
         services.AddHostedService<MaintenanceWorker>();
+        services.AddScoped<INotificationEmailSender, GmailSmtpEmailSender>();
+        services.AddHostedService<NotificationEmailWorker>();
 
         AddRag(services, configuration);
 

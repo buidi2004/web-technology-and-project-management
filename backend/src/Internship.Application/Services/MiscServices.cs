@@ -9,6 +9,7 @@ namespace Internship.Application.Services;
 
 public sealed record NotificationDto(Guid Id, string Title, string Message, string Type, string? ReferenceId, bool IsRead, DateTime CreatedAt);
 public sealed record AuditLogDto(Guid Id, string? ActorEmail, string Action, string EntityType, string EntityId, string? OldValuesJson, string? NewValuesJson, string? Reason, DateTime CreatedAt);
+public sealed record FailedEmailDeliveryDto(Guid Id, Guid NotificationId, string Email, string Title, int AttemptCount, DateTime? LastAttemptAt);
 public sealed record FormTemplateRequest(string Title, string Category, string? Description, Guid AttachmentId);
 public sealed record BroadcastRequest(string Title, string Message, Guid? PeriodId = null);
 
@@ -86,6 +87,33 @@ public sealed class NotificationService(IAppDbContext db, ICurrentUserService me
 
 public sealed class AdminService(IAppDbContext db, ICurrentUserService me, FileService files)
 {
+    public async Task<IReadOnlyList<FailedEmailDeliveryDto>> FailedEmailDeliveriesAsync(int take, CancellationToken ct)
+    {
+        var retryBefore = DateTime.UtcNow.Subtract(NotificationEmailOutbox.RetryDelay);
+        return await (from delivery in db.NotificationEmailOutboxes.AsNoTracking()
+               join notification in db.Notifications.AsNoTracking() on delivery.NotificationId equals notification.Id
+               join user in db.Users.AsNoTracking() on notification.UserId equals user.Id
+               where delivery.SentAt == null
+                   && delivery.AttemptCount >= NotificationEmailOutbox.MaxAttempts
+                   && delivery.LastAttemptAt <= retryBefore
+               orderby delivery.LastAttemptAt descending
+               select new FailedEmailDeliveryDto(delivery.Id, notification.Id, user.Email, notification.Title,
+                   delivery.AttemptCount, delivery.LastAttemptAt))
+            .Take(Math.Clamp(take, 1, 200))
+            .ToListAsync(ct);
+    }
+
+    public async Task RetryFailedEmailDeliveryAsync(Guid id, CancellationToken ct)
+    {
+        var delivery = Guard.Found(await db.NotificationEmailOutboxes.FirstOrDefaultAsync(x => x.Id == id, ct), "Email lỗi");
+        if (delivery.SentAt is not null || delivery.AttemptCount < NotificationEmailOutbox.MaxAttempts
+            || delivery.LastAttemptAt > DateTime.UtcNow.Subtract(NotificationEmailOutbox.RetryDelay))
+            throw new ConflictException("Chỉ có thể gửi lại email đã hết số lần thử và không còn đang xử lý");
+        delivery.AttemptCount = 0;
+        delivery.LastAttemptAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+    }
+
     public Task<PagedResult<AuditLogDto>> AuditAsync(string? entityType, string? entityId, int page, int pageSize, CancellationToken ct)
     {
         var q = db.AuditLogs.AsNoTracking().AsQueryable();

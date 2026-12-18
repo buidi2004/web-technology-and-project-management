@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CompanyFeedback> CompanyFeedbacks => Set<CompanyFeedback>();
     public DbSet<ChangeRequest> ChangeRequests => Set<ChangeRequest>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationEmailOutbox> NotificationEmailOutboxes => Set<NotificationEmailOutbox>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<FormTemplate> FormTemplates => Set<FormTemplate>();
@@ -153,10 +154,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Lecturer).WithMany(x => x.SupervisedInternships).HasForeignKey(x => x.LecturerId);
             e.HasOne(x => x.Reviewer).WithMany(x => x.ReviewedInternships).HasForeignKey(x => x.ReviewerId);
             e.Ignore(x => x.TotalWeeks);
-            e.Property(x => x.CompanyScore).HasPrecision(4, 1);
-            e.Property(x => x.ProcessScore).HasPrecision(4, 1);
-            e.Property(x => x.ReportScore).HasPrecision(4, 1);
-            e.Property(x => x.ReviewerScore).HasPrecision(4, 1);
+            e.Property(x => x.CompanyScore).HasPrecision(4, 2);
+            e.Property(x => x.ProcessScore).HasPrecision(4, 2);
+            e.Property(x => x.ReportScore).HasPrecision(4, 2);
+            e.Property(x => x.ReviewerScore).HasPrecision(4, 2);
             e.Property(x => x.FinalScore).HasPrecision(4, 1);
         });
         b.Entity<WeeklyLog>(e =>
@@ -174,7 +175,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.HasIndex(x => new { x.InternshipId, x.EvaluatorRole }).IsUnique();
             e.Property(x => x.EvaluatorRole).HasConversion<string>().HasMaxLength(30);
-            e.Property(x => x.Score).HasPrecision(4, 1);
+            e.Property(x => x.Score).HasPrecision(4, 2);
         });
         b.Entity<ChangeRequest>(e =>
         {
@@ -196,6 +197,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.UserId, x.IsRead });
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
             e.Property(x => x.Channel).HasConversion<string>().HasMaxLength(20);
+        });
+        b.Entity<NotificationEmailOutbox>(e =>
+        {
+            e.HasIndex(x => new { x.SentAt, x.LastAttemptAt });
+            e.HasOne<Notification>().WithOne()
+                .HasForeignKey<NotificationEmailOutbox>(x => x.NotificationId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<AuditLog>(e =>
         {

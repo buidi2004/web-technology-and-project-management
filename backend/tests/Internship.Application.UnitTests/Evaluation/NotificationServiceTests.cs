@@ -135,4 +135,57 @@ public class NotificationServiceTests
         foreach (var ev in events)
             Assert.Contains(saved, n => n.Type == ev);
     }
+
+    [Fact]
+    public async Task Notifier_queues_email_outbox_only_for_email_channels()
+    {
+        var db = TestDb.Create();
+        var me = new FakeCurrentUser();
+        var notifier = new Notifier(db, me);
+        var (user, _) = TestDb.AddStudent(db, "SV_EMAIL");
+
+        notifier.Notify(user.Id, "Web", "body", "test", channel: NotificationChannel.Web);
+        notifier.Notify(user.Id, "Email", "body", "test", channel: NotificationChannel.Email);
+        notifier.Notify(user.Id, "Both", "body", "test", channel: NotificationChannel.Both);
+        await db.SaveChangesAsync();
+
+        var emailNotificationIds = await db.Notifications
+            .Where(x => x.Channel != NotificationChannel.Web)
+            .Select(x => x.Id)
+            .ToListAsync();
+        Assert.Equal(2, await db.NotificationEmailOutboxes.CountAsync());
+        Assert.All(await db.NotificationEmailOutboxes.ToListAsync(),
+            delivery => Assert.Contains(delivery.NotificationId, emailNotificationIds));
+    }
+
+    [Fact]
+    public async Task Admin_can_list_and_retry_only_permanently_failed_email_deliveries()
+    {
+        var db = TestDb.Create();
+        var admin = new User { Email = "admin@dthu.edu.vn", Username = "admin_email", FullName = "Admin", Role = Role.Admin };
+        var recipient = new User { Email = "student@dthu.edu.vn", Username = "email_student", FullName = "Student", Role = Role.Student };
+        db.Users.AddRange(admin, recipient);
+        var notification = new Notification { UserId = recipient.Id, Title = "Điểm mới", Message = "Đã công bố", Channel = NotificationChannel.Email };
+        var delivery = new NotificationEmailOutbox
+        {
+            NotificationId = notification.Id,
+            AttemptCount = NotificationEmailOutbox.MaxAttempts,
+            LastAttemptAt = DateTime.UtcNow.Subtract(NotificationEmailOutbox.RetryDelay).AddMinutes(-1)
+        };
+        db.Notifications.Add(notification);
+        db.NotificationEmailOutboxes.Add(delivery);
+        await db.SaveChangesAsync();
+
+        var me = new FakeCurrentUser(admin.Id, Role.Admin);
+        var files = new FileService(db, me, new MemoryStorage(), TestDb.CreateInternshipService(db, me));
+        var service = new AdminService(db, me, files);
+        var failed = await service.FailedEmailDeliveriesAsync(50, default);
+        Assert.Single(failed);
+        Assert.Equal(recipient.Email, failed[0].Email);
+
+        await service.RetryFailedEmailDeliveryAsync(delivery.Id, default);
+        Assert.Equal(0, delivery.AttemptCount);
+        Assert.True(delivery.LastAttemptAt > DateTime.UtcNow.Subtract(NotificationEmailOutbox.RetryDelay));
+        await Assert.ThrowsAsync<ConflictException>(() => service.RetryFailedEmailDeliveryAsync(delivery.Id, default));
+    }
 }

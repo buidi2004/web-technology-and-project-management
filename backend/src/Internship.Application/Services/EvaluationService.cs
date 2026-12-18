@@ -30,11 +30,12 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
             new("Kết quả công việc", 20), new("Giao tiếp, làm việc nhóm", 10)
         ],
         EvaluatorRole.LecturerProcess => [new("Quá trình thực tập", 100)],
-        _ =>
+        EvaluatorRole.LecturerReport or EvaluatorRole.Reviewer =>
         [
             new("Hiểu biết về đơn vị và công việc", 20), new("Nội dung chuyên môn, giải quyết vấn đề", 40),
             new("Hình thức trình bày, đúng mẫu", 20), new("Bài học rút ra, đề xuất", 20)
-        ]
+        ],
+        _ => throw new BadRequestException("Vai trò đánh giá không hợp lệ")
     };
 
     private static EvaluationDto ToDto(Evaluation e) => new(e.Id, e.InternshipId, e.EvaluatorRole,
@@ -43,6 +44,7 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
 
     public async Task<EvaluationDto> SaveAsync(EvaluationRequest r, CancellationToken ct)
     {
+        if (!Enum.IsDefined(r.Role)) throw new BadRequestException("Vai trò đánh giá không hợp lệ");
         var i = await internships.LoadForUserAsync(r.InternshipId, ct);
         var cfg = i.Period.GetConfig();
         var now = clock.GetUtcNow().UtcDateTime;
@@ -78,6 +80,8 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
                 if (cfg.ReviewerWeight <= 0) throw new BadRequestException("Đợt này không có điểm phản biện");
                 if (i.Status != InternshipStatus.Grading) throw new ConflictException("Chỉ chấm trong giai đoạn chấm điểm");
                 break;
+            default:
+                throw new BadRequestException("Vai trò đánh giá không hợp lệ");
         }
         if (i.IsScoreLocked) throw new ConflictException("Điểm đã được chốt, cần Giáo vụ mở khóa");
 
@@ -114,7 +118,17 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
         var e = existing ?? db.Evaluations.Add(new Evaluation { InternshipId = i.Id, EvaluatorId = uid, EvaluatorRole = r.Role }).Entity;
         e.EvaluatorId = uid;
         e.CriteriaJson = JsonSerializer.Serialize(scores, Json); e.Score = total; e.Comment = r.Comment;
-        if (r.SignedFileAttachmentId is { } aid) { await files.GetAsync(aid, "evaluation", ct); e.SignedFileUrl = $"/api/files/{aid}"; }
+        if (r.SignedFileAttachmentId is { } aid)
+        {
+            var attachment = await files.GetAsync(aid, "evaluation", ct);
+            if (attachment.UploadedByUserId != uid) throw new ForbiddenException("Tệp đánh giá không thuộc về bạn");
+            var fileUrl = $"/api/files/{aid}";
+            var otherEvaluations = db.Evaluations.Where(x => x.SignedFileUrl == fileUrl);
+            if (existing is not null) otherEvaluations = otherEvaluations.Where(x => x.Id != existing.Id);
+            if (await otherEvaluations.AnyAsync(ct))
+                throw new ConflictException("Tệp đánh giá đã được gắn với một phiếu khác");
+            e.SignedFileUrl = fileUrl;
+        }
         e.IsDraft = !r.Submit; e.IsLocked = r.Submit; e.SubmittedAt = r.Submit ? now : null;
 
         if (r.Submit)
@@ -182,7 +196,7 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
         foreach (var i in list)
         {
             i.IsScorePublished = true; i.ScorePublishedAt = now;
-            notifier.Notify(i.StudentId, "Công bố điểm thực tập", $"Điểm tổng kết: {i.FinalScore:0.0}", "EvaluationPublished", i.Id.ToString());
+            notifier.Notify(i.StudentId, "Công bố điểm thực tập", FormattableString.Invariant($"Điểm tổng kết: {i.FinalScore:0.0}"), "EvaluationPublished", i.Id.ToString());
         }
         notifier.Audit("PublishScores", "InternshipPeriod", periodId, newValues: new { count = list.Count });
         await db.SaveChangesAsync(ct);
@@ -195,7 +209,7 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
         if (!i.IsScoreLocked) throw new ConflictException("Cần chốt điểm trước khi công bố");
         if (i.IsScorePublished) return;
         i.IsScorePublished = true; i.ScorePublishedAt = clock.GetUtcNow().UtcDateTime;
-        notifier.Notify(i.StudentId, "Công bố điểm thực tập", $"Điểm tổng kết: {i.FinalScore:0.0}", "EvaluationPublished", i.Id.ToString());
+        notifier.Notify(i.StudentId, "Công bố điểm thực tập", FormattableString.Invariant($"Điểm tổng kết: {i.FinalScore:0.0}"), "EvaluationPublished", i.Id.ToString());
         notifier.Audit("PublishScore", "Internship", i.Id);
         await db.SaveChangesAsync(ct);
     }

@@ -53,7 +53,7 @@ flowchart LR
 
 > **Mô tả luồng E2E liên thông (Text fallback):** Luồng kiểm thử liên thông đi qua toàn bộ 5 phân hệ từ TV2 (tạo/mở đợt, kiểm tra tín chỉ) → TV3 (doanh nghiệp xác thực, đăng tin, gửi Offer 72h) → TV4 (lưu tệp đính kèm, nhật ký hệ thống) → TV1 (duyệt đăng ký, phân công GVHD/GVPB, duyệt nhật ký >= 80% & báo cáo cuối) → TV5 (chấm rubric, chốt `BR-14`/`BR-27`, công bố `EvaluationPublished`, mở khóa `BR-15`/`BR-19`) → TV1 (cấp & xác minh chứng nhận Blockchain trên Polygon Amoy).
 
-- Kịch bản tự động chuyên biệt cho TV5: [acceptance_tv5.py](../backend/tests/e2e/acceptance_tv5.py) (`TV5-E2E-01` .. `TV5-E2E-10`, bao gồm ma trận Negative RBAC cho 4 vai trò `Admin`, `Lecturer`, `CompanyMember`, `Student` và Khách chưa đăng nhập `401`).
+- Kịch bản tự động chuyên biệt cho TV5: [acceptance_tv5.py](../backend/tests/e2e/acceptance_tv5.py) (`TV5-E2E-01` .. `TV5-E2E-10`, bao gồm ma trận Negative RBAC và fixture SV001/SV002). Ca BR-19 cần `TV5_UNLOCK_INTERNSHIP_ID` trỏ tới hồ sơ riêng đã có chứng nhận hiệu lực; thiếu fixture được tính là FAIL.
 - Kịch bản liên thông InMemory toàn hệ thống đã tích hợp sẵn trong solution: [InternshipEndToEndWorkflowTests.cs](../backend/tests/Internship.Application.UnitTests/Internship/InternshipEndToEndWorkflowTests.cs).
 
 ### 2.3 Kịch bản Kiểm thử Tải Cao điểm 500 CCU
@@ -89,7 +89,7 @@ docker compose up -d sqlserver
 dotnet run --project backend/src/Internship.Api --launch-profile http
 
 # 4. Chạy bộ nghiệm thu E2E TV5 (10 nhóm ca kiểm thử + Negative RBAC)
-BASE=http://127.0.0.1:5000/api python3 backend/tests/e2e/acceptance_tv5.py
+TV5_UNLOCK_INTERNSHIP_ID=YOUR_TEST_INTERNSHIP_GUID BASE=http://127.0.0.1:5000/api python3 backend/tests/e2e/acceptance_tv5.py
 
 # 5. Chạy kiểm thử tải 500 CCU (chọn k6 hoặc Python thuần)
 k6 run -e BASE_URL=http://127.0.0.1:5000/api backend/tests/load/load_test_500ccu.js
@@ -105,3 +105,12 @@ BASE=http://127.0.0.1:5000/api CCU=500 REQUESTS_PER_USER=4 python3 backend/tests
 - [x] **NotificationService & Notifier:** Hoàn thiện `MarkReadAsync` tương thích cả SQL Server (`ExecuteUpdateAsync`) & InMemory, mở `BroadcastToMyStudentsAsync` cho `Lecturer`/`Admin` kèm Unit Test chống IDOR và ma trận 6 sự kiện dùng chung.
 - [x] **DashboardService & Frontend (6 màn hình):** Đồng bộ bộ tiêu chí Rubric FE ↔ BE, tách đủ 3 chế độ chấm GV, nối upload tệp phiếu đánh giá ký tên, hoàn thiện `AdminGradesPage` (chốt điểm, công bố cả đợt, xử lý thiếu phiếu DN `BR-28`, mở khóa `BR-15`), nối `GET /api/admin/stats` trên `AdminStatsPage`, siết `BR-16` trên `MyResultsPage` và sửa lỗi lọc thông báo `AdminDashboard`.
 - [x] **Kế hoạch QA & Kiểm thử tải (500 CCU):** Bàn giao kịch bản E2E [acceptance_tv5.py](../backend/tests/e2e/acceptance_tv5.py), kịch bản tải 500 CCU ([load_test_500ccu.js](../backend/tests/load/load_test_500ccu.js) & [load_test_500ccu.py](../backend/tests/load/load_test_500ccu.py)) và báo cáo này (`docs/BaoCao_ThanhVien5.md`).
+
+## 5. Bổ sung sửa lỗi TV5 trên nhánh làm việc
+
+- Điểm rubric/thành phần và `Evaluation.Score` lưu đủ 2 chữ số thập phân; nâng schema SQL Server cũ khi khởi tạo database kiểu `EnsureCreated`.
+- Tải tệp chỉ cho uploader, Admin hoặc người có quyền trên hồ sơ được liên kết; tệp phiếu đánh giá phải thuộc người chấm và không được gắn vào nhiều phiếu.
+- Email `Email`/`Both` được ghi vào outbox và gửi qua Gmail SMTP; Admin có API xem/gửi lại email hết lượt thử. Cấu hình `Gmail__Address` và `Gmail__AppPassword`; chưa gửi thử tới Gmail thật.
+- `AdminStatsPage` hiển thị lỗi khi API thống kê thất bại; E2E đánh FAIL khi thiếu fixture SV001/SV002 hoặc fixture riêng `TV5_UNLOCK_INTERNSHIP_ID`.
+- Xác minh trong phiên này: backend unit test `168/168` đạt; API build và frontend production build đạt; `oxlint src` chạy đạt nhưng còn cảnh báo sẵn trong workspace.
+- Chưa xác minh: E2E/k6 chưa chạy do thiếu Python/k6; chưa dùng SQL Server thật để kiểm tra nâng schema; Gmail SMTP chưa thử với thông tin xác thực thật.

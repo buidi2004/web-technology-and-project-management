@@ -3,7 +3,7 @@
 trên API ASP.NET Core (.NET 10) + SQL Server 2022 thật.
 
 Cách chạy:
-  BASE=http://127.0.0.1:5000/api python3 backend/tests/e2e/acceptance_tv5.py
+  TV5_UNLOCK_INTERNSHIP_ID=<fixture-guid> BASE=http://127.0.0.1:5000/api python3 backend/tests/e2e/acceptance_tv5.py
 """
 import json
 import os
@@ -75,6 +75,10 @@ def main():
 
     sv1_intern = next((x for x in items if x.get("studentCode") == "SV001"), None)
     sv2_intern = next((x for x in items if x.get("studentCode") == "SV002"), None)
+    check("TV5-E2E-FIXTURE-01", "Seed fixture SV001 có hồ sơ thực tập", sv1_intern is not None,
+          sv1_intern.get("id") if sv1_intern else "missing SV001 internship")
+    check("TV5-E2E-FIXTURE-02", "Seed fixture SV002 có hồ sơ thực tập", sv2_intern is not None,
+          sv2_intern.get("id") if sv2_intern else "missing SV002 internship")
 
     # TV5-E2E-04: BR-16 bảo mật điểm trước công bố + chống IDOR xem phiếu đánh giá
     if sv1_intern:
@@ -86,11 +90,16 @@ def main():
         c_unpub, evals_sv2 = curl("GET", f"/evaluations/internship/{sv2_intern['id']}", sv2_tok)
         check("TV5-E2E-05", "BR-16 ẩn điểm chưa công bố với SV002", c_unpub == 200 and evals_sv2 == [], f"HTTP {c_unpub}, count={len(evals_sv2) if isinstance(evals_sv2, list) else 'err'}")
 
-    # TV5-E2E-06: BR-15 & BR-19 kiểm tra ràng buộc mở khóa điểm (thiếu lý do 400; có cert hiệu lực 409)
-    if sv1_intern:
-        c_empty, _ = curl("POST", f"/evaluations/internship/{sv1_intern['id']}/unlock", admin_tok, {"reason": "   "})
-        c_cert, body_cert = curl("POST", f"/evaluations/internship/{sv1_intern['id']}/unlock", admin_tok, {"reason": "Kiểm thử BR-19"})
-        check("TV5-E2E-06", "BR-15 thiếu lý do (400) & BR-19 chặn mở khóa khi còn cert", c_empty == 400 and c_cert in (409, 204), f"empty={c_empty}, unlock={c_cert}, detail={body_cert}")
+    # TV5-E2E-06: BR-15 & BR-19 chỉ dùng hồ sơ riêng đã có chứng nhận hiệu lực.
+    unlock_id = os.environ.get("TV5_UNLOCK_INTERNSHIP_ID")
+    if unlock_id:
+        c_empty, _ = curl("POST", f"/evaluations/internship/{unlock_id}/unlock", admin_tok, {"reason": "   "})
+        c_cert, body_cert = curl("POST", f"/evaluations/internship/{unlock_id}/unlock", admin_tok, {"reason": "Kiểm thử BR-19"})
+        check("TV5-E2E-06", "BR-15 thiếu lý do (400) & BR-19 chặn hồ sơ có cert hiệu lực (409)",
+              c_empty == 400 and c_cert == 409, f"empty={c_empty}, unlock={c_cert}, detail={body_cert}")
+    else:
+        check("TV5-E2E-06", "Cần fixture riêng có chứng nhận hiệu lực cho BR-19", False,
+              "missing TV5_UNLOCK_INTERNSHIP_ID")
 
     # TV5-E2E-07: Trung tâm thông báo — lọc chưa đọc, chống IDOR đánh dấu đọc chéo, broadcast GVHD & Admin
     c_br_gv, br_gv = curl("POST", "/notifications/broadcast", gv1_tok, {"title": "TV5 QA Broadcast GV", "message": "Nhắc kiểm tra điểm quá trình"})

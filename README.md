@@ -164,4 +164,4 @@ docker compose down -v              # Tắt + xóa volume (seed lại dữ liệ
 - **Ngôn ngữ**: mã nguồn/API dùng tiếng Anh, giao diện và thông báo cho người dùng dùng tiếng Việt.
 - **UI**: tái sử dụng component trong `frontend/src/components/ui` và `blocks` (`dthu-ui`).
 - **Migration**: tạo migration mới bằng `dotnet ef` (không sửa các file migration đã commit).
-- **Bảo mật cấu hình**: `appsettings.json` chỉ dùng cho môi trường dev; production cấu hình qua biến môi trường (`ConnectionStrings__Default`, `Jwt__Key`, `Blockchain__PrivateKey`).
+- **Bảo mật cấu hình**: `appsettings.json` chỉ dùng cho môi trường dev; production cấu hình qua biến môi trường (`ConnectionStrings__Default`, `Jwt__Key`, `Blockchain__PrivateKey`). Để bật email Gmail, cấu hình `Gmail__Address` và `Gmail__AppPassword` (Google App Password); nếu để trống, email được giữ trong hàng đợi.

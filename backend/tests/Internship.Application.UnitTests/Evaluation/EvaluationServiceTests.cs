@@ -37,7 +37,7 @@ public class EvaluationServiceTests
         var clock = new FakeTimeProvider(startUtc);
         var notifier = new Notifier(db, me);
         var storage = new MemoryStorage();
-        var files = new FileService(db, me, storage);
+        var files = new FileService(db, me, storage, TestDb.CreateInternshipService(db, me));
         var periods = new PeriodService(db, notifier, clock, me);
         var internships = new InternshipService(db, me, notifier, periods, clock);
         var evals = new EvaluationService(db, me, notifier, internships, files, clock);
@@ -103,6 +103,50 @@ public class EvaluationServiceTests
         var template = EvaluationService.TemplateFor(role);
         Assert.NotEmpty(template);
         Assert.Equal(100m, template.Sum(t => t.Weight));
+    }
+
+    [Fact]
+    public async Task TemplateFor_and_SaveAsync_reject_invalid_evaluator_roles()
+    {
+        var invalidRole = (EvaluatorRole)999;
+        Assert.Throws<BadRequestException>(() => EvaluationService.TemplateFor(invalidRole));
+
+        var c = await CreateAsync();
+        await Assert.ThrowsAsync<BadRequestException>(() => c.Evals.SaveAsync(new EvaluationRequest(
+            c.Internship.Id, invalidRole, [], null, true, null), default));
+    }
+
+    [Fact]
+    public async Task SaveAsync_rejects_signed_files_owned_by_another_user_and_previously_used_files()
+    {
+        var c = await CreateAsync();
+        c.Me.UserId = c.CompanyUser.Id;
+        c.Me.Role = Role.CompanyMember;
+
+        var foreignOwner = new User { Email = "other@company.vn", Username = "other-owner", FullName = "Other", Role = Role.CompanyMember };
+        var foreignFile = new Attachment
+        {
+            UploadedByUserId = foreignOwner.Id, Category = "evaluation", FileName = "foreign.pdf",
+            StoredPath = "evaluation/foreign.pdf", ContentType = "application/pdf", SizeBytes = 10, Sha256Hash = new string('a', 64)
+        };
+        c.Db.Users.Add(foreignOwner);
+        c.Db.Attachments.Add(foreignFile);
+        await c.Db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => c.Evals.SaveAsync(new EvaluationRequest(
+            c.Internship.Id, EvaluatorRole.Company, UniformScores(EvaluatorRole.Company, 8m), null, false, foreignFile.Id), default));
+
+        using var ms = new MemoryStream("signed-pdf-bytes"u8.ToArray());
+        var ownedFile = await c.Files.UploadAsync(ms, "phieu.pdf", ms.Length, "evaluation", default);
+        c.Db.Evaluations.Add(new Internship.Domain.Entities.Evaluation
+        {
+            InternshipId = c.Internship.Id, EvaluatorId = c.ReviewerUser.Id, EvaluatorRole = EvaluatorRole.Reviewer,
+            SignedFileUrl = ownedFile.Url, CriteriaJson = "[]", Score = 0, IsDraft = true
+        });
+        await c.Db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<ConflictException>(() => c.Evals.SaveAsync(new EvaluationRequest(
+            c.Internship.Id, EvaluatorRole.Company, UniformScores(EvaluatorRole.Company, 8m), null, false, ownedFile.Id), default));
     }
 
     [Fact]
