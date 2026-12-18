@@ -158,7 +158,13 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
                 if (ownCompanyDoc) return;
 
                 var applicantCv = await db.Applications.AsNoTracking()
-                    .AnyAsync(ap => companyIds.Contains(ap.JobPost.CompanyId) && ap.CvUrl == url, ct);
+                    .AnyAsync(ap => companyIds.Contains(ap.JobPost.CompanyId)
+                        && ap.CvUrl == url
+                        && ap.Student.CvShareConsent
+                        && ap.Status != ApplicationStatus.Withdrawn
+                        && ap.Status != ApplicationStatus.Rejected
+                        && ap.Status != ApplicationStatus.Expired
+                        && ap.JobPost.Company.VerifyStatus != CompanyVerifyStatus.Locked, ct);
                 if (applicantCv) return;
 
                 var internDoc = await db.Internships.AsNoTracking().AnyAsync(

@@ -391,5 +391,54 @@ public sealed class PortalAndFileServiceTests
         var formLogs = await adminSvc.AuditAsync("AddFormTemplate", "FormTemplate", null, 1, 20, CancellationToken.None);
         Assert.Equal(1, formLogs.Total);
     }
+
+    [Fact]
+    public async Task OpenAsync_blocks_applicant_cv_when_withdrawn_unconsented_or_company_locked()
+    {
+        using var db = TestDb.Create();
+        var (uSv, sv) = TestDb.AddStudent(db, "SV_CV_GUARD");
+        sv.CvShareConsent = true;
+        var (company, uCo, _) = TestDb.AddCompany(db, "CV Guard Corp", "0305556667");
+        var period = TestDb.AddPeriod(db, InternshipType.Tttn);
+        var post = TestDb.AddJobPost(db, period, company);
+        await db.SaveChangesAsync();
+
+        var me = new FakeCurrentUser(uSv.Id, Role.Student);
+        var files = new FileService(db, me, new MemoryStorage());
+        var pdfBytes = Encoding.UTF8.GetBytes("%PDF-1.4 Student CV");
+        await using var sCv = new MemoryStream(pdfBytes);
+        var cv = await files.UploadAsync(sCv, "cv.pdf", pdfBytes.Length, "cv", CancellationToken.None);
+
+        var app = new Domain.Entities.Application
+        {
+            JobPostId = post.Id, JobPost = post, StudentId = uSv.Id, Student = sv,
+            CvUrl = cv.Url, Status = ApplicationStatus.UnderReview
+        };
+        db.Applications.Add(app);
+        await db.SaveChangesAsync();
+
+        // Đơn đang xử lý + đồng ý chia sẻ + DN Verified -> đọc được
+        me.UserId = uCo.Id;
+        me.Role = Role.CompanyMember;
+        var (stream, _) = await files.OpenAsync(cv.Id, CancellationToken.None);
+        Assert.True(stream.Length > 0);
+
+        // SV tắt CvShareConsent -> chặn 403
+        sv.CvShareConsent = false;
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<ForbiddenException>(() => files.OpenAsync(cv.Id, CancellationToken.None));
+
+        // Bật lại consent nhưng đơn đã rút -> chặn 403
+        sv.CvShareConsent = true;
+        app.Status = ApplicationStatus.Withdrawn;
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<ForbiddenException>(() => files.OpenAsync(cv.Id, CancellationToken.None));
+
+        // Đơn đang xử lý nhưng DN bị Locked -> chặn 403
+        app.Status = ApplicationStatus.UnderReview;
+        company.VerifyStatus = CompanyVerifyStatus.Locked;
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<ForbiddenException>(() => files.OpenAsync(cv.Id, CancellationToken.None));
+    }
 }
 
