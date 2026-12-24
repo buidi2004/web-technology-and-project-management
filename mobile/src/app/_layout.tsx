@@ -12,14 +12,15 @@ function useAuthRedirect() {
     if (checking) return;
 
     const current = segments[0];
-    const inAuthGroup = current === 'login' || current === 'register';
+    const inPublicAuthScreen = current === 'login' || current === 'register';
+    const isPublicVerifyScreen = current === 'scan';
 
-    if (!user && !inAuthGroup) {
+    if (!user && !inPublicAuthScreen && !isPublicVerifyScreen) {
       router.replace('/login');
       return;
     }
 
-    if (user && inAuthGroup) {
+    if (user && inPublicAuthScreen) {
       router.replace('/');
     }
   }, [user, checking, segments, router]);
@@ -29,7 +30,7 @@ function RootNavigator() {
   const { checking } = useAuth();
   useAuthRedirect();
 
-  if (checking) return <LoadingScreen label="Đang kiểm tra phiên đăng nhập..." />;
+  if (checking) return <LoadingScreen label="Đang kết nối Hệ thống Thực tập DThU..." />;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#f8fafc' } }}>

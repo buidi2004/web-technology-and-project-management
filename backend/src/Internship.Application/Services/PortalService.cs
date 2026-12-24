@@ -86,7 +86,7 @@ public sealed record PublicPortalDto(
     IReadOnlyList<PublicCompanyDto> Companies,
     PublicPortalStatsDto Stats);
 
-public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
+public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Notifier notifier)
 {
     public async Task<PublicPortalDto> GetPublicAsync(CancellationToken ct)
     {
@@ -150,12 +150,13 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
     public async Task<PortalNewsDto> CreateNewsAsync(PortalNewsRequest r, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(r.Title)) throw new BadRequestException("Tiêu đề tin tức không được trống");
+        var summary = (r.Summary ?? string.Empty).Trim();
         var entity = new PortalNews
         {
             Title = r.Title.Trim(),
             Category = string.IsNullOrWhiteSpace(r.Category) ? "Tin tức" : r.Category.Trim(),
-            Summary = r.Summary.Trim(),
-            Content = string.IsNullOrWhiteSpace(r.Content) ? r.Summary.Trim() : r.Content.Trim(),
+            Summary = summary,
+            Content = string.IsNullOrWhiteSpace(r.Content) ? summary : r.Content.Trim(),
             ImageUrl = string.IsNullOrWhiteSpace(r.ImageUrl) ? null : r.ImageUrl.Trim(),
             PublishedAt = r.PublishedAt ?? DateTime.UtcNow,
             IsPublished = r.IsPublished,
@@ -164,6 +165,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
             UpdatedByUserId = me.UserId
         };
         db.PortalNews.Add(entity);
+        notifier.Audit("CreatePortalNews", "PortalNews", entity.Id, newValues: new { entity.Title, entity.Category, entity.IsPublished });
         await db.SaveChangesAsync(ct);
         return ToDto(entity);
     }
@@ -173,16 +175,18 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
         var entity = await db.PortalNews.FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new NotFoundException("Không tìm thấy bài viết");
         if (string.IsNullOrWhiteSpace(r.Title)) throw new BadRequestException("Tiêu đề tin tức không được trống");
+        var oldValues = new { entity.Title, entity.Category, entity.IsPublished };
         entity.Title = r.Title.Trim();
         entity.Category = string.IsNullOrWhiteSpace(r.Category) ? "Tin tức" : r.Category.Trim();
-        entity.Summary = r.Summary.Trim();
-        entity.Content = string.IsNullOrWhiteSpace(r.Content) ? r.Summary.Trim() : r.Content.Trim();
+        entity.Summary = (r.Summary ?? string.Empty).Trim();
+        entity.Content = string.IsNullOrWhiteSpace(r.Content) ? entity.Summary : r.Content.Trim();
         entity.ImageUrl = string.IsNullOrWhiteSpace(r.ImageUrl) ? null : r.ImageUrl.Trim();
         if (r.PublishedAt.HasValue) entity.PublishedAt = r.PublishedAt.Value;
         entity.IsPublished = r.IsPublished;
         entity.IsFeatured = r.IsFeatured;
         if (!string.IsNullOrWhiteSpace(r.AuthorName)) entity.AuthorName = r.AuthorName.Trim();
         entity.UpdatedByUserId = me.UserId;
+        notifier.Audit("UpdatePortalNews", "PortalNews", entity.Id, oldValues, new { entity.Title, entity.Category, entity.IsPublished });
         await db.SaveChangesAsync(ct);
         return ToDto(entity);
     }
@@ -191,6 +195,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
     {
         var entity = await db.PortalNews.FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new NotFoundException("Không tìm thấy bài viết");
+        notifier.Audit("DeletePortalNews", "PortalNews", entity.Id, oldValues: new { entity.Title, entity.Category });
         db.PortalNews.Remove(entity);
         await db.SaveChangesAsync(ct);
     }
@@ -210,13 +215,14 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
         {
             Title = r.Title.Trim(),
             Category = string.IsNullOrWhiteSpace(r.Category) ? "Sinh viên thực tập" : r.Category.Trim(),
-            Caption = r.Caption.Trim(),
+            Caption = (r.Caption ?? string.Empty).Trim(),
             ImageUrl = r.ImageUrl.Trim(),
             TakenAt = string.IsNullOrWhiteSpace(r.TakenAt) ? null : r.TakenAt.Trim(),
             IsPublished = r.IsPublished,
             SortOrder = r.SortOrder
         };
         db.GalleryPhotos.Add(entity);
+        notifier.Audit("CreateGalleryPhoto", "GalleryPhoto", entity.Id, newValues: new { entity.Title, entity.Category, entity.IsPublished });
         await db.SaveChangesAsync(ct);
         return ToDto(entity);
     }
@@ -227,13 +233,15 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
             ?? throw new NotFoundException("Không tìm thấy hình ảnh");
         if (string.IsNullOrWhiteSpace(r.Title) || string.IsNullOrWhiteSpace(r.ImageUrl))
             throw new BadRequestException("Tiêu đề và đường dẫn ảnh không được trống");
+        var oldValues = new { entity.Title, entity.Category, entity.IsPublished };
         entity.Title = r.Title.Trim();
         entity.Category = string.IsNullOrWhiteSpace(r.Category) ? "Sinh viên thực tập" : r.Category.Trim();
-        entity.Caption = r.Caption.Trim();
+        entity.Caption = (r.Caption ?? string.Empty).Trim();
         entity.ImageUrl = r.ImageUrl.Trim();
         entity.TakenAt = string.IsNullOrWhiteSpace(r.TakenAt) ? null : r.TakenAt.Trim();
         entity.IsPublished = r.IsPublished;
         entity.SortOrder = r.SortOrder;
+        notifier.Audit("UpdateGalleryPhoto", "GalleryPhoto", entity.Id, oldValues, new { entity.Title, entity.Category, entity.IsPublished });
         await db.SaveChangesAsync(ct);
         return ToDto(entity);
     }
@@ -242,6 +250,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me)
     {
         var entity = await db.GalleryPhotos.FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new NotFoundException("Không tìm thấy hình ảnh");
+        notifier.Audit("DeleteGalleryPhoto", "GalleryPhoto", entity.Id, oldValues: new { entity.Title, entity.ImageUrl });
         db.GalleryPhotos.Remove(entity);
         await db.SaveChangesAsync(ct);
     }

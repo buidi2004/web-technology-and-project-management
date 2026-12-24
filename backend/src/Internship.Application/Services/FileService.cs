@@ -8,7 +8,7 @@ namespace Internship.Application.Services;
 
 public sealed record AttachmentDto(Guid Id, string FileName, string Url, long SizeBytes, string Sha256, string Category);
 
-/// <summary>Upload file theo yêu cầu phi chức năng: chỉ PDF/DOCX/JPG/PNG, CV ≤ 5MB, báo cáo ≤ 20MB.</summary>
+/// <summary>Upload file theo yêu cầu phi chức năng: chỉ PDF/DOCX/JPG/PNG, CV ≤ 5MB, biểu mẫu ≤ 10MB, báo cáo ≤ 20MB.</summary>
 public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileStorage storage, InternshipService internships)
 {
     private static readonly Dictionary<string, (long Max, string[] Ext)> Rules = new(StringComparer.OrdinalIgnoreCase)
@@ -23,19 +23,38 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
         ["form"] = (10 << 20, [".pdf", ".docx"]),
     };
 
-    public static bool IsAllowedCategory(string c) => Rules.ContainsKey(c);
+    public static bool IsAllowedCategory(string c) => !string.IsNullOrWhiteSpace(c) && Rules.ContainsKey(c.Trim());
+
+    public static string ResolveContentType(string fileName) =>
+        Path.GetExtension(fileName).ToLowerInvariant() switch
+        {
+            ".pdf" => "application/pdf",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".json" => "application/json",
+            _ => "application/octet-stream",
+        };
 
     public async Task<AttachmentDto> UploadAsync(Stream content, string fileName, long length, string category, CancellationToken ct, bool anonymousOk = false)
     {
-        if (!Rules.TryGetValue(category, out var rule)) throw new BadRequestException("Loại tệp không hợp lệ");
-        var ext = Path.GetExtension(fileName);
-        if (!rule.Ext.Contains(ext, StringComparer.OrdinalIgnoreCase))
+        var normalizedCategory = (category ?? string.Empty).Trim().ToLowerInvariant();
+        if (!Rules.TryGetValue(normalizedCategory, out var rule))
+            throw new BadRequestException("Loại tệp không hợp lệ");
+
+        var safeName = Path.GetFileName((fileName ?? string.Empty).Replace('\\', '/').Trim());
+        if (string.IsNullOrWhiteSpace(safeName))
+            throw new BadRequestException("Tên tệp không hợp lệ");
+
+        var ext = Path.GetExtension(safeName);
+        if (string.IsNullOrWhiteSpace(ext) || !rule.Ext.Contains(ext, StringComparer.OrdinalIgnoreCase))
             throw new BadRequestException($"Chỉ chấp nhận định dạng: {string.Join(", ", rule.Ext)}");
-        if (length > rule.Max) throw new BadRequestException($"Dung lượng tối đa {rule.Max >> 20} MB");
-        Guard.Require(length > 0, "Tệp không được rỗng");
-        category = category.ToLowerInvariant();
-        var uid = anonymousOk && category == "company" ? me.UserId ?? Guid.Empty : me.GetRequiredUserId();
-        if (category == "company")
+        if (length <= 0)
+            throw new BadRequestException("Tệp tải lên không được rỗng");
+        if (length > rule.Max)
+            throw new BadRequestException($"Dung lượng tối đa {rule.Max >> 20} MB");
+        var uid = anonymousOk && normalizedCategory == "company" ? me.UserId ?? Guid.Empty : me.GetRequiredUserId();
+        if (normalizedCategory == "company")
         {
             // Reject mislabeled anonymous uploads before writing anything to storage.
             var header = new byte[8];
@@ -51,13 +70,21 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
             };
             Guard.Require(valid, "Nội dung tệp không khớp định dạng giấy phép");
         }
-        var f = await storage.SaveAsync(content, fileName, category, ct);
+        var f = await storage.SaveAsync(content, safeName, normalizedCategory, ct);
+        if (f.SizeBytes <= 0)
+            throw new BadRequestException("Tệp tải lên không được rỗng");
         if (f.SizeBytes > rule.Max)
             throw new BadRequestException($"Dung lượng tối đa {rule.Max >> 20} MB");
+
         var a = new Attachment
         {
-            UploadedByUserId = uid, Category = category, FileName = Path.GetFileName(fileName), StoredPath = f.StoredPath,
-            ContentType = "application/octet-stream", SizeBytes = f.SizeBytes, Sha256Hash = f.Sha256
+            UploadedByUserId = uid,
+            Category = normalizedCategory,
+            FileName = safeName,
+            StoredPath = f.StoredPath,
+            ContentType = ResolveContentType(safeName),
+            SizeBytes = f.SizeBytes,
+            Sha256Hash = f.Sha256,
         };
         db.Attachments.Add(a);
         await db.SaveChangesAsync(ct);
@@ -66,12 +93,21 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
 
     public async Task<(Stream Stream, string FileName)> OpenAsync(Guid id, CancellationToken ct)
     {
+        var (stream, fileName, _) = await OpenWithContentTypeAsync(id, ct);
+        return (stream, fileName);
+    }
+
+    public async Task<(Stream Stream, string FileName, string ContentType)> OpenWithContentTypeAsync(Guid id, CancellationToken ct)
+    {
         var a = Guard.Found(await db.Attachments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct), "Tệp");
         var uid = me.GetRequiredUserId();
         if (me.Role != Role.Admin && a.UploadedByUserId != uid &&
             !await CanReadLinkedFileAsync(a.Category, $"/api/files/{id}", a.UploadedByUserId, uid, ct))
             throw new ForbiddenException("Bạn không có quyền tải tệp này");
-        return (storage.Open(a.StoredPath), a.FileName);
+        var contentType = string.IsNullOrWhiteSpace(a.ContentType) || a.ContentType == "application/octet-stream"
+            ? ResolveContentType(a.FileName)
+            : a.ContentType;
+        return (storage.Open(a.StoredPath), a.FileName, contentType);
     }
 
     private async Task<bool> CanReadLinkedFileAsync(string category, string url, Guid uploaderId, Guid uid, CancellationToken ct)

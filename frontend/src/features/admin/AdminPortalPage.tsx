@@ -46,7 +46,7 @@ export function AdminPortalPage() {
   // News form dialog
   const [newsOpen, setNewsOpen] = useState(false);
   const [editingNews, setEditingNews] = useState<PortalNews | null>(null);
-  const [newsForm, setNewsForm] = useState<Omit<PortalNews, 'id'>>({
+  const [newsForm, setNewsForm] = useState<Omit<PortalNews, 'id'>>(() => ({
     title: '',
     category: 'Tin tức',
     summary: '',
@@ -56,7 +56,7 @@ export function AdminPortalPage() {
     isPublished: true,
     isFeatured: true,
     authorName: 'Khoa Công nghệ và Kỹ thuật',
-  });
+  }));
 
   // Gallery form dialog
   const [photoOpen, setPhotoOpen] = useState(false);

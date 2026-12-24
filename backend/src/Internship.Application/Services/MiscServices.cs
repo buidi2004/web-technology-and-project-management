@@ -85,7 +85,7 @@ public sealed class NotificationService(IAppDbContext db, ICurrentUserService me
     }
 }
 
-public sealed class AdminService(IAppDbContext db, ICurrentUserService me, FileService files)
+public sealed class AdminService(IAppDbContext db, ICurrentUserService me, FileService files, Notifier notifier)
 {
     public async Task<IReadOnlyList<FailedEmailDeliveryDto>> FailedEmailDeliveriesAsync(int take, CancellationToken ct)
     {
@@ -114,11 +114,24 @@ public sealed class AdminService(IAppDbContext db, ICurrentUserService me, FileS
         await db.SaveChangesAsync(ct);
     }
 
-    public Task<PagedResult<AuditLogDto>> AuditAsync(string? entityType, string? entityId, int page, int pageSize, CancellationToken ct)
+    public Task<PagedResult<AuditLogDto>> AuditAsync(string? action, string? entityType, string? entityId, int page, int pageSize, CancellationToken ct)
     {
         var q = db.AuditLogs.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(entityType)) q = q.Where(a => a.EntityType == entityType);
-        if (!string.IsNullOrWhiteSpace(entityId)) q = q.Where(a => a.EntityId == entityId);
+        if (!string.IsNullOrWhiteSpace(action))
+        {
+            var act = action.Trim().ToLower();
+            q = q.Where(a => a.Action.ToLower().Contains(act));
+        }
+        if (!string.IsNullOrWhiteSpace(entityType))
+        {
+            var et = entityType.Trim().ToLower();
+            q = q.Where(a => a.EntityType.ToLower() == et);
+        }
+        if (!string.IsNullOrWhiteSpace(entityId))
+        {
+            var eid = entityId.Trim();
+            q = q.Where(a => a.EntityId == eid);
+        }
         return q.OrderByDescending(a => a.CreatedAt).Select(a => new AuditLogDto(a.Id, a.ActorEmail, a.Action, a.EntityType, a.EntityId,
             a.OldValuesJson, a.NewValuesJson, a.Reason, a.CreatedAt)).ToPagedAsync(page, pageSize, ct);
     }
@@ -128,9 +141,20 @@ public sealed class AdminService(IAppDbContext db, ICurrentUserService me, FileS
 
     public async Task<FormTemplate> AddFormAsync(FormTemplateRequest r, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(r.Title))
+            throw new BadRequestException("Tiêu đề biểu mẫu không được để trống");
+        var category = string.IsNullOrWhiteSpace(r.Category) ? "Chung" : r.Category.Trim();
         await files.GetAsync(r.AttachmentId, "form", ct);
-        var f = new FormTemplate { Title = r.Title, Category = r.Category, Description = r.Description, FileUrl = $"/api/files/{r.AttachmentId}", UploadedByUserId = me.GetRequiredUserId() };
+        var f = new FormTemplate
+        {
+            Title = r.Title.Trim(),
+            Category = category,
+            Description = string.IsNullOrWhiteSpace(r.Description) ? null : r.Description.Trim(),
+            FileUrl = $"/api/files/{r.AttachmentId}",
+            UploadedByUserId = me.GetRequiredUserId(),
+        };
         db.FormTemplates.Add(f);
+        notifier.Audit("AddFormTemplate", "FormTemplate", f.Id, newValues: new { f.Title, f.Category, f.FileUrl });
         await db.SaveChangesAsync(ct);
         return f;
     }

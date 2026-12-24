@@ -1,227 +1,280 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { activitiesApi } from '../../api/activities';
-import { getErrorMessage } from '../../api/client';
 import { participationsApi } from '../../api/participations';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
 import { ErrorNotice } from '../../components/ErrorNotice';
-import { FormField } from '../../components/FormField';
 import { LoadingScreen } from '../../components/LoadingScreen';
 import { Screen } from '../../components/Screen';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import {
-  activityPhaseLabels,
-  activityTypeLabels,
+  formatDate,
   formatDateTime,
-  formatDays,
-  getActivityPhase,
-  participationStatusLabels,
+  formatScore,
+  internshipStatusLabels,
+  internshipStatusTones,
+  internshipTypeLabels,
+  weeklyLogStatusLabels,
 } from '../../lib/format';
-import { parseQrPayload } from '../../lib/qr';
 import { colors } from '../../lib/theme';
-import { useAuth } from '../auth/AuthContext';
 
-export function ActivityDetailScreen({ activityId }: { activityId: number }) {
-  const { user } = useAuth();
-  const isStudent = user?.role === 'Student';
+interface ActivityDetailScreenProps {
+  internshipId: string;
+}
 
-  const [notice, setNotice] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [code, setCode] = useState('');
+export function ActivityDetailScreen({ internshipId }: ActivityDetailScreenProps) {
+  const { data, loading, error, reload } = useAsyncData(async () => {
+    const [internship, logs, meetings, certificates] = await Promise.all([
+      participationsApi.internshipDetail(internshipId),
+      participationsApi.logs(internshipId).catch(() => []),
+      participationsApi.meetings(internshipId).catch(() => []),
+      participationsApi.certificates().catch(() => []),
+    ]);
 
-  const { data, loading, error, reload } = useAsyncData(
-    async () => {
-      const activity = await activitiesApi.get(activityId);
-      const mine = isStudent
-        ? ((await participationsApi.mine()).find((item) => item.activityId === activityId) ?? null)
-        : null;
-
-      return { activity, mine };
-    },
-    [activityId, isStudent],
-  );
-
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  }
-
-  async function onRegister() {
-    setBusy(true);
-    setNotice(null);
-    setActionError(null);
-
-    try {
-      await activitiesApi.register(activityId);
-      setNotice('Đăng ký thành công. Bạn có thể điểm danh khi hoạt động bắt đầu.');
-      await reload();
-    } catch (err) {
-      setActionError(getErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onCheckIn() {
-    setNotice(null);
-    setActionError(null);
-
-    const parsed = parseQrPayload(code);
-    const checkInCode = parsed?.code ?? code.trim();
-
-    if (parsed && parsed.activityId !== activityId) {
-      setActionError('Mã QR này thuộc về hoạt động khác');
-      return;
-    }
-
-    if (!checkInCode) {
-      setActionError('Nhập mã QR hoặc mã điểm danh');
-      return;
-    }
-
-    setBusy(true);
-    try {
-      await activitiesApi.checkIn(activityId, checkInCode);
-      setCode('');
-      setNotice('Điểm danh thành công. Chờ cán bộ xác nhận.');
-      await reload();
-    } catch (err) {
-      setActionError(getErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (loading && !data) return <LoadingScreen label="Đang tải hoạt động..." />;
-
-  if (!data) {
-    return (
-      <Screen>
-        <Pressable onPress={goBack}>
-          <Text style={styles.back}>← Quay lại</Text>
-        </Pressable>
-        <ErrorNotice message={error ?? 'Không tìm thấy hoạt động'} onRetry={() => void reload()} />
-      </Screen>
+    const certificate = certificates.find(
+      (c) =>
+        c.internshipId === internshipId &&
+        c.recordType === 'Certificate' &&
+        c.status !== 'Revoked',
     );
-  }
 
-  const { activity, mine } = data;
-  const phase = getActivityPhase(activity.startAt, activity.endAt);
+    return { internship, logs, meetings, certificate };
+  }, [internshipId]);
+
+  if (loading && !data) return <LoadingScreen label="Đang tải hồ sơ, lịch họp & nhật ký..." />;
+
+  const internship = data?.internship;
 
   return (
     <Screen refreshing={loading} onRefresh={() => void reload()}>
-      <Pressable onPress={goBack} hitSlop={8}>
-        <Text style={styles.back}>← Quay lại</Text>
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        hitSlop={8}
+      >
+        <Text style={styles.back}>← Quay lại danh sách</Text>
       </Pressable>
 
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <Badge
-            label={activityTypeLabels[activity.type]}
-            tone={activity.type === 'CongTacXaHoi' ? 'purple' : 'amber'}
-          />
-          <Badge
-            label={activityPhaseLabels[phase]}
-            tone={phase === 'DangDienRa' ? 'green' : phase === 'SapDienRa' ? 'blue' : 'gray'}
-          />
-        </View>
+      {error && <ErrorNotice message={error} onRetry={() => void reload()} />}
 
-        <Text style={styles.title}>{activity.title}</Text>
-        <Text style={styles.meta}>📍 {activity.location}</Text>
-        <Text style={styles.meta}>🕒 {formatDateTime(activity.startAt)}</Text>
-        <Text style={styles.meta}>🏁 {formatDateTime(activity.endAt)}</Text>
-        <Text style={styles.days}>+{formatDays(activity.days)}</Text>
-      </View>
-
-      {notice && <ErrorNotice message={notice} tone="success" />}
-      {actionError && <ErrorNotice message={actionError} />}
-
-      {isStudent ? (
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Trạng thái của bạn</Text>
-
-          {mine ? (
-            <>
+      {internship && (
+        <>
+          <View style={styles.card}>
+            <View style={styles.badgeRow}>
               <Badge
-                label={participationStatusLabels[mine.status]}
-                tone={
-                  mine.status === 'Verified'
-                    ? 'green'
-                    : mine.status === 'CheckedIn'
-                      ? 'amber'
-                      : mine.status === 'Rejected'
-                        ? 'red'
-                        : 'blue'
-                }
+                label={internshipStatusLabels[internship.status] ?? internship.status}
+                tone={internshipStatusTones[internship.status] ?? 'gray'}
               />
-              <Text style={styles.meta}>Điểm danh: {formatDateTime(mine.checkedInAt)}</Text>
-              <Text style={styles.meta}>Xác nhận: {formatDateTime(mine.verifiedAt)}</Text>
-            </>
-          ) : (
-            <>
-              <Text style={styles.meta}>Bạn chưa đăng ký hoạt động này.</Text>
-              <Button title="Đăng ký tham gia" onPress={() => void onRegister()} loading={busy} />
-            </>
-          )}
+              <Badge
+                label={internshipTypeLabels[internship.internshipType]}
+                tone={internship.internshipType === 'Tttn' ? 'purple' : 'blue'}
+              />
+            </View>
+            <Text style={styles.title}>{internship.positionTitle || 'Thực tập sinh chuyên ngành'}</Text>
+            <Text style={styles.company}>{internship.companyName || 'Chờ phân công doanh nghiệp'}</Text>
 
-          {mine?.status === 'Registered' && (
-            <View style={styles.checkIn}>
-              <Text style={styles.sectionTitle}>Điểm danh</Text>
-              <Text style={styles.hint}>
-                Quét QR ở màn hình tiếp theo, hoặc dán nội dung QR vào ô bên dưới.
+            <View style={styles.infoBlock}>
+              <Text style={styles.infoLine}>
+                <Text style={styles.infoKey}>Sinh viên: </Text>
+                {internship.studentName} ({internship.studentCode})
               </Text>
-              <Button
-                title="📷 Quét QR điểm danh"
-                onPress={() => router.push('/scan')}
-                variant="ghost"
-              />
-              <FormField
-                label="Nội dung QR / mã điểm danh"
-                value={code}
-                onChangeText={setCode}
-                placeholder="ctxh:1:demo-ctxh-2026"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              <Button title="Điểm danh" onPress={() => void onCheckIn()} loading={busy} />
+              <Text style={styles.infoLine}>
+                <Text style={styles.infoKey}>Đợt thực tập: </Text>
+                {internship.periodName}
+              </Text>
+              <Text style={styles.infoLine}>
+                <Text style={styles.infoKey}>Địa điểm: </Text>
+                {internship.workAddress || '—'}
+              </Text>
+              <Text style={styles.infoLine}>
+                <Text style={styles.infoKey}>Thời gian: </Text>
+                {formatDate(internship.startDate)} → {formatDate(internship.endDate)}
+              </Text>
+              <Text style={styles.infoLine}>
+                <Text style={styles.infoKey}>GVHD: </Text>
+                {internship.lecturerName ?? 'Chưa phân công'}
+              </Text>
+              {internship.reviewerName ? (
+                <Text style={styles.infoLine}>
+                  <Text style={styles.infoKey}>GVPB: </Text>
+                  {internship.reviewerName}
+                </Text>
+              ) : null}
+              <Text style={styles.infoLine}>
+                <Text style={styles.infoKey}>Mentor DN: </Text>
+                {internship.mentorName || '—'} {internship.mentorEmail ? `(${internship.mentorEmail})` : ''}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Kết quả đánh giá &amp; Chứng nhận số</Text>
+            {internship.isScorePublished ? (
+              <View style={styles.scoreGrid}>
+                <Text style={styles.infoLine}>
+                  <Text style={styles.infoKey}>Điểm Doanh nghiệp: </Text>
+                  {formatScore(internship.companyScore)}
+                </Text>
+                <Text style={styles.infoLine}>
+                  <Text style={styles.infoKey}>Điểm Quá trình (GVHD): </Text>
+                  {formatScore(internship.processScore)}
+                </Text>
+                <Text style={styles.infoLine}>
+                  <Text style={styles.infoKey}>Điểm Báo cáo (GVHD): </Text>
+                  {formatScore(internship.reportScore)}
+                </Text>
+                {internship.reviewerScore !== null && internship.reviewerScore !== undefined ? (
+                  <Text style={styles.infoLine}>
+                    <Text style={styles.infoKey}>Điểm Phản biện (GVPB): </Text>
+                    {formatScore(internship.reviewerScore)}
+                  </Text>
+                ) : null}
+                <Text style={styles.finalScore}>
+                  Điểm tổng kết: {formatScore(internship.finalScore)}
+                </Text>
+              </View>
+            ) : (
+              <Text style={styles.mutedText}>
+                Điểm thực tập sẽ hiển thị sau khi Khoa hoàn tất chấm rubric và công bố điểm chính thức.
+              </Text>
+            )}
+
+            {data?.certificate && (
+              <View style={styles.certBox}>
+                <Badge label={`Chứng nhận Blockchain (${data.certificate.status})`} tone="green" />
+                <Text style={styles.mono}>RecordId: {data.certificate.recordId}</Text>
+                <Button
+                  title="Kiểm tra chứng nhận này trên Blockchain"
+                  variant="ghost"
+                  small
+                  onPress={() => router.push({ pathname: '/scan', params: { code: data.certificate!.recordId } })}
+                />
+              </View>
+            )}
+          </View>
+
+          <Text style={styles.heading}>Lịch họp hướng dẫn ({data?.meetings.length ?? 0})</Text>
+          {!data || data.meetings.length === 0 ? (
+            <EmptyState
+              title="Chưa có lịch họp hướng dẫn"
+              description="Giảng viên hướng dẫn sẽ lên lịch họp định kỳ tại đây."
+            />
+          ) : (
+            <View style={styles.list}>
+              {data.meetings.map((m) => (
+                <View key={m.id} style={styles.itemCard}>
+                  <Text style={styles.itemTitle}>{m.agenda}</Text>
+                  <Text style={styles.infoLine}>
+                    <Text style={styles.infoKey}>Thời gian: </Text>
+                    {formatDateTime(m.scheduledAt)}
+                  </Text>
+                  <Text style={styles.infoLine}>
+                    <Text style={styles.infoKey}>Địa điểm / Link: </Text>
+                    {m.locationOrLink}
+                  </Text>
+                  {m.minutes ? (
+                    <Text style={styles.commentBox}>Biên bản: {m.minutes}</Text>
+                  ) : null}
+                </View>
+              ))}
             </View>
           )}
 
-          {mine?.status === 'CheckedIn' && (
-            <Text style={styles.hint}>Bạn đã điểm danh. Vui lòng chờ cán bộ xác nhận.</Text>
+          <Text style={styles.heading}>Nhật ký thực tập tuần ({data?.logs.length ?? 0})</Text>
+          {!data || data.logs.length === 0 ? (
+            <EmptyState
+              title="Chưa có nhật ký tuần"
+              description="Nhật ký thực tập hàng tuần của sinh viên và nhận xét của Mentor/GVHD sẽ đồng bộ tại đây."
+            />
+          ) : (
+            <View style={styles.list}>
+              {data.logs.map((log) => (
+                <View key={log.id} style={styles.itemCard}>
+                  <View style={styles.badgeRow}>
+                    <Text style={styles.itemTitle}>Tuần {log.weekNo}</Text>
+                    <View style={styles.inlineBadges}>
+                      {log.isLate && <Badge label="Nộp trễ" tone="amber" />}
+                      {log.mentorConfirmed && <Badge label="Mentor xác nhận" tone="green" />}
+                      <Badge
+                        label={weeklyLogStatusLabels[log.status] ?? log.status}
+                        tone={log.status === 'Approved' ? 'green' : log.status === 'NeedsRevision' ? 'amber' : 'blue'}
+                      />
+                    </View>
+                  </View>
+                  <Text style={styles.infoLine}>
+                    <Text style={styles.infoKey}>Công việc: </Text>
+                    {log.tasksDone}
+                  </Text>
+                  <Text style={styles.infoLine}>
+                    <Text style={styles.infoKey}>Kết quả: </Text>
+                    {log.results}
+                  </Text>
+                  {log.lecturerComment ? (
+                    <Text style={styles.commentBox}>Nhận xét GVHD: {log.lecturerComment}</Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
           )}
-        </View>
-      ) : (
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Chế độ cán bộ</Text>
-          <Text style={styles.hint}>
-            Dùng bản web để xem mã QR, danh sách sinh viên và xác nhận lượt tham gia.
-          </Text>
-        </View>
+        </>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { fontSize: 14, fontWeight: '700', color: colors.muted, marginBottom: 12 },
+  back: { fontSize: 14, fontWeight: '700', color: colors.muted, marginBottom: 10 },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 15,
-    gap: 9,
+    gap: 8,
     marginBottom: 12,
   },
-  row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  title: { fontSize: 20, fontWeight: '800', color: colors.text, lineHeight: 27 },
-  meta: { fontSize: 13, color: colors.muted, lineHeight: 19 },
-  days: { fontSize: 14, fontWeight: '800', color: colors.primary },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  inlineBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  title: { fontSize: 19, fontWeight: '800', color: colors.text },
+  company: { fontSize: 14.5, fontWeight: '700', color: colors.primary },
+  infoBlock: { gap: 4, marginTop: 4 },
+  infoLine: { fontSize: 13, color: colors.text, lineHeight: 19 },
+  infoKey: { fontWeight: '700', color: colors.muted },
   sectionTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
-  hint: { fontSize: 12, color: colors.muted, lineHeight: 18 },
-  checkIn: { gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  scoreGrid: { gap: 4 },
+  finalScore: { fontSize: 15, fontWeight: '800', color: colors.primary, marginTop: 4 },
+  mutedText: { fontSize: 12.5, color: colors.muted, lineHeight: 18 },
+  certBox: {
+    marginTop: 6,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: 8,
+  },
+  mono: { fontSize: 11, color: colors.muted },
+  heading: { fontSize: 15.5, fontWeight: '800', color: colors.text, marginTop: 4, marginBottom: 8 },
+  list: { gap: 10, marginBottom: 14 },
+  itemCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 13,
+    gap: 5,
+  },
+  itemTitle: { fontSize: 14, fontWeight: '800', color: colors.text },
+  commentBox: {
+    marginTop: 4,
+    backgroundColor: colors.primarySoft,
+    color: colors.primaryDark,
+    padding: 8,
+    borderRadius: 8,
+    fontSize: 12.5,
+  },
 });

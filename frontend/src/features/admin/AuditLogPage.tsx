@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { History, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { History, RefreshCw, Search } from 'lucide-react';
 import { AppPage, CsvButton } from '@/components/shared';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -10,7 +11,16 @@ import { api } from '@/lib/api';
 import { useStore } from '@/data/store';
 import { formatDateTime, roleLabels } from '@/lib/format';
 
-type AuditKind = 'application' | 'internship' | 'log' | 'report' | 'evaluation' | 'certificate';
+type AuditKind =
+  | 'application'
+  | 'internship'
+  | 'period'
+  | 'company'
+  | 'log'
+  | 'report'
+  | 'evaluation'
+  | 'certificate'
+  | 'portal';
 
 interface AuditEntry {
   id: string;
@@ -18,6 +28,9 @@ interface AuditEntry {
   actor: string;
   actorRole: string;
   action: string;
+  rawAction?: string;
+  entityType?: string;
+  reason?: string;
   target: string;
   kind: AuditKind;
   tone: 'info' | 'success' | 'warning' | 'destructive';
@@ -26,20 +39,65 @@ interface AuditEntry {
 const kindLabels: Record<AuditKind, string> = {
   application: 'Ứng tuyển',
   internship: 'Thực tập',
+  period: 'Đợt thực tập',
+  company: 'Doanh nghiệp',
   log: 'Nhật ký',
   report: 'Báo cáo',
   evaluation: 'Đánh giá',
   certificate: 'Chứng nhận',
+  portal: 'Cổng & Biểu mẫu',
 };
 
 const kindVariants: Record<AuditKind, 'info' | 'default' | 'warning' | 'violet' | 'success' | 'secondary'> = {
   application: 'info',
   internship: 'default',
+  period: 'violet',
+  company: 'info',
   log: 'warning',
   report: 'violet',
   evaluation: 'secondary',
   certificate: 'success',
+  portal: 'secondary',
 };
+
+const ENTITY_TYPE_FILTERS = [
+  { value: '', label: 'Tất cả EntityType (API)' },
+  { value: 'Internship', label: 'Internship (Hồ sơ thực tập)' },
+  { value: 'InternshipPeriod', label: 'InternshipPeriod (Đợt thực tập)' },
+  { value: 'Company', label: 'Company (Doanh nghiệp)' },
+  { value: 'JobPost', label: 'JobPost (Tin tuyển dụng)' },
+  { value: 'Application', label: 'Application (Đơn ứng tuyển)' },
+  { value: 'Evaluation', label: 'Evaluation (Chấm điểm Rubric)' },
+  { value: 'BlockchainRecord', label: 'BlockchainRecord (Chứng nhận số)' },
+  { value: 'FormTemplate', label: 'FormTemplate (Biểu mẫu)' },
+  { value: 'PortalNews', label: 'PortalNews (Tin tức Portal)' },
+  { value: 'GalleryPhoto', label: 'GalleryPhoto (Thư viện ảnh)' },
+  { value: 'User', label: 'User (Tài khoản)' },
+] as const;
+
+function classifyBackendAudit(action: string, entityType: string): { kind: AuditKind; tone: AuditEntry['tone'] } {
+  const act = action.toLowerCase();
+  const ent = entityType.toLowerCase();
+
+  let tone: AuditEntry['tone'] = 'info';
+  if (act.includes('reject') || act.includes('revoke') || act.includes('cancel') || act.includes('lock') || act.includes('delete')) {
+    tone = 'destructive';
+  } else if (act.includes('unlock') || act.includes('revision') || act.includes('close')) {
+    tone = 'warning';
+  } else if (act.includes('approve') || act.includes('verify') || act.includes('issue') || act.includes('publish') || act.includes('open')) {
+    tone = 'success';
+  }
+
+  if (ent.includes('blockchain') || act.includes('certificate') || act.includes('issuer')) return { kind: 'certificate', tone };
+  if (ent.includes('evaluation') || act.includes('score') || act.includes('evaluation')) return { kind: 'evaluation', tone };
+  if (ent.includes('period')) return { kind: 'period', tone };
+  if (ent.includes('company') || ent.includes('jobpost')) return { kind: 'company', tone };
+  if (ent.includes('application')) return { kind: 'application', tone };
+  if (ent.includes('log')) return { kind: 'log', tone };
+  if (ent.includes('report')) return { kind: 'report', tone };
+  if (ent.includes('portal') || ent.includes('gallery') || ent.includes('form') || ent.includes('kb')) return { kind: 'portal', tone };
+  return { kind: 'internship', tone };
+}
 
 const applicationActions: Record<string, { action: string; tone: AuditEntry['tone']; by: 'student' | 'company' }> = {
   sent: { action: 'Nộp đơn ứng tuyển', tone: 'info', by: 'student' },
@@ -55,27 +113,52 @@ const applicationActions: Record<string, { action: string; tone: AuditEntry['ton
 export function AdminAuditPage() {
   const { state } = useStore();
   const [kind, setKind] = useState<'all' | AuditKind>('all');
+  const [entityTypeFilter, setEntityTypeFilter] = useState('');
+  const [actionFilter, setActionFilter] = useState('');
   const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [remoteTotal, setRemoteTotal] = useState(0);
   const [remoteEntries, setRemoteEntries] = useState<AuditEntry[]>([]);
 
-  useEffect(() => {
-    void api
-      .adminAuditLogs('?pageSize=100')
-      .then((res) => {
-        const mapped: AuditEntry[] = (res.items as Array<Record<string, unknown>>).map((a) => ({
+  const loadAuditLogs = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ page: '1', pageSize: '150' });
+      if (actionFilter.trim()) params.set('action', actionFilter.trim());
+      if (entityTypeFilter) params.set('entityType', entityTypeFilter);
+      const res = await api.adminAuditLogs(`?${params.toString()}`);
+      setRemoteTotal(typeof res.total === 'number' ? res.total : res.items.length);
+      const mapped: AuditEntry[] = (res.items as Array<Record<string, unknown>>).map((a) => {
+        const rawAction = String(a.action ?? '');
+        const entType = String(a.entityType ?? '');
+        const entId = String(a.entityId ?? '');
+        const reason = a.reason ? String(a.reason) : undefined;
+        const { kind: k, tone } = classifyBackendAudit(rawAction, entType);
+        return {
           id: String(a.id),
           time: String(a.createdAt ?? new Date().toISOString()),
           actor: String(a.actorEmail ?? 'Hệ thống'),
-          actorRole: 'Backend API',
-          action: String(a.action ?? ''),
-          target: `${String(a.entityType ?? '')} ${String(a.entityId ?? '').slice(0, 8)}`.trim(),
-          kind: 'internship',
-          tone: 'info',
-        }));
-        setRemoteEntries(mapped);
-      })
-      .catch(() => undefined);
-  }, []);
+          actorRole: 'AuditLogs DB',
+          action: reason ? `${rawAction} — ${reason}` : rawAction,
+          rawAction,
+          entityType: entType,
+          reason,
+          target: `${entType} #${entId.slice(0, 8)}`.trim(),
+          kind: k,
+          tone,
+        };
+      });
+      setRemoteEntries(mapped);
+    } catch {
+      // Giữ log tổng hợp phía client nếu ngoại tuyến
+    } finally {
+      setLoading(false);
+    }
+  }, [actionFilter, entityTypeFilter]);
+
+  useEffect(() => {
+    void loadAuditLogs();
+  }, [loadAuditLogs]);
 
   const entries = useMemo<AuditEntry[]>(() => {
     const list: AuditEntry[] = [...remoteEntries];
@@ -298,13 +381,26 @@ export function AdminAuditPage() {
   return (
     <AppPage
       title="Nhật ký hệ thống"
-      description={`${rows.length} bản ghi kiểm toán · lịch sử duyệt, sửa điểm và ghi blockchain`}
-      actions={<CsvButton filename="nhat-ky-he-thong.csv" rows={[['Thời gian', 'Người thực hiện', 'Vai trò', 'Hành động', 'Đối tượng', 'Loại'], ...rows.map((r) => [formatDateTime(r.time), r.actor, r.actorRole, r.action, r.target, kindLabels[r.kind]])]} />}
+      description={`${rows.length} bản ghi đang hiển thị (${remoteTotal} bản ghi AuditLogs DB) · lịch sử duyệt, mở khóa điểm và ghi blockchain`}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="toolbar" onClick={() => void loadAuditLogs()} disabled={loading}>
+            <RefreshCw className={loading ? 'animate-spin' : ''} /> Làm mới
+          </Button>
+          <CsvButton
+            filename="nhat-ky-he-thong.csv"
+            rows={[
+              ['Thời gian', 'Người thực hiện', 'Vai trò', 'Hành động', 'Đối tượng', 'Loại'],
+              ...rows.map((r) => [formatDateTime(r.time), r.actor, r.actorRole, r.action, r.target, kindLabels[r.kind]]),
+            ]}
+          />
+        </div>
+      }
       wide
     >
       <Card className="p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-56 flex-1">
+          <div className="relative min-w-52 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
@@ -313,8 +409,19 @@ export function AdminAuditPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <NativeSelect className="w-52" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-            <option value="all">Tất cả loại</option>
+          <Input
+            className="w-48"
+            placeholder="Mã Action (vd: UnlockEvaluation)"
+            value={actionFilter}
+            onChange={(e) => setActionFilter(e.target.value)}
+          />
+          <NativeSelect className="w-56" value={entityTypeFilter} onChange={(e) => setEntityTypeFilter(e.target.value)}>
+            {ENTITY_TYPE_FILTERS.map((f) => (
+              <option key={f.value || 'all'} value={f.value}>{f.label}</option>
+            ))}
+          </NativeSelect>
+          <NativeSelect className="w-44" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <option value="all">Tất cả phân nhóm</option>
             {(Object.keys(kindLabels) as AuditKind[]).map((k) => (
               <option key={k} value={k}>{kindLabels[k]}</option>
             ))}
@@ -336,7 +443,7 @@ export function AdminAuditPage() {
 
       <p className="m-0 flex items-start gap-2 rounded-lg border border-dashed px-3 py-2 text-small text-muted-foreground">
         <History className="mt-0.5 size-4 flex-none" />
-        Nhật ký kiểm toán ghi lại ai làm gì, lúc nào. Bản ghi được giữ lại kể cả khi hồ sơ bị sửa hoặc điểm bị mở khóa.
+        Nhật ký kiểm toán bất biến (BR-16) ghi lại ai làm gì, lúc nào. Bản ghi được giữ lại kể cả khi hồ sơ bị sửa hoặc điểm bị mở khóa.
       </p>
     </AppPage>
   );

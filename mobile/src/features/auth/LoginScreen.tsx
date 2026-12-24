@@ -6,28 +6,35 @@ import { Button } from '../../components/Button';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { FormField } from '../../components/FormField';
 import { Screen } from '../../components/Screen';
+import { API_BASE_URL } from '../../lib/config';
 import { colors } from '../../lib/theme';
 import { useAuth } from './AuthContext';
 
 const demoAccounts = [
-  { code: 'SV001', password: 'Sv@12345', label: 'Sinh viên' },
-  { code: 'GV001', password: 'Org@12345', label: 'Cán bộ' },
-  { code: 'admin', password: 'Admin@123', label: 'Admin' },
+  { identifier: 'sv001', password: 'Sv@12345', label: 'Sinh viên' },
+  { identifier: 'gv001', password: 'Gv@12345', label: 'Giảng viên' },
+  { identifier: 'hr@fpt-demo.vn', password: 'Hr@12345', label: 'Doanh nghiệp' },
+  { identifier: 'admin', password: 'Admin@123', label: 'Giáo vụ' },
 ];
 
 export function LoginScreen() {
   const { login } = useAuth();
-  const [studentCode, setStudentCode] = useState('SV001');
+  const [identifier, setIdentifier] = useState('sv001');
   const [password, setPassword] = useState('Sv@12345');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit() {
+    if (!identifier.trim() || !password) {
+      setError('Vui lòng nhập tài khoản / email và mật khẩu');
+      return;
+    }
+
     setError(null);
     setBusy(true);
 
     try {
-      await login(studentCode.trim(), password);
+      await login(identifier.trim(), password);
       router.replace('/');
     } catch (err) {
       setError(getErrorMessage(err));
@@ -40,26 +47,26 @@ export function LoginScreen() {
     <Screen>
       <View style={styles.hero}>
         <View style={styles.logo}>
-          <Text style={styles.logoText}>C</Text>
+          <Text style={styles.logoText}>DThU</Text>
         </View>
-        <Text style={styles.brand}>CTXH</Text>
+        <Text style={styles.brand}>THỰC TẬP SỐ DThU</Text>
         <Text style={styles.subtitle}>
-          Quản lý và xác thực ngày công tác xã hội / ngày lao động.
+          Cổng Quản lý Thực tập công sở, Thực tập tốt nghiệp &amp; Xác minh Chứng nhận Blockchain — Trường Đại học Đồng Tháp.
         </Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.title}>Đăng nhập</Text>
+        <Text style={styles.title}>Đăng nhập hệ thống</Text>
 
         {error && <ErrorNotice message={error} />}
 
         <FormField
-          label="Mã sinh viên"
-          value={studentCode}
-          onChangeText={setStudentCode}
+          label="Tài khoản hoặc Email"
+          value={identifier}
+          onChangeText={setIdentifier}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="VD: SV001"
+          placeholder="sv001 / gv001 / admin@dthu.edu.vn"
         />
         <FormField
           label="Mật khẩu"
@@ -71,15 +78,22 @@ export function LoginScreen() {
 
         <Button title="Đăng nhập" onPress={() => void submit()} loading={busy} />
 
+        <Button
+          title="📷 Quét QR xác minh chứng nhận (Công khai)"
+          variant="ghost"
+          onPress={() => router.push('/scan')}
+        />
+
         <View style={styles.demo}>
-          <Text style={styles.demoLabel}>Tài khoản demo</Text>
+          <Text style={styles.demoLabel}>Tài khoản demo 4 vai trò</Text>
           <View style={styles.chipRow}>
             {demoAccounts.map((account) => (
               <Pressable
-                key={account.code}
+                key={account.identifier}
                 onPress={() => {
-                  setStudentCode(account.code);
+                  setIdentifier(account.identifier);
                   setPassword(account.password);
+                  setError(null);
                 }}
                 style={styles.chip}
               >
@@ -90,31 +104,33 @@ export function LoginScreen() {
         </View>
 
         <Pressable onPress={() => router.push('/register')} hitSlop={8}>
-          <Text style={styles.link}>Chưa có tài khoản? Đăng ký sinh viên</Text>
+          <Text style={styles.link}>Doanh nghiệp đối tác mới? Gửi hồ sơ đăng ký</Text>
         </Pressable>
+
+        <Text style={styles.apiNote}>API máy chủ: {API_BASE_URL}</Text>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 8, marginTop: 36, marginBottom: 26 },
+  hero: { alignItems: 'center', gap: 8, marginTop: 26, marginBottom: 20 },
   logo: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
+    paddingHorizontal: 14,
+    height: 54,
+    borderRadius: 16,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoText: { color: '#fff', fontSize: 28, fontWeight: '800' },
-  brand: { fontSize: 26, fontWeight: '800', letterSpacing: 2, color: colors.text },
+  logoText: { color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: 1 },
+  brand: { fontSize: 21, fontWeight: '800', letterSpacing: 1, color: colors.text },
   subtitle: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: colors.muted,
     textAlign: 'center',
-    lineHeight: 19,
-    maxWidth: 300,
+    lineHeight: 18,
+    maxWidth: 330,
   },
   card: {
     backgroundColor: colors.surface,
@@ -122,20 +138,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 18,
-    gap: 14,
+    gap: 13,
   },
-  title: { fontSize: 20, fontWeight: '800', color: colors.text },
-  demo: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
-  demoLabel: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  chipRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  title: { fontSize: 18, fontWeight: '800', color: colors.text },
+  demo: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 12,
+    gap: 8,
+  },
+  demoLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.muted,
+    textTransform: 'uppercase',
+  },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
+    backgroundColor: colors.primarySoft,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: '#f8fafc',
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  chipText: { fontSize: 12, color: '#334155', fontWeight: '600' },
+  chipText: { fontSize: 12, fontWeight: '700', color: colors.primary },
   link: { textAlign: 'center', color: colors.primary, fontWeight: '600', fontSize: 13 },
+  apiNote: { textAlign: 'center', color: colors.muted, fontSize: 11 },
 });

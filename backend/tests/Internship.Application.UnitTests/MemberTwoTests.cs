@@ -120,7 +120,7 @@ public sealed class MemberTwoTests
         await db.SaveChangesAsync(Ct);
         var me = new FakeCurrentUser(studentUser.Id, Role.Student);
         var accounts = Accounts(db, me);
-        var files = new FileService(db, me, new MemoryStorage());
+        var files = new FileService(db, me, new MemoryStorage(), TestDb.CreateInternshipService(db, me));
         using var content = new MemoryStream([1, 2, 3]);
         var cv = await files.UploadAsync(content, "CV.pdf", content.Length, "cv", Ct);
         application.CvUrl = cv.Url;
