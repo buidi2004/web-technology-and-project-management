@@ -11,6 +11,10 @@ namespace Internship.Infrastructure.Identity;
 
 public sealed class JwtService : IJwtService
 {
+    public const string SessionRevisionClaim = "session_revision";
+
+    public static string SessionRevision(DateTime? updatedAt) =>
+        (updatedAt?.Ticks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture);
     private static readonly JsonWebTokenHandler Handler = new();
 
     private readonly JwtOptions _settings;
@@ -48,10 +52,12 @@ public sealed class JwtService : IJwtService
             Subject = new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Username),
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Role, user.Role.ToString()),
-                new Claim("fullName", user.FullName)
+                new Claim("fullName", user.FullName),
+                new Claim(SessionRevisionClaim, SessionRevision(user.UpdatedAt))
             ]),
             SigningCredentials = _credentials
         });

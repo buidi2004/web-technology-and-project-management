@@ -18,6 +18,7 @@ export interface ApiUser {
     skills?: string | null;
     bio?: string | null;
     cvUrl?: string | null;
+    cvFileName?: string | null;
     cvShareConsent: boolean;
   } | null;
   lecturer?: {
@@ -309,6 +310,14 @@ export const api = {
     return request<ApiUser>('/me');
   },
 
+  forgotPassword(identifier: string): Promise<void> {
+    return request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ identifier }) });
+  },
+
+  resetPassword(token: string, newPassword: string): Promise<void> {
+    return request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, newPassword }) });
+  },
+
   changePassword(body: { currentPassword: string; newPassword: string }): Promise<void> {
     return request('/me/change-password', { method: 'POST', body: JSON.stringify(body) });
   },
@@ -339,6 +348,10 @@ export const api = {
   // Periods
   periods(status?: string): Promise<unknown[]> {
     return request<unknown[]>(`/periods${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+  },
+
+  periodEligibility(id: string, signal?: AbortSignal): Promise<{ eligible: boolean; reasons: string[] }> {
+    return request("/periods/" + encodeURIComponent(id) + "/eligibility", { signal });
   },
 
   createPeriod(body: unknown): Promise<unknown> {
@@ -671,15 +684,15 @@ export const api = {
     return request<PagedApiResult>(`/admin/users${params}`);
   },
 
-  importStudents(rows: Array<{ studentCode: string; fullName: string; email: string; className: string; major: string; credits: number; hasPassedTtcs: boolean }>): Promise<unknown> {
+  importStudents(rows: Array<{ studentCode: string; fullName: string; email: string; className: string; major: string; credits: number; hasPassedTtcs: boolean }>): Promise<{ created: number; skipped: number; failed: number; errors: string[] }> {
     return request('/admin/users/import-students', { method: 'POST', body: JSON.stringify(rows) });
   },
 
-  importLecturers(rows: Array<{ lecturerCode: string; fullName: string; email: string; department: string; specialization?: string; maxStudents?: number }>): Promise<unknown> {
+  importLecturers(rows: Array<{ lecturerCode: string; fullName: string; email: string; department: string; specialization?: string; maxStudents?: number }>): Promise<{ created: number; skipped: number; failed: number; errors: string[] }> {
     return request('/admin/users/import-lecturers', { method: 'POST', body: JSON.stringify(rows) });
   },
 
-  setUserStatus(id: string, status: 'Active' | 'Locked'): Promise<void> {
+  setUserStatus(id: string, status: 'Active' | 'Locked' | 'Inactive'): Promise<void> {
     return request(`/admin/users/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) });
   },
 

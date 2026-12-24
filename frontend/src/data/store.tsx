@@ -238,6 +238,17 @@ function apiRole(user: ApiUser): Role {
   return 'student';
 }
 
+async function loadAdminUsers() {
+  const pageSize = 500;
+  const first = await api.adminUsers('?pageSize=' + pageSize);
+  const items = [...first.items];
+  for (let page = 2; page <= Math.ceil(first.total / pageSize); page++) {
+    const result = await api.adminUsers('?pageSize=' + pageSize + '&page=' + page);
+    items.push(...result.items);
+  }
+  return { items };
+}
+
 function mapPeriod(period: Record<string, unknown>): Period {
   const cfg = period.config as Record<string, unknown> | undefined;
   const cw = Number(cfg?.companyWeight ?? 0.4);
@@ -254,18 +265,57 @@ function mapPeriod(period: Record<string, unknown>): Period {
     startDate: String(period.startDate ?? ''),
     endDate: String(period.endDate ?? ''),
     minCredits: Number(cfg?.minCredits ?? 0),
+    reportDeadline: String(period.reportDeadline ?? ''),
+    gradingDeadline: String(period.gradingDeadline ?? ''),
+    backendConfig: cfg,
+    maxReviewStudents: cfg?.maxReviewStudents != null ? Number(cfg.maxReviewStudents) : undefined,
     requireTtcs: Boolean(cfg?.requirePassedTtcs),
     minWeeks: Number(cfg?.minDurationWeeks ?? cfg?.minWeeks ?? 8),
     maxWeeks: cfg?.maxDurationWeeks != null ? Number(cfg.maxDurationWeeks) : undefined,
     minLogPercent: cfg?.minLogPercent != null ? Number(cfg.minLogPercent) : undefined,
     maxStudentsPerLecturer: cfg?.maxStudentsPerLecturer != null ? Number(cfg.maxStudentsPerLecturer) : undefined,
     weights: {
-      company: Math.round(cw * 100),
-      process: Math.round(pw * 100),
-      report: Math.round(rw * 100),
-      reviewer: Math.round(rvw * 100),
+      company: Number((cw * 100).toFixed(8)),
+      process: Number((pw * 100).toFixed(8)),
+      report: Number((rw * 100).toFixed(8)),
+      reviewer: Number((rvw * 100).toFixed(8)),
     },
-    status: String(period.status ?? 'Open').toLowerCase() as Period['status'],
+    status: period.status === 'Draft' ? 'upcoming' : String(period.status ?? 'Open').toLowerCase() as Period['status'],
+  };
+}
+
+function periodRequest(input: Omit<Period, 'id' | 'status'>) {
+  const isGraduation = input.type === 'TTTN';
+  const weights = input.weights ?? {
+    company: isGraduation ? 30 : 40,
+    process: isGraduation ? 0 : 20,
+    report: isGraduation ? 30 : 40,
+    reviewer: isGraduation ? 40 : 0,
+  };
+  return {
+    name: input.name,
+    type: input.type,
+    registerStart: input.registerStart,
+    registerEnd: input.registerEnd,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    reportDeadline: input.reportDeadline || input.endDate,
+    gradingDeadline: input.gradingDeadline || input.endDate,
+    config: {
+      requireProposal: isGraduation,
+      ...input.backendConfig,
+      minCredits: input.minCredits,
+      requirePassedTtcs: input.requireTtcs,
+      minDurationWeeks: input.minWeeks,
+      maxDurationWeeks: input.maxWeeks ?? (isGraduation ? 15 : 8),
+      minLogPercent: input.minLogPercent ?? 80,
+      maxStudentsPerLecturer: input.maxStudentsPerLecturer ?? 15,
+      maxReviewStudents: input.maxReviewStudents ?? 15,
+      companyWeight: weights.company / 100,
+      processWeight: weights.process / 100,
+      reportWeight: weights.report / 100,
+      reviewerWeight: weights.reviewer / 100,
+    },
   };
 }
 
@@ -811,7 +861,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           api.companies('?pageSize=500').catch(() => ({ items: [] })),
           api.pendingJobPosts().catch(() => []),
           api.adminLecturers().catch(() => []),
-          api.adminUsers('?pageSize=500').catch(() => ({ items: [] })),
+          loadAdminUsers().catch(() => ({ items: [] })),
           api.adminNews().catch(() => null),
           api.adminGallery().catch(() => null),
           api.kbDocuments().catch(() => null),
@@ -828,7 +878,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           maxStudents: Number(l.maxStudents ?? 10),
         }));
         mappedUsers = (usersRes.items as Array<Record<string, unknown>>).map((u) => ({
-          username: String(u.email ?? ''),
+          username: String(u.username ?? u.email ?? ''),
+          email: typeof u.email === 'string' ? u.email : undefined,
+          status: u.status as AppUser['status'],
           password: '',
           role:
             String(u.role) === 'Admin'
@@ -950,6 +1002,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [loadSessionData, session],
   );
 
+
+
   useEffect(() => {
     void hydratePublic();
     if (!getAccessToken()) return;
@@ -977,8 +1031,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 credits: user.student.credits,
                 gpa: 0,
                 skills: user.student.skills ? user.student.skills.split(',').map((s) => s.trim()).filter(Boolean) : [],
-                cvName: user.student.cvUrl ?? undefined,
-                cvShareConsent: user.student.cvShareConsent ?? true,
+                cvName: user.student.cvFileName ?? (user.student.cvUrl ? 'CV đã lưu' : undefined),
+                cvUrl: user.student.cvUrl ?? undefined,
+                cvShareConsent: user.student.cvShareConsent,
                 passedTtcs: user.student.hasPassedTtcs,
                 summary: user.student.bio ?? undefined,
               },
@@ -986,7 +1041,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
           return next;
         });
-        await loadSessionData(role, userId, user.company?.memberRole, user.company?.verifyStatus);
+        setAuthReady(true);
+        await loadSessionData(role, userId, user.company?.memberRole, user.company?.verifyStatus).catch((error: unknown) => {
+          if (mounted && getAccessToken()) notify(error instanceof Error ? error.message : 'Chưa tải được dữ liệu tài khoản.', 'destructive');
+        });
       })
       .catch(() => {
         if (!mounted) return;
@@ -999,7 +1057,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [hydratePublic, loadSessionData]);
+  }, [hydratePublic, loadSessionData, notify]);
 
   const refreshData = useCallback(async () => {
     await hydratePublic();
@@ -1033,20 +1091,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 credits: res.user.student!.credits,
                 gpa: 0,
                 skills: res.user.student!.skills ? res.user.student!.skills.split(',').map((s) => s.trim()).filter(Boolean) : [],
-                cvName: res.user.student!.cvUrl ?? undefined,
+                cvName: res.user.student!.cvFileName ?? (res.user.student!.cvUrl ? 'CV đã lưu' : undefined),
+                cvUrl: res.user.student!.cvUrl ?? undefined,
+                cvShareConsent: res.user.student!.cvShareConsent,
                 passedTtcs: res.user.student!.hasPassedTtcs,
                 summary: res.user.student!.bio ?? undefined,
               },
             ],
           }));
         }
-        await loadSessionData(role, userId, res.user.company?.memberRole, res.user.company?.verifyStatus);
+        setAuthReady(true);
+        await loadSessionData(role, userId, res.user.company?.memberRole, res.user.company?.verifyStatus).catch((error: unknown) => {
+          if (getAccessToken()) notify(error instanceof Error ? error.message : 'Chưa tải được dữ liệu tài khoản.', 'destructive');
+        });
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : 'Đăng nhập thất bại.' };
       }
     },
-    [loadSessionData],
+    [loadSessionData, notify],
   );
 
   const logout = useCallback(() => {
@@ -1092,11 +1155,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!currentStudent) return;
       await runMutation(async () => {
         await api.updateStudentProfile({
-          phone: patch.phone ?? currentStudent.phone,
-          skills: patch.skills ? patch.skills.join(', ') : currentStudent.skills.join(', '),
-          bio: patch.summary ?? currentStudent.summary ?? null,
-          cvUrl: patch.cvName ?? currentStudent.cvName ?? null,
-          cvShareConsent: patch.cvShareConsent ?? currentStudent.cvShareConsent ?? true,
+          phone: patch.phone,
+          skills: patch.skills?.join(', '),
+          bio: patch.summary,
+          cvUrl: patch.cvUrl,
+          cvShareConsent: patch.cvShareConsent,
         });
         setState((prev) => ({
           ...prev,
@@ -1430,20 +1493,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const createPeriod = useCallback<StoreValue['createPeriod']>(
     async (input) => {
       await runMutation(
-        () =>
-          api.createPeriod({
-            name: input.name,
-            type: input.type,
-            registerStart: input.registerStart,
-            registerEnd: input.registerEnd,
-            startDate: input.startDate,
-            endDate: input.endDate,
-            reportDeadline: input.endDate,
-            gradingDeadline: input.endDate,
-            minCredits: input.minCredits,
-            requirePassedTtcs: input.requireTtcs,
-            minWeeks: input.minWeeks,
-          }),
+        () => api.createPeriod(periodRequest(input)),
         `Đã tạo đợt ${input.name}.`,
       );
     },
@@ -1630,39 +1680,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (id, patch) => {
       const existing = state.periods.find((p) => p.id === id);
       if (!existing) return;
-      const merged = { ...existing, ...patch };
-      const rawWeights = merged.weights ?? {
-        company: merged.type === 'TTTN' ? 30 : 40,
-        process: 20,
-        report: merged.type === 'TTTN' ? 30 : 40,
-        reviewer: merged.type === 'TTTN' ? 20 : 0,
-      };
-      const normalizeW = (v: number) => (v > 1 ? v / 100 : v);
       await runMutation(
-        () =>
-          api.updatePeriod(id, {
-            name: merged.name,
-            type: merged.type,
-            registerStart: merged.registerStart,
-            registerEnd: merged.registerEnd,
-            startDate: merged.startDate,
-            endDate: merged.endDate,
-            reportDeadline: merged.endDate,
-            gradingDeadline: merged.endDate,
-            config: {
-              minCredits: merged.minCredits,
-              requirePassedTtcs: merged.requireTtcs,
-              minDurationWeeks: merged.minWeeks,
-              maxDurationWeeks: merged.maxWeeks ?? (merged.type === 'TTTN' ? 15 : 8),
-              requireProposal: merged.type === 'TTTN',
-              minLogPercent: merged.minLogPercent ?? 80,
-              maxStudentsPerLecturer: merged.maxStudentsPerLecturer ?? 15,
-              companyWeight: normalizeW(rawWeights.company),
-              processWeight: normalizeW(rawWeights.process),
-              reportWeight: normalizeW(rawWeights.report),
-              reviewerWeight: normalizeW(rawWeights.reviewer),
-            },
-          }),
+        () => api.updatePeriod(id, periodRequest({ ...existing, ...patch })),
         'Đã cập nhật cấu hình đợt thực tập vào cơ sở dữ liệu.',
       );
     },
@@ -2010,31 +2029,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const createAccount = useCallback<StoreValue['createAccount']>(
     async (input) => {
       await runMutation(async () => {
-        if (input.role === 'student') {
-          await api.importStudents([
-            {
+        const result = input.role === 'student'
+          ? await api.importStudents([{
               studentCode: input.code,
               fullName: input.fullName,
               email: input.email,
               className: input.departmentOrClass,
               major: input.majorOrSpec,
-              credits: input.credits ?? 90,
-              hasPassedTtcs: true,
-            },
-          ]);
-        } else {
-          await api.importLecturers([
-            {
+              credits: input.credits ?? 0,
+              hasPassedTtcs: false,
+            }])
+          : await api.importLecturers([{
               lecturerCode: input.code,
               fullName: input.fullName,
               email: input.email,
               department: input.departmentOrClass,
               specialization: input.majorOrSpec,
-              maxStudents: 12,
-            },
-          ]);
-        }
-      }, `Đã tạo tài khoản ${input.fullName}.`);
+            }]);
+        if (result.created !== 1) throw new Error(result.errors[0] ?? 'Không tạo được tài khoản.');
+      }, 'Đã tạo tài khoản ' + input.fullName + '.');
     },
     [runMutation],
   );
