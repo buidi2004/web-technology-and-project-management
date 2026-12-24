@@ -28,7 +28,7 @@ export type InternshipStatus =
 export type LogStatus = 'submitted' | 'late' | 'approved' | 'revision' | 'confirmed';
 export type ReportStatus = 'pending' | 'approved' | 'revision' | 'locked';
 export type CertificateStatus = 'queued' | 'sent' | 'confirmed' | 'failed' | 'revoked';
-export type EvaluatorRole = 'company' | 'lecturer' | 'reviewer';
+export type EvaluatorRole = 'company' | 'lecturer_process' | 'lecturer' | 'reviewer';
 
 export interface Student {
   id: string;
@@ -173,6 +173,10 @@ export interface Internship {
   endDate: string;
   source: 'application' | 'self' | 'assigned';
   status: InternshipStatus;
+  companyScore?: number;
+  processScore?: number;
+  reportScore?: number;
+  reviewerScore?: number;
   finalScore?: number;
   published?: boolean;
   scoreLocked?: boolean;
@@ -245,6 +249,7 @@ export interface Evaluation {
   criteria: Criterion[];
   score: number;
   comment: string;
+  signedFileUrl?: string;
   locked: boolean;
   submittedAt: string;
 }
@@ -286,12 +291,35 @@ export interface Notification {
   userId: string;
   title: string;
   body: string;
+  type?: string;
+  referenceId?: string;
   time: string;
   read: boolean;
   tone?: 'info' | 'success' | 'warning' | 'destructive';
 }
 
 export type AccountStatus = 'Active' | 'Locked' | 'Inactive' | 'PendingVerification';
+
+export interface AdminStatsDto {
+  students: number;
+  registered: number;
+  placed: number;
+  placedRate: number;
+  byStatus: Array<{ key: string; count: number }>;
+  topCompanies: Array<{ key: string; count: number }>;
+  scoreDistribution: Array<{ key: string; count: number }>;
+  pendingCompanies: number;
+  pendingJobPosts: number;
+  pendingInternships: number;
+  verifiedCompanies?: number;
+  openJobPosts?: number;
+  passedCount?: number;
+  failedCount?: number;
+  passRate?: number;
+  finalizedCount?: number;
+  publishedCount?: number;
+  missingCompanyEvaluations?: number;
+}
 
 export interface AppUser {
   email?: string;

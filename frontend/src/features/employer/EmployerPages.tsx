@@ -35,6 +35,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Progress } from '@/components/ui/progress';
 import { useStore } from '@/data/store';
 import { criteriaTemplates } from '@/lib/rubric';
+import { useRubricTemplate } from '@/lib/use-rubric-template';
 import type { Application, Criterion, Internship, JobPost } from '@/data/types';
 import { formatDate, formatScore, totalWeeks } from '@/lib/format';
 
@@ -685,8 +686,10 @@ export function EmployerInternsPage() {
 /* Đánh giá thực tập sinh                                              */
 /* ------------------------------------------------------------------ */
 
+const COMPANY_FALLBACK_CRITERIA = criteriaTemplates.companyCriteria([8, 8, 8, 8, 8]);
+
 export function EmployerEvaluationsPage() {
-  const { state, gradeInternship } = useStore();
+  const { state, gradeInternship, notify } = useStore();
   const { internships } = useCompany();
   const eligible = internships.filter((i) => ['active', 'grading', 'approved', 'passed'].includes(i.status));
   const [selectedId, setSelectedId] = useState('');
@@ -695,25 +698,46 @@ export function EmployerEvaluationsPage() {
   const existing = internship
     ? state.evaluations.find((e) => e.internshipId === internship.id && e.evaluatorRole === 'company')
     : undefined;
+  const templateCriteria = useRubricTemplate('Company', COMPANY_FALLBACK_CRITERIA);
 
   const criteria: Criterion[] = useMemo(
-    () => existing?.criteria ?? criteriaTemplates.companyCriteria([8, 8, 8, 8, 8]),
-    [existing],
+    () => (existing?.criteria.length ? existing.criteria : templateCriteria),
+    [existing, templateCriteria],
   );
 
   const [scores, setScores] = useState<Record<string, number>>({});
   const [comment, setComment] = useState('');
+  const [signedFileId, setSignedFileId] = useState<string | null>(null);
+  const [signedFileName, setSignedFileName] = useState('');
+  const [uploadingSigned, setUploadingSigned] = useState(false);
   const [initializedFor, setInitializedFor] = useState('');
 
   if (internship && initializedFor !== internship.id) {
     setScores(Object.fromEntries(criteria.map((c) => [c.label, existing?.criteria.find((x) => x.label === c.label)?.score ?? c.score])));
     setComment(existing?.comment ?? '');
+    setSignedFileId(null);
+    setSignedFileName('');
     setInitializedFor(internship.id);
   }
 
   const student = internship ? state.students.find((s) => s.id === internship.studentId) : undefined;
   const total = criteria.reduce((sum, c) => sum + ((scores[c.label] ?? 0) * c.weight) / 100, 0);
   const lecturerEval = internship ? state.evaluations.find((e) => e.internshipId === internship.id && e.evaluatorRole === 'lecturer') : undefined;
+
+  async function handleSignedUpload(file: File | undefined) {
+    if (!file) return;
+    setUploadingSigned(true);
+    try {
+      const uploaded = await api.upload(file, 'evaluation');
+      setSignedFileId(uploaded.id);
+      setSignedFileName(uploaded.fileName);
+      notify(`Đã tải lên phiếu đánh giá: ${uploaded.fileName}`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không tải lên được phiếu đánh giá.', 'destructive');
+    } finally {
+      setUploadingSigned(false);
+    }
+  }
 
   if (!internship) {
     return (
@@ -775,19 +799,21 @@ export function EmployerEvaluationsPage() {
               />
             </Field>
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2">
-              <span className="text-body text-muted-foreground">Điểm có trọng số</span>
-              <span className="text-title font-bold tabular-nums text-primary">{total.toFixed(1)}</span>
+              <span className="text-body text-muted-foreground">Điểm có trọng số (BR-27)</span>
+              <span className="text-title font-bold tabular-nums text-primary">{total.toFixed(2)}</span>
             </div>
             {!existing?.locked && (
               <div className="flex justify-end gap-2">
                 <Button
                   variant="outline"
-                  onClick={() => gradeInternship(internship.id, 'company', criteria.map((c) => ({ ...c, score: scores[c.label] ?? c.score })), comment.trim() || 'Đã đánh giá.', false)}
+                  disabled={uploadingSigned}
+                  onClick={() => gradeInternship(internship.id, 'company', criteria.map((c) => ({ ...c, score: scores[c.label] ?? c.score })), comment.trim() || 'Đã đánh giá.', false, signedFileId)}
                 >
                   Lưu nháp
                 </Button>
                 <Button
-                  onClick={() => gradeInternship(internship.id, 'company', criteria.map((c) => ({ ...c, score: scores[c.label] ?? c.score })), comment.trim() || 'Đã đánh giá.', true)}
+                  disabled={uploadingSigned}
+                  onClick={() => gradeInternship(internship.id, 'company', criteria.map((c) => ({ ...c, score: scores[c.label] ?? c.score })), comment.trim() || 'Đã đánh giá.', true, signedFileId)}
                 >
                   <CheckCircle2 /> Nộp phiếu
                 </Button>
@@ -810,13 +836,37 @@ export function EmployerEvaluationsPage() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Phiếu đánh giá đóng dấu (nếu Mentor không dùng tài khoản)</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Phiếu đánh giá có ký tên &amp; đóng dấu</CardTitle></CardHeader>
             <CardContent className="grid gap-2">
               <label htmlFor="stamped-eval" className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-dashed bg-secondary/50 px-3 py-2 text-small text-muted-foreground hover:border-primary">
-                <span className="flex items-center gap-1.5"><Upload className="size-3.5" /> Tải phiếu có chữ ký &amp; đóng dấu (PDF/JPG)</span>
+                <span className="flex items-center gap-1.5">
+                  <Upload className="size-3.5" />
+                  {uploadingSigned ? 'Đang tải lên...' : signedFileName || 'Tải phiếu có chữ ký & đóng dấu (PDF/JPG/PNG)'}
+                </span>
                 <span>Chọn file</span>
-                <input id="stamped-eval" type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png" />
+                <input
+                  id="stamped-eval"
+                  type="file"
+                  className="sr-only"
+                  disabled={!!existing?.locked || uploadingSigned}
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={(e) => {
+                    void handleSignedUpload(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
               </label>
+              {existing?.signedFileUrl && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="w-fit"
+                  onClick={() => void api.downloadFile(existing.signedFileUrl!, `phieu-danh-gia-${student?.code ?? internship.code}.pdf`)}
+                >
+                  <Download /> Tải phiếu đã đính kèm
+                </Button>
+              )}
             </CardContent>
           </Card>
 

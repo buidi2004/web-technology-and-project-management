@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -25,8 +25,26 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useStore } from '@/data/store';
+import { api } from '@/lib/api';
 import { formatDate, formatDateTime, totalWeeks, applicationStatusLabels, roleLabels } from '@/lib/format';
 import type { Internship } from '@/data/types';
+
+interface StudentDashboardSummary {
+  activeApplications: number;
+  pendingOffers: number;
+  missingLogs: number | null;
+  unreadNotifications: number;
+  current?: { isScorePublished?: boolean; finalScore?: number | null } | null;
+}
+
+interface LecturerDashboardSummary {
+  students: number;
+  reviewStudents: number;
+  pendingLogs: number;
+  pendingProposals: number;
+  toGrade: number;
+  toReview: number;
+}
 
 function useStudentData() {
   const { state, session } = useStore();
@@ -50,6 +68,23 @@ function useStudentData() {
 function StudentDashboard() {
   const { state } = useStore();
   const data = useStudentData();
+  const [remote, setRemote] = useState<StudentDashboardSummary | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .dashboard('student')
+      .then((res) => {
+        if (alive && res && typeof res === 'object') setRemote(res as StudentDashboardSummary);
+      })
+      .catch(() => {
+        // Giữ dữ liệu tính từ store khi API chưa sẵn sàng.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   if (!data) return null;
   const { student, current, logs, reports, applications, offers, periods, certs } = data;
 
@@ -58,11 +93,20 @@ function StudentDashboard() {
   const lecturer = current ? state.lecturers.find((l) => l.id === current.lecturerId) : undefined;
   const weeksNeeded = current ? totalWeeks(current.startDate, current.endDate) : 0;
   const approvedLogs = logs.filter((l) => ['approved', 'confirmed', 'submitted', 'late'].includes(l.status)).length;
-  const missingLogs = Math.max(0, weeksNeeded - logs.length);
+  const missingLogs = remote?.missingLogs ?? Math.max(0, weeksNeeded - logs.length);
   const pendingLogs = logs.filter((l) => ['submitted', 'late', 'revision'].includes(l.status));
   const outline = reports.find((r) => r.type === 'outline');
   const finalReport = reports.find((r) => r.type === 'final');
   const activeApplications = applications.filter((a) => !['accepted', 'rejected', 'withdrawn', 'expired'].includes(a.status));
+  const activeAppCount = remote?.activeApplications ?? activeApplications.length;
+  const pendingOfferCount = remote?.pendingOffers ?? offers.length;
+  const publishedScore =
+    remote?.current?.isScorePublished && remote.current.finalScore != null
+      ? Number(remote.current.finalScore)
+      : current?.published
+        ? current.finalScore
+        : undefined;
+  const isScorePublished = Boolean(remote?.current?.isScorePublished ?? current?.published);
   const passedCert = certs.find((c) => c.status === 'confirmed');
 
   const todos: { title: string; detail: string; to: string; tone: 'warning' | 'info' | 'success' }[] = [];
@@ -112,12 +156,12 @@ function StudentDashboard() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Đợt đang mở" value={periods.length} unit="đợt" description={`Hạn gần nhất ${periods[0] ? formatDate(periods[0].registerEnd) : '—'}`} onClick={() => undefined} />
         <Stat label="Tiến độ nhật ký" value={weeksNeeded ? Math.round((approvedLogs / weeksNeeded) * 100) : 0} unit="%" description={`${approvedLogs}/${weeksNeeded} tuần`} />
-        <Stat label="Đơn đang xử lý" value={activeApplications.length} unit="đơn" description={`${applications.length} đơn đã nộp`} />
+        <Stat label="Đơn đang xử lý" value={activeAppCount} unit="đơn" description={`${applications.length} đơn đã nộp · ${pendingOfferCount} đề nghị`} />
         <Stat
-          label={current?.published ? 'Điểm tổng kết' : 'Chứng nhận số'}
-          value={current?.published ? (current.finalScore?.toFixed(1) ?? '—') : certs.filter((c) => c.status === 'confirmed').length}
-          unit={current?.published ? '/10' : 'bản'}
-          description={current?.published ? (current.finalScore && current.finalScore >= 5 ? 'Đạt yêu cầu' : 'Chưa đạt') : 'Đã xác nhận blockchain'}
+          label={isScorePublished ? 'Điểm tổng kết' : 'Chứng nhận số'}
+          value={isScorePublished ? (publishedScore !== undefined ? publishedScore.toFixed(1) : '—') : certs.filter((c) => c.status === 'confirmed').length}
+          unit={isScorePublished ? '/10' : 'bản'}
+          description={isScorePublished ? (publishedScore !== undefined && publishedScore >= 5 ? 'Đạt yêu cầu' : 'Chưa đạt') : 'Đã xác nhận blockchain'}
           highlight
         />
       </section>
@@ -251,8 +295,26 @@ function internshipProgress(state: ReturnType<typeof useStore>['state'], interns
 
 function LecturerDashboard() {
   const { state, session } = useStore();
+  const [remote, setRemote] = useState<LecturerDashboardSummary | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .dashboard('lecturer')
+      .then((res) => {
+        if (alive && res && typeof res === 'object') setRemote(res as LecturerDashboardSummary);
+      })
+      .catch(() => {
+        // Giữ dữ liệu tính từ store khi API chưa sẵn sàng.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const data = useMemo(() => {
     const internships = state.internships.filter((i) => i.lecturerId === session?.userId);
+    const reviewInternships = state.internships.filter((i) => i.reviewerId === session?.userId && ['active', 'grading', 'approved'].includes(i.status));
     const active = internships.filter((i) => ['active', 'grading', 'approved'].includes(i.status));
     const students = state.students.filter((s) => internships.some((i) => i.studentId === s.id));
     const pendingLogs = state.logs.filter(
@@ -271,21 +333,27 @@ function LecturerDashboard() {
         return { internship, student, weeks, eligible, missing: laggingById.get(internship.id) ?? 0 };
       })
       .sort((a, b) => b.missing - a.missing);
-    return { internships, active, students, pendingLogs, outlines, toGrade, slow };
+    return { internships, reviewInternships, active, students, pendingLogs, outlines, toGrade, slow };
   }, [state, session?.userId]);
 
   return (
     <AppPage
       wide
       title={`Xin chào, ${session?.name ?? ''}`}
-      description={`${roleLabels.lecturer} · ${data.students.length} sinh viên phụ trách`}
+      description={`${roleLabels.lecturer} · ${remote?.students ?? data.students.length} SV hướng dẫn · ${remote?.reviewStudents ?? data.reviewInternships.length} SV phản biện`}
       actions={<Button size="toolbar" asChild><Link to="/app/duyet-nhat-ky"><ClipboardList /> Nhật ký chờ xem</Link></Button>}
     >
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Sinh viên hướng dẫn" value={data.students.length} unit="SV" description={`${data.active.length} đang thực tập`} />
-        <Stat label="Nhật ký chờ xem" value={data.pendingLogs.length} unit="bản" description="Cần nhận xét trong tuần" onClick={() => undefined} />
-        <Stat label="Đề cương chờ duyệt" value={data.outlines.length} unit="bản" description="Duyệt hoặc yêu cầu sửa" />
-        <Stat label="Cần chấm điểm" value={data.toGrade.length} unit="SV" description="Đã hết hạn nộp báo cáo" highlight />
+        <Stat label="Sinh viên hướng dẫn" value={remote?.students ?? data.students.length} unit="SV" description={`${data.active.length} đang thực tập`} />
+        <Stat label="Nhật ký chờ xem" value={remote?.pendingLogs ?? data.pendingLogs.length} unit="bản" description="Cần nhận xét trong tuần" onClick={() => undefined} />
+        <Stat label="Đề cương chờ duyệt" value={remote?.pendingProposals ?? data.outlines.length} unit="bản" description="Duyệt hoặc yêu cầu sửa" />
+        <Stat
+          label="Cần chấm điểm"
+          value={(remote?.toGrade ?? data.toGrade.length) + (remote?.toReview ?? 0)}
+          unit="SV"
+          description={remote ? `${remote.toGrade} hướng dẫn · ${remote.toReview} phản biện` : 'Đã hết hạn nộp báo cáo'}
+          highlight
+        />
       </section>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -525,7 +593,7 @@ function EmployerDashboard() {
 }
 
 function AdminDashboard() {
-  const { state } = useStore();
+  const { state, session } = useStore();
   const data = useMemo(() => {
     const pendingRegs = state.internships.filter((i) => i.status === 'pending');
     const revisionRegs = state.internships.filter((i) => i.status === 'revision');
@@ -636,7 +704,7 @@ function AdminDashboard() {
         <Card>
           <CardHeader><CardTitle>Thông báo hệ thống</CardTitle></CardHeader>
           <CardContent className="grid gap-2">
-            {state.notifications.filter((n) => n.userId === 'ADMIN').slice(0, 5).map((n) => (
+            {state.notifications.filter((n) => n.userId === session?.userId).slice(0, 5).map((n) => (
               <div key={n.id} className="rounded-lg border px-3 py-2">
                 <strong className="block text-body font-semibold">{n.title}</strong>
                 <p className="m-0 text-small text-muted-foreground">{n.body}</p>

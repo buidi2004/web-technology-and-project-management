@@ -22,6 +22,7 @@ public static partial class DatabaseExtensions
             {
                 await EnsureMissingTablesAsync(db, logger);
                 await EnsureMissingIndexesAsync(db, logger);
+                await EnsureScorePrecisionAsync(db, logger);
             }
 
             if (app.Configuration.GetValue("Seed:Enabled", true))
@@ -136,6 +137,25 @@ public static partial class DatabaseExtensions
         }
         if (created.Count > 0)
             logger.LogInformation("Đã bổ sung {Count} index tối ưu hiệu năng: {Names}", created.Count, string.Join(", ", created));
+    }
+
+    private static async Task EnsureScorePrecisionAsync(AppDbContext db, ILogger logger)
+    {
+        if (!db.Database.IsSqlServer()) return;
+
+        await db.Database.ExecuteSqlRawAsync("""
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Internships') AND name = N'CompanyScore' AND scale < 2)
+                ALTER TABLE dbo.Internships ALTER COLUMN CompanyScore decimal(4,2) NULL;
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Internships') AND name = N'ProcessScore' AND scale < 2)
+                ALTER TABLE dbo.Internships ALTER COLUMN ProcessScore decimal(4,2) NULL;
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Internships') AND name = N'ReportScore' AND scale < 2)
+                ALTER TABLE dbo.Internships ALTER COLUMN ReportScore decimal(4,2) NULL;
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Internships') AND name = N'ReviewerScore' AND scale < 2)
+                ALTER TABLE dbo.Internships ALTER COLUMN ReviewerScore decimal(4,2) NULL;
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Evaluations') AND name = N'Score' AND scale < 2)
+                ALTER TABLE dbo.Evaluations ALTER COLUMN Score decimal(4,2) NOT NULL;
+            """);
+        logger.LogInformation("Đã kiểm tra độ chính xác điểm thành phần trên SQL Server");
     }
 
     [GeneratedRegex(@"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)]

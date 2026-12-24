@@ -60,6 +60,8 @@ flowchart LR
 
 > **Tóm tắt luồng thông báo (Text fallback):** Toàn bộ 5 thành viên dùng chung `Notifier` / `NotificationService` để phát sinh bản ghi `Notifications` (lọc theo `UserId`, đếm `Unread`) và gửi kênh Email/Web tùy `NotificationChannel`, hỗ trợ đánh dấu đã đọc đơn lẻ/hàng loạt và gửi thông báo nhóm từ GVHD tới sinh viên mình phụ trách (`BroadcastToMyStudentsAsync`).
 
+**Triển khai Email:** Thông báo chọn kênh `Email` hoặc `Both` được ghi vào `NotificationEmailOutbox` cùng giao dịch với thông báo, sau đó `NotificationEmailWorker` gửi qua Gmail SMTP. Cấu hình bằng biến môi trường `Gmail__Address`, `Gmail__AppPassword` (Google App Password, không dùng mật khẩu tài khoản) và tùy chọn `Gmail__FromName`; không lưu thông tin xác thực trong repo. Worker thử tối đa 5 lần, cách nhau ít nhất 2 phút; Giáo vụ có thể xem email lỗi tại `GET /api/admin/email-outbox/failed` và gửi lại bằng `POST /api/admin/email-outbox/{id}/retry`.
+
 ---
 
 ## 3. Đặc tả API Endpoints thuộc phạm vi Thành viên 5 (14 API)

@@ -25,7 +25,8 @@ public class BlockchainServiceTests
         var me = new FakeCurrentUser(admin.Id, Role.Admin);
         var chain = new FakeChain();
         var storage = new MemoryStorage();
-        var svc = new BlockchainService(db, me, new Notifier(db, me), chain, storage, TimeProvider.System, new FileService(db, me, storage));
+        var svc = new BlockchainService(db, me, new Notifier(db, me), chain, storage, TimeProvider.System,
+            new FileService(db, me, storage, TestDb.CreateInternshipService(db, me)));
         return (new Ctx(db, me, chain, storage, svc), internship);
     }
 
@@ -196,7 +197,7 @@ public class BlockchainServiceTests
         var notifier = new Notifier(c.Db, c.Me);
         var periods = new PeriodService(c.Db, notifier, TimeProvider.System, c.Me);
         var evals = new EvaluationService(c.Db, c.Me, notifier, new InternshipService(c.Db, c.Me, notifier, periods, TimeProvider.System),
-            new FileService(c.Db, c.Me, c.Storage), TimeProvider.System);
+            new FileService(c.Db, c.Me, c.Storage, TestDb.CreateInternshipService(c.Db, c.Me)), TimeProvider.System);
         var old = await c.Svc.IssueCertificateAsync(i.Id, default);
         await c.Svc.ProcessQueueAsync(default);
 

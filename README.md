@@ -4,7 +4,7 @@ Nền tảng quản lý toàn bộ quy trình **Thực tập công sở (TTCS)**
 
 > - Tài liệu phân tích nghiệp vụ đầy đủ (v1.5 — cơ cấu nhóm **5 thành viên**): [BA_He_thong_Quan_ly_Thuc_tap.md](BA_He_thong_Quan_ly_Thuc_tap.md)
 > - Tài liệu BA & Báo cáo Thành viên 1 (Nhóm trưởng — Đã hoàn thành 100%): [BA Nhóm trưởng](docs/BA_ThanhVien1_NhomTruong.md) · [Báo cáo Nhóm trưởng](docs/BaoCao_ThanhVien1_NhomTruong.md)
-> - Tài liệu BA phân công 4 thành viên còn lại: [TV2 — Auth & Đợt](docs/BA_ThanhVien2.md) · [TV3 — Doanh nghiệp & Tuyển dụng](docs/BA_ThanhVien3.md) · [TV4 — Portal, Tệp & Mobile](docs/BA_ThanhVien4.md) · [TV5 — Điểm, Thông báo & QA](docs/BA_ThanhVien5.md)
+> - Tài liệu BA phân công 4 thành viên còn lại: [TV2 — Auth & Đợt](docs/BA_ThanhVien2.md) · [TV3 — Doanh nghiệp & Tuyển dụng](docs/BA_ThanhVien3.md) · [TV4 — Portal, Tệp & Mobile](docs/BA_ThanhVien4.md) · [TV5 — Điểm, Thông báo & QA](docs/BA_ThanhVien5.md) ([Báo cáo TV5](docs/BaoCao_ThanhVien5.md))
 > - Cài đặt chi tiết theo hệ điều hành: [SETUP.md](SETUP.md)
 
 ---
@@ -164,4 +164,4 @@ docker compose down -v              # Tắt + xóa volume (seed lại dữ liệ
 - **Ngôn ngữ**: mã nguồn/API dùng tiếng Anh, giao diện và thông báo cho người dùng dùng tiếng Việt.
 - **UI**: tái sử dụng component trong `frontend/src/components/ui` và `blocks` (`dthu-ui`).
 - **Migration**: tạo migration mới bằng `dotnet ef` (không sửa các file migration đã commit).
-- **Bảo mật cấu hình**: `appsettings.json` chỉ dùng cho môi trường dev; production cấu hình qua biến môi trường (`ConnectionStrings__Default`, `Jwt__Key`, `Blockchain__PrivateKey`).
+- **Bảo mật cấu hình**: `appsettings.json` chỉ dùng cho môi trường dev; production cấu hình qua biến môi trường (`ConnectionStrings__Default`, `Jwt__Key`, `Blockchain__PrivateKey`). Để bật email Gmail, cấu hình `Gmail__Address` và `Gmail__AppPassword` (Google App Password); nếu để trống, email được giữ trong hàng đợi.

@@ -30,11 +30,17 @@ public sealed class Notifier(IAppDbContext db, ICurrentUserService me)
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public void Notify(Guid userId, string title, string message, string type, string? refId = null,
-        NotificationChannel channel = NotificationChannel.Both) =>
-        db.Notifications.Add(new Notification
+        NotificationChannel channel = NotificationChannel.Both)
+    {
+        var notification = new Notification
         {
             UserId = userId, Title = title, Message = message, Type = type, ReferenceId = refId, Channel = channel
-        });
+        };
+        db.Notifications.Add(notification);
+
+        if (channel is NotificationChannel.Email or NotificationChannel.Both)
+            db.NotificationEmailOutboxes.Add(new NotificationEmailOutbox { NotificationId = notification.Id });
+    }
 
     public async Task NotifyRoleAsync(Role role, string title, string message, string type, string? refId, CancellationToken ct)
     {

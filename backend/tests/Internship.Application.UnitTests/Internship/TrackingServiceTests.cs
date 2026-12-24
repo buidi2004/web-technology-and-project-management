@@ -22,7 +22,7 @@ public class TrackingServiceTests
         var storage = new MemoryStorage();
         var notifier = new Notifier(db, me);
         var periods = new PeriodService(db, notifier, clock, me);
-        var files = new FileService(db, me, storage);
+        var files = new FileService(db, me, storage, TestDb.CreateInternshipService(db, me));
         var internships = new InternshipService(db, me, notifier, periods, clock);
         var tracking = new TrackingService(db, me, notifier, internships, files, clock);
         return new Ctx(db, me, clock, storage, files, internships, tracking);

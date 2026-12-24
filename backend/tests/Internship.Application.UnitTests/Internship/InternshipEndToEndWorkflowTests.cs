@@ -38,7 +38,7 @@ public class InternshipEndToEndWorkflowTests
         var clock = new FakeTimeProvider(startUtc);
         var notifier = new Notifier(db, me);
         var storage = new MemoryStorage();
-        var files = new FileService(db, me, storage);
+        var files = new FileService(db, me, storage, TestDb.CreateInternshipService(db, me));
         var periods = new PeriodService(db, notifier, clock, me);
         var applications = new ApplicationService(db, me, notifier, periods, clock);
         var internships = new InternshipService(db, me, notifier, periods, clock);

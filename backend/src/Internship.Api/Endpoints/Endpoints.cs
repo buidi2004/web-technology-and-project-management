@@ -74,6 +74,12 @@ public static class EndpointRegistration
         admin.MapPut("/users/{id:guid}/status", async (Guid id, [FromBody] StatusBody b, AccountService s, CancellationToken ct) => { await s.SetStatusAsync(id, b.Status, ct); return Results.NoContent(); });
         admin.MapGet("/audit-logs", (string? entityType, string? entityId, int? page, int? pageSize, AdminService s, CancellationToken ct) => s.AuditAsync(entityType, entityId, page ?? 1, pageSize ?? 50, ct));
         admin.MapGet("/stats", (Guid? periodId, DashboardService s, CancellationToken ct) => s.AdminAsync(periodId, ct));
+        admin.MapGet("/email-outbox/failed", (int? take, AdminService s, CancellationToken ct) => s.FailedEmailDeliveriesAsync(take ?? 50, ct));
+        admin.MapPost("/email-outbox/{id:guid}/retry", async (Guid id, AdminService s, CancellationToken ct) =>
+        {
+            await s.RetryFailedEmailDeliveryAsync(id, ct);
+            return Results.NoContent();
+        });
         admin.MapGet("/lecturers", async (Internship.Application.Abstractions.IAppDbContext db, CancellationToken ct) =>
             await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
                 db.Lecturers.Select(l => new { l.UserId, l.LecturerCode, l.User.FullName, l.Department, l.Specialization, l.MaxStudents }), ct));
@@ -213,7 +219,7 @@ public static class EndpointRegistration
         var e = g.MapGroup("/evaluations").WithTags("Evaluations");
         e.MapGet("/template/{role}", (EvaluatorRole role) => EvaluationService.TemplateFor(role));
         e.MapGet("/internship/{id:guid}", (Guid id, EvaluationService s, CancellationToken ct) => s.ListAsync(id, ct));
-        e.MapPost("", (EvaluationRequest r, EvaluationService s, CancellationToken ct) => s.SaveAsync(r, ct)).RequireAuthorization(p => p.RequireRole(Company, Lecturer));
+        e.MapPost("", (EvaluationRequest r, EvaluationService s, CancellationToken ct) => s.SaveAsync(r, ct)).RequireAuthorization(p => p.RequireRole(Company, Lecturer, Admin));
         var ad = e.MapGroup("").RequireAuthorization(p => p.RequireRole(Admin));
         ad.MapPost("/internship/{id:guid}/finalize", (Guid id, EvaluationService s, CancellationToken ct) => s.FinalizeAsync(id, ct));
         ad.MapPost("/internship/{id:guid}/publish", async (Guid id, EvaluationService s, CancellationToken ct) => { await s.PublishOneAsync(id, ct); return Results.NoContent(); });
@@ -286,7 +292,7 @@ public static class EndpointRegistration
         { var (items, unread) = await s.ListAsync(unreadOnly ?? false, take ?? 50, ct); return new { items, unread }; });
         n.MapPost("/read", async (NotificationService s, CancellationToken ct) => { await s.MarkReadAsync(null, ct); return Results.NoContent(); });
         n.MapPost("/{id:guid}/read", async (Guid id, NotificationService s, CancellationToken ct) => { await s.MarkReadAsync(id, ct); return Results.NoContent(); });
-        n.MapPost("/broadcast", async (BroadcastRequest r, NotificationService s, CancellationToken ct) => new { sent = await s.BroadcastToMyStudentsAsync(r, ct) }).RequireAuthorization(p => p.RequireRole(Lecturer));
+        n.MapPost("/broadcast", async (BroadcastRequest r, NotificationService s, CancellationToken ct) => new { sent = await s.BroadcastToMyStudentsAsync(r, ct) }).RequireAuthorization(p => p.RequireRole(Lecturer, Admin));
 
         var d = g.MapGroup("/dashboard").WithTags("Dashboard");
         d.MapGet("/student", (DashboardService s, CancellationToken ct) => s.StudentAsync(ct)).RequireAuthorization(p => p.RequireRole(Student));

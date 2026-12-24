@@ -628,7 +628,7 @@ export const api = {
   },
 
   // Evaluations
-  evaluationTemplate(role: 'Company' | 'Lecturer' | 'Reviewer'): Promise<Array<{ name: string; weight: number }>> {
+  evaluationTemplate(role: 'Company' | 'LecturerProcess' | 'LecturerReport' | 'Reviewer'): Promise<Array<{ name: string; weight: number }>> {
     return request(`/evaluations/template/${role}`);
   },
 
@@ -671,7 +671,7 @@ export const api = {
     return request(id ? `/notifications/${id}/read` : '/notifications/read', { method: 'POST' });
   },
 
-  broadcastNotifications(body: { title: string; message: string }): Promise<{ sent: number }> {
+  broadcastNotifications(body: { title: string; message: string; periodId?: string | null }): Promise<{ sent: number }> {
     return request('/notifications/broadcast', { method: 'POST', body: JSON.stringify(body) });
   },
 
