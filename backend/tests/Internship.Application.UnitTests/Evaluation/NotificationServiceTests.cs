@@ -178,7 +178,7 @@ public class NotificationServiceTests
 
         var me = new FakeCurrentUser(admin.Id, Role.Admin);
         var files = new FileService(db, me, new MemoryStorage(), TestDb.CreateInternshipService(db, me));
-        var service = new AdminService(db, me, files);
+        var service = new AdminService(db, me, files, new Notifier(db, me));
         var failed = await service.FailedEmailDeliveriesAsync(50, default);
         Assert.Single(failed);
         Assert.Equal(recipient.Email, failed[0].Email);
