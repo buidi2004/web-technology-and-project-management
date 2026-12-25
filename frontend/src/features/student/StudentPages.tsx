@@ -283,25 +283,47 @@ export function InternshipRegisterPage() {
   const editable = myInternships.find((i) => i.periodId === values.periodId && (i.status === 'draft' || i.status === 'revision'));
 
   // Nạp lại bản nháp/hồ sơ cần bổ sung khi chọn đợt để sinh viên sửa tiếp.
+  const editableId = editable?.id;
+  const editableSource = editable?.source;
+  const editableCompanyId = editable?.companyId;
+  const editableCompanyName = editable?.companyName;
+  const editableCompanyTaxCode = editable?.companyTaxCode;
+  const editableWorkAddress = editable?.workAddress;
+  const editablePosition = editable?.position;
+  const editableMentorName = editable?.mentorName;
+  const editableMentorEmail = editable?.mentorEmail;
+  const editableMentorPhone = editable?.mentorPhone;
+
   useEffect(() => {
-    if (!editable) {
+    if (!editableId) {
       setDraftId(undefined);
       return;
     }
-    setDraftId(editable.id);
+    setDraftId(editableId);
     setValues((v) => ({
       ...v,
-      mode: editable.source === 'assigned' ? 'faculty' : editable.companyId ? 'company' : 'self',
-      companyId: editable.companyId ?? '',
-      newCompanyName: editable.companyName ?? '',
-      newCompanyTax: editable.companyTaxCode ?? '',
-      newCompanyAddress: editable.workAddress ?? '',
-      position: editable.position || v.position,
-      mentorName: editable.mentorName || v.mentorName,
-      mentorEmail: editable.mentorEmail || v.mentorEmail,
-      mentorPhone: editable.mentorPhone || v.mentorPhone,
+      mode: editableSource === 'assigned' ? 'faculty' : editableCompanyId ? 'company' : 'self',
+      companyId: editableCompanyId ?? '',
+      newCompanyName: editableCompanyName ?? '',
+      newCompanyTax: editableCompanyTaxCode ?? '',
+      newCompanyAddress: editableWorkAddress ?? '',
+      position: editablePosition ?? '',
+      mentorName: editableMentorName ?? '',
+      mentorEmail: editableMentorEmail ?? '',
+      mentorPhone: editableMentorPhone ?? '',
     }));
-  }, [editable?.id]);
+  }, [
+    editableId,
+    editableSource,
+    editableCompanyId,
+    editableCompanyName,
+    editableCompanyTaxCode,
+    editableWorkAddress,
+    editablePosition,
+    editableMentorName,
+    editableMentorEmail,
+    editableMentorPhone,
+  ]);
 
   function set<K extends keyof typeof emptyRegister>(key: K, value: (typeof emptyRegister)[K]) {
     setValues((v) => ({ ...v, [key]: value }));
