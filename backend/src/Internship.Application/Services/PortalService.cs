@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Internship.Application.Abstractions;
 using Internship.Domain.Entities;
 using Internship.Domain.Enums;
@@ -89,11 +91,20 @@ public sealed record PublicPortalDto(
 public sealed class PublicPortalCache(TimeProvider? clock = null)
 {
     private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(30);
+    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private PublicPortalDto? _value;
+    private byte[]? _jsonBytes;
     private DateTimeOffset _expiresAt;
     private long _version;
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        opts.Converters.Add(new JsonStringEnumConverter());
+        return opts;
+    }
 
     public async Task<PublicPortalDto> GetOrLoadAsync(Func<CancellationToken, Task<PublicPortalDto>> loader, CancellationToken ct)
     {
@@ -113,6 +124,7 @@ public sealed class PublicPortalCache(TimeProvider? clock = null)
             var fresh = await loader(ct);
             if (Volatile.Read(ref _version) == startVersion)
             {
+                _jsonBytes = JsonSerializer.SerializeToUtf8Bytes(fresh, JsonOptions);
                 _value = fresh;
                 _expiresAt = _clock.GetUtcNow().Add(Ttl);
             }
@@ -124,10 +136,42 @@ public sealed class PublicPortalCache(TimeProvider? clock = null)
         }
     }
 
+    public async Task<byte[]> GetOrLoadJsonAsync(Func<CancellationToken, Task<PublicPortalDto>> loader, CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var cachedJson = Volatile.Read(ref _jsonBytes);
+        if (cachedJson is not null && now < _expiresAt)
+            return cachedJson;
+
+        await _gate.WaitAsync(ct);
+        try
+        {
+            now = _clock.GetUtcNow();
+            if (_jsonBytes is not null && now < _expiresAt)
+                return _jsonBytes;
+
+            var startVersion = Volatile.Read(ref _version);
+            var fresh = await loader(ct);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(fresh, JsonOptions);
+            if (Volatile.Read(ref _version) == startVersion)
+            {
+                _value = fresh;
+                _jsonBytes = bytes;
+                _expiresAt = _clock.GetUtcNow().Add(Ttl);
+            }
+            return bytes;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public void Invalidate()
     {
         Interlocked.Increment(ref _version);
         Volatile.Write(ref _value, null);
+        Volatile.Write(ref _jsonBytes, null);
         _expiresAt = DateTimeOffset.MinValue;
     }
 }
@@ -136,6 +180,16 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
 {
     public Task<PublicPortalDto> GetPublicAsync(CancellationToken ct) =>
         cache is null ? LoadPublicAsync(ct) : cache.GetOrLoadAsync(LoadPublicAsync, ct);
+
+    public async Task<byte[]> GetPublicJsonAsync(CancellationToken ct)
+    {
+        if (cache is not null)
+            return await cache.GetOrLoadJsonAsync(LoadPublicAsync, ct);
+        var dto = await LoadPublicAsync(ct);
+        var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        opts.Converters.Add(new JsonStringEnumConverter());
+        return JsonSerializer.SerializeToUtf8Bytes(dto, opts);
+    }
 
     private async Task<PublicPortalDto> LoadPublicAsync(CancellationToken ct)
     {

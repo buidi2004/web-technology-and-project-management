@@ -57,7 +57,8 @@ public static class EndpointRegistration
             return Results.Ok(await s.VerifyFileAsync(form["recordId"].ToString(), st, ct));
         }).DisableAntiforgery().WithTags("Verify");
         api.MapGet("/public/periods", (PeriodService s, CancellationToken ct) => s.ListPublicAsync(ct)).WithTags("Public");
-        api.MapGet("/public/portal", (PortalService s, CancellationToken ct) => s.GetPublicAsync(ct)).WithTags("Public");
+        api.MapGet("/public/portal", async (PortalService s, CancellationToken ct) =>
+            Results.Bytes(await s.GetPublicJsonAsync(ct), "application/json; charset=utf-8")).WithTags("Public");
     }
 
     private static void MapAccount(RouteGroupBuilder g)

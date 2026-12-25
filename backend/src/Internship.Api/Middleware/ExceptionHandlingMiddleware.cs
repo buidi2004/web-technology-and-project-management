@@ -38,6 +38,7 @@ public sealed class ExceptionHandlingMiddleware(
                     .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray())),
 
             BadRequestException => (StatusCodes.Status400BadRequest, exception.Message, null),
+            BadHttpRequestException badHttp => (badHttp.StatusCode, "Yêu cầu không hợp lệ", null),
             UnauthorizedException => (StatusCodes.Status401Unauthorized, exception.Message, null),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, exception.Message, null),
             ForbiddenException => (StatusCodes.Status403Forbidden, exception.Message, null),
