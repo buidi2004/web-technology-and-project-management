@@ -708,6 +708,14 @@ export const api = {
     return request<PagedApiResult>(`/admin/audit-logs${params}`);
   },
 
+  failedEmailDeliveries(take = 50): Promise<Array<{ id: string; notificationId: string; email: string; title: string; attemptCount: number; lastAttemptAt: string | null }>> {
+    return request(`/admin/email-outbox/failed?take=${take}`);
+  },
+
+  retryFailedEmailDelivery(id: string): Promise<void> {
+    return request(`/admin/email-outbox/${encodeURIComponent(id)}/retry`, { method: 'POST' });
+  },
+
   forms(): Promise<unknown[]> {
     return request<unknown[]>('/forms');
   },
