@@ -117,11 +117,15 @@ export function AdminAuditPage() {
   const [actionFilter, setActionFilter] = useState('');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [remoteTotal, setRemoteTotal] = useState(0);
   const [remoteEntries, setRemoteEntries] = useState<AuditEntry[]>([]);
 
+  const hasServerFilter = Boolean(actionFilter.trim() || entityTypeFilter);
+
   const loadAuditLogs = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const params = new URLSearchParams({ page: '1', pageSize: '150' });
       if (actionFilter.trim()) params.set('action', actionFilter.trim());
@@ -149,8 +153,10 @@ export function AdminAuditPage() {
         };
       });
       setRemoteEntries(mapped);
-    } catch {
-      // Giữ log tổng hợp phía client nếu ngoại tuyến
+    } catch (err) {
+      setRemoteEntries([]);
+      setRemoteTotal(0);
+      setLoadError(err instanceof Error ? err.message : 'Không tải được AuditLogs từ máy chủ.');
     } finally {
       setLoading(false);
     }
@@ -161,6 +167,9 @@ export function AdminAuditPage() {
   }, [loadAuditLogs]);
 
   const entries = useMemo<AuditEntry[]>(() => {
+    if (hasServerFilter) {
+      return [...remoteEntries].sort((a, b) => b.time.localeCompare(a.time));
+    }
     const list: AuditEntry[] = [...remoteEntries];
 
     for (const app of state.applications) {
@@ -334,7 +343,7 @@ export function AdminAuditPage() {
     }
 
     return list.sort((a, b) => b.time.localeCompare(a.time));
-  }, [remoteEntries, state]);
+  }, [hasServerFilter, remoteEntries, state]);
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -428,6 +437,12 @@ export function AdminAuditPage() {
           </NativeSelect>
         </div>
       </Card>
+
+      {loadError && (
+        <p role="alert" className="m-0 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-small text-destructive">
+          {loadError}
+        </p>
+      )}
 
       <Card>
         <DataTable

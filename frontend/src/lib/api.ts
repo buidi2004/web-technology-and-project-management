@@ -914,7 +914,27 @@ export const api = {
     a.href = objectUrl;
     // Uploaded CVs and proofs can have different extensions even for the same category.
     let name = fallbackName;
-    if (internal && /^(CV-|giay-phep-)/.test(name)) {
+    if (internal && !/\.[a-z0-9]{2,5}$/i.test(name)) {
+      const disposition = res.headers.get('Content-Disposition') ?? '';
+      const utf8Match = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition);
+      const plainMatch = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition);
+      const headerName = utf8Match ? decodeURIComponent(utf8Match[1].trim()) : plainMatch?.[1].trim();
+      const headerExt = headerName ? /(\.[a-z0-9]{2,5})$/i.exec(headerName)?.[1].toLowerCase() : undefined;
+      if (headerExt) {
+        name += headerExt;
+      } else {
+        const mime = (res.headers.get('Content-Type') ?? '').toLowerCase();
+        const mimeExt =
+          mime.includes('wordprocessingml.document') ? '.docx'
+            : mime.includes('application/pdf') ? '.pdf'
+              : mime.includes('image/png') ? '.png'
+                : mime.includes('image/jpeg') ? '.jpg'
+                  : mime.includes('application/json') ? '.json'
+                    : '';
+        if (mimeExt) name += mimeExt;
+      }
+    }
+    if (internal && /^(CV-|giay-phep-)/.test(name) && !/\.[a-z0-9]{2,5}$/i.test(name)) {
       const bytes = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
       const extension = ({ 0x25: '.pdf', 0x89: '.png', 0xff: '.jpg', 0x50: '.docx' } as Record<number, string>)[bytes[0]];
       if (extension) name += extension;

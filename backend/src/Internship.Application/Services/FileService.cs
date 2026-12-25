@@ -70,7 +70,8 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
             };
             Guard.Require(valid, "Nội dung tệp không khớp định dạng giấy phép");
         }
-        var f = await storage.SaveAsync(content, safeName, normalizedCategory, ct);
+        await using var bounded = new BoundedReadStream(content, rule.Max);
+        var f = await storage.SaveAsync(bounded, safeName, normalizedCategory, ct);
         if (f.SizeBytes <= 0)
             throw new BadRequestException("Tệp tải lên không được rỗng");
         if (f.SizeBytes > rule.Max)
@@ -107,7 +108,16 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
         var contentType = string.IsNullOrWhiteSpace(a.ContentType) || a.ContentType == "application/octet-stream"
             ? ResolveContentType(a.FileName)
             : a.ContentType;
-        return (storage.Open(a.StoredPath), a.FileName, contentType);
+        Stream stream;
+        try
+        {
+            stream = storage.Open(a.StoredPath);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new NotFoundException("Tệp vật lý không còn tồn tại trên máy chủ");
+        }
+        return (stream, a.FileName, contentType);
     }
 
     private async Task<bool> CanReadLinkedFileAsync(string category, string url, Guid uploaderId, Guid uid, CancellationToken ct)
@@ -211,5 +221,31 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
         if (category is not null && !a.Category.Equals(category, StringComparison.OrdinalIgnoreCase))
             throw new BadRequestException("Tệp đính kèm không đúng loại");
         return a;
+    }
+
+    private sealed class BoundedReadStream(Stream inner, long maxBytes) : Stream
+    {
+        private long _total;
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => _total; set => throw new NotSupportedException(); }
+        public override void Flush() => throw new NotSupportedException();
+        public override int Read(byte[] buffer, int offset, int count) => Count(inner.Read(buffer, offset, count));
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Count(await inner.ReadAsync(buffer, cancellationToken));
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        private int Count(int read)
+        {
+            _total += read;
+            if (_total > maxBytes)
+                throw new BadRequestException($"Dung lượng tối đa {maxBytes >> 20} MB");
+            return read;
+        }
     }
 }

@@ -25,9 +25,17 @@ public sealed class LocalFileStorage : IFileStorage
         var name = $"{Guid.NewGuid():N}{Path.GetExtension(fileName).ToLowerInvariant()}";
         var full = Path.Combine(dir, name);
         using var sha = SHA256.Create();
-        await using (var fs = File.Create(full))
-        await using (var cs = new CryptoStream(fs, sha, CryptoStreamMode.Write))
-            await content.CopyToAsync(cs, ct);
+        try
+        {
+            await using (var fs = File.Create(full))
+            await using (var cs = new CryptoStream(fs, sha, CryptoStreamMode.Write))
+                await content.CopyToAsync(cs, ct);
+        }
+        catch
+        {
+            try { if (File.Exists(full)) File.Delete(full); } catch { }
+            throw;
+        }
         var size = new FileInfo(full).Length;
         var rel = Path.GetRelativePath(_root, full);
         return new StoredFile(rel, rel, size, Convert.ToHexString(sha.Hash!).ToLowerInvariant());

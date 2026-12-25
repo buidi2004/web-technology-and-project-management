@@ -62,9 +62,9 @@ public static class ApiServiceCollectionExtensions
         services.AddCors(options => options.AddPolicy(CorsPolicy, policy =>
         {
             if (allowedOrigins.Length > 0)
-                policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+                policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition");
             else
-                policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+                policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition");
         }));
 
         var jwt = configuration

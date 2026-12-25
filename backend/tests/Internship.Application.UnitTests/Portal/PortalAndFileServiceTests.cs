@@ -4,6 +4,11 @@ using Internship.Application.Services;
 using Internship.Domain.Entities;
 using Internship.Domain.Enums;
 using Internship.Domain.Exceptions;
+using Internship.Infrastructure.Identity;
+using Internship.Infrastructure.Persistence;
+using Internship.Infrastructure.Storage;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Internship.Application.UnitTests.Portal;
 
@@ -451,6 +456,223 @@ public sealed class PortalAndFileServiceTests
         company.VerifyStatus = CompanyVerifyStatus.Locked;
         await db.SaveChangesAsync();
         await Assert.ThrowsAsync<ForbiddenException>(() => files.OpenAsync(cv.Id, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("data:text/html,<script>alert(1)</script>")]
+    [InlineData("/images/../appsettings.json")]
+    [InlineData("ftp://example.com/a.jpg")]
+    public async Task PortalService_rejects_unsafe_image_urls(string unsafeUrl)
+    {
+        using var db = TestDb.Create();
+        var admin = new User { Email = "admin_url@dthu.edu.vn", Username = "admin_url", FullName = "Admin URL", Role = Role.Admin };
+        db.Users.Add(admin);
+        await db.SaveChangesAsync();
+
+        var me = new FakeCurrentUser(admin.Id, Role.Admin);
+        var portal = new PortalService(db, me, new Notifier(db, me));
+
+        await Assert.ThrowsAsync<BadRequestException>(() => portal.CreateNewsAsync(
+            new PortalNewsRequest("Tin XSS", "Tin tức", "Tóm tắt", "Nội dung", unsafeUrl, null, true, false, null),
+            CancellationToken.None));
+
+        await Assert.ThrowsAsync<BadRequestException>(() => portal.CreatePhotoAsync(
+            new GalleryPhotoRequest("Ảnh XSS", "Hoạt động khoa", "Mô tả", unsafeUrl, "12/2026", true, 1),
+            CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task FileService_with_real_LocalFileStorage_cleans_up_spoofed_oversized_stream_and_maps_missing_file_to_404()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"dthu_tv4_storage_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempRoot);
+        try
+        {
+            var config = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Storage:Root"] = tempRoot })
+                .Build();
+            var storage = new LocalFileStorage(config);
+
+            using var db = TestDb.Create();
+            var admin = new User { Email = "admin_storage@dthu.edu.vn", Username = "admin_storage", FullName = "Admin Storage", Role = Role.Admin };
+            db.Users.Add(admin);
+            await db.SaveChangesAsync();
+
+            var me = new FakeCurrentUser(admin.Id, Role.Admin);
+            var files = new FileService(db, me, storage, TestDb.CreateInternshipService(db, me));
+
+            // 1. Giả mạo length=10 nhưng stream thực tế 6 MB (> 5 MB giới hạn CV) -> từ chối & không để rác trên ổ đĩa
+            var oversized = new byte[6 * 1024 * 1024];
+            await using (var spoofStream = new MemoryStream(oversized))
+            {
+                await Assert.ThrowsAsync<BadRequestException>(() =>
+                    files.UploadAsync(spoofStream, "fake-cv.pdf", 10, "cv", CancellationToken.None));
+            }
+            Assert.Empty(Directory.EnumerateFiles(tempRoot, "*", SearchOption.AllDirectories));
+            Assert.Equal(0, await db.Attachments.CountAsync());
+
+            // 2. Upload tệp .docx hợp lệ xuống disk thật, kiểm tra SHA-256 và MIME
+            var docxBytes = Encoding.UTF8.GetBytes("PK\x03\x04RealFormTemplateContent");
+            var expectedSha = Convert.ToHexString(SHA256.HashData(docxBytes)).ToLowerInvariant();
+            AttachmentDto uploaded;
+            await using (var formStream = new MemoryStream(docxBytes))
+            {
+                uploaded = await files.UploadAsync(formStream, "mau-bao-cao-tttn.docx", docxBytes.Length, "form", CancellationToken.None);
+            }
+            Assert.Equal(expectedSha, uploaded.Sha256);
+
+            var att = await db.Attachments.SingleAsync(a => a.Id == uploaded.Id);
+            var physicalPath = Path.Combine(tempRoot, att.StoredPath);
+            Assert.True(File.Exists(physicalPath));
+
+            // 3. Xóa tệp vật lý -> trả NotFoundException (404) thay vì FileNotFoundException (500)
+            File.Delete(physicalPath);
+            await Assert.ThrowsAsync<NotFoundException>(() => files.OpenWithContentTypeAsync(uploaded.Id, CancellationToken.None));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task EndToEnd_real_dthu_seed_portal_forms_files_and_audit_flow()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"dthu_tv4_e2e_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempRoot);
+        try
+        {
+            var config = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Storage:Root"] = tempRoot })
+                .Build();
+            var storage = new LocalFileStorage(config);
+
+            using var db = TestDb.Create();
+            await new DbSeeder(db, new PasswordHasher()).SeedAsync();
+
+            var admin = await db.Users.SingleAsync(u => u.Username == "admin");
+            var sv1 = await db.Users.SingleAsync(u => u.Username == "sv001");
+
+            var adminMe = new FakeCurrentUser(admin.Id, Role.Admin);
+            var adminNotifier = new Notifier(db, adminMe);
+            var portal = new PortalService(db, adminMe, adminNotifier);
+            var adminFiles = new FileService(db, adminMe, storage, TestDb.CreateInternshipService(db, adminMe));
+            var adminSvc = new AdminService(db, adminMe, adminFiles, adminNotifier);
+
+            // 1. Dữ liệu thật DThU trên Portal công khai
+            var publicPortal = await portal.GetPublicAsync(CancellationToken.None);
+            Assert.True(publicPortal.News.Count >= 60);
+            Assert.True(publicPortal.Gallery.Count >= 52);
+            Assert.True(publicPortal.Companies.Count >= 180);
+            Assert.True(publicPortal.Stats.OpenJobs >= 200);
+            Assert.All(publicPortal.News, n => Assert.True(n.IsPublished));
+            Assert.All(publicPortal.Gallery, g => Assert.True(g.IsPublished));
+
+            // 2. Tạo tin nháp -> cách ly khỏi trang công khai -> xuất bản -> xóa
+            var draftNews = await portal.CreateNewsAsync(
+                new PortalNewsRequest(
+                    "Tin E2E TV4 Dữ liệu thật",
+                    "Thông báo",
+                    "Kiểm tra vòng đời nháp/xuất bản",
+                    "Nội dung kiểm thử E2E TV4.",
+                    "/images/dthu/dthu-09.png",
+                    null,
+                    IsPublished: false,
+                    IsFeatured: true,
+                    AuthorName: "Phòng Đào tạo"),
+                CancellationToken.None);
+
+            var afterDraft = await portal.GetPublicAsync(CancellationToken.None);
+            Assert.DoesNotContain(afterDraft.News, n => n.Id == draftNews.Id);
+
+            var published = await portal.UpdateNewsAsync(
+                draftNews.Id,
+                new PortalNewsRequest(
+                    "Tin E2E TV4 Đã xuất bản",
+                    "Thông báo",
+                    "Kiểm tra vòng đời nháp/xuất bản",
+                    "Nội dung cập nhật E2E TV4.",
+                    "https://dthu.edu.vn/images/sample.jpg",
+                    null,
+                    IsPublished: true,
+                    IsFeatured: true,
+                    AuthorName: "Phòng Đào tạo"),
+                CancellationToken.None);
+            Assert.True(published.IsPublished);
+
+            var afterPublish = await portal.GetPublicAsync(CancellationToken.None);
+            Assert.Contains(afterPublish.News, n => n.Id == draftNews.Id && n.Title == "Tin E2E TV4 Đã xuất bản");
+
+            await portal.DeleteNewsAsync(draftNews.Id, CancellationToken.None);
+            var afterDelete = await portal.GetPublicAsync(CancellationToken.None);
+            Assert.DoesNotContain(afterDelete.News, n => n.Id == draftNews.Id);
+
+            // 3. Upload biểu mẫu .docx thật -> công bố -> SV thật (sv001) tải về đúng byte & đúng MIME
+            var formBytes = Encoding.UTF8.GetBytes("PK\x03\x04DThU_TTTN_Real_Docx_Payload_2026");
+            AttachmentDto formFile;
+            await using (var fs = new MemoryStream(formBytes))
+            {
+                formFile = await adminFiles.UploadAsync(fs, "Mau_De_Cuong_TTTN_2026.docx", formBytes.Length, "form", CancellationToken.None);
+            }
+            var form = await adminSvc.AddFormAsync(
+                new FormTemplateRequest("Mẫu đề cương TTTN E2E 2026", "TTTN", "Tệp docx thật", formFile.Id),
+                CancellationToken.None);
+
+            var svMe = new FakeCurrentUser(sv1.Id, Role.Student);
+            var svFiles = new FileService(db, svMe, storage, TestDb.CreateInternshipService(db, svMe));
+            var (dlStream, dlName, dlContentType) = await svFiles.OpenWithContentTypeAsync(formFile.Id, CancellationToken.None);
+            await using (dlStream)
+            {
+                using var ms = new MemoryStream();
+                await dlStream.CopyToAsync(ms);
+                Assert.Equal(formBytes, ms.ToArray());
+            }
+            Assert.Equal("Mau_De_Cuong_TTTN_2026.docx", dlName);
+            Assert.Equal("application/vnd.openxmlformats-officedocument.wordprocessingml.document", dlContentType);
+
+            // 4. AuditLogs BR-16 ghi đủ thao tác và lọc chính xác theo action + entityType
+            var newsAudit = await adminSvc.AuditAsync(null, "PortalNews", draftNews.Id.ToString(), 1, 20, CancellationToken.None);
+            Assert.Equal(3, newsAudit.Total);
+            Assert.Contains(newsAudit.Items, a => a.Action == "CreatePortalNews");
+            Assert.Contains(newsAudit.Items, a => a.Action == "UpdatePortalNews");
+            Assert.Contains(newsAudit.Items, a => a.Action == "DeletePortalNews");
+
+            var formAudit = await adminSvc.AuditAsync("AddFormTemplate", "FormTemplate", form.Id.ToString(), 1, 20, CancellationToken.None);
+            Assert.Equal(1, formAudit.Total);
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task PublicPortalCache_hits_in_memory_and_invalidates_on_admin_mutations()
+    {
+        using var db = TestDb.Create();
+        var admin = new User { Email = "admin_cache@dthu.edu.vn", Username = "admin_cache", FullName = "Admin Cache", Role = Role.Admin };
+        db.Users.Add(admin);
+        await db.SaveChangesAsync();
+
+        var me = new FakeCurrentUser(admin.Id, Role.Admin);
+        var cache = new PublicPortalCache();
+        var portal = new PortalService(db, me, new Notifier(db, me), cache);
+
+        var first = await portal.GetPublicAsync(CancellationToken.None);
+        var second = await portal.GetPublicAsync(CancellationToken.None);
+        Assert.Same(first, second);
+
+        var created = await portal.CreateNewsAsync(
+            new PortalNewsRequest("Tin Cache Test", "Tin tức", "Tóm tắt", "Nội dung", "/images/dthu/dthu-09.png", null, true, false, null),
+            CancellationToken.None);
+        var afterCreate = await portal.GetPublicAsync(CancellationToken.None);
+        Assert.NotSame(first, afterCreate);
+        Assert.Contains(afterCreate.News, n => n.Id == created.Id);
+
+        await portal.DeleteNewsAsync(created.Id, CancellationToken.None);
+        var afterDelete = await portal.GetPublicAsync(CancellationToken.None);
+        Assert.DoesNotContain(afterDelete.News, n => n.Id == created.Id);
     }
 }
 

@@ -45,6 +45,7 @@ export function AdminPortalPage() {
 
   // News form dialog
   const [newsOpen, setNewsOpen] = useState(false);
+  const [savingNews, setSavingNews] = useState(false);
   const [editingNews, setEditingNews] = useState<PortalNews | null>(null);
   const [newsForm, setNewsForm] = useState<Omit<PortalNews, 'id'>>(() => ({
     title: '',
@@ -60,6 +61,7 @@ export function AdminPortalPage() {
 
   // Gallery form dialog
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
   const [editingPhoto, setEditingPhoto] = useState<GalleryPhoto | null>(null);
   const [photoForm, setPhotoForm] = useState<Omit<GalleryPhoto, 'id'>>({
     title: '',
@@ -103,14 +105,21 @@ export function AdminPortalPage() {
     setNewsOpen(true);
   }
 
-  function submitNews() {
-    if (!newsForm.title.trim()) return;
-    saveNews({
-      ...newsForm,
-      id: editingNews?.id,
-      publishedAt: new Date(newsForm.publishedAt || Date.now()).toISOString(),
-    });
-    setNewsOpen(false);
+  async function submitNews() {
+    if (!newsForm.title.trim() || savingNews) return;
+    setSavingNews(true);
+    try {
+      await saveNews({
+        ...newsForm,
+        id: editingNews?.id,
+        publishedAt: new Date(newsForm.publishedAt || Date.now()).toISOString(),
+      });
+      setNewsOpen(false);
+    } catch {
+      // runMutation đã hiển thị thông báo lỗi; giữ nguyên dialog để người dùng sửa lại.
+    } finally {
+      setSavingNews(false);
+    }
   }
 
   function openNewPhoto() {
@@ -141,10 +150,17 @@ export function AdminPortalPage() {
     setPhotoOpen(true);
   }
 
-  function submitPhoto() {
-    if (!photoForm.title.trim() || !photoForm.imageUrl.trim()) return;
-    savePhoto({ ...photoForm, id: editingPhoto?.id });
-    setPhotoOpen(false);
+  async function submitPhoto() {
+    if (!photoForm.title.trim() || !photoForm.imageUrl.trim() || savingPhoto) return;
+    setSavingPhoto(true);
+    try {
+      await savePhoto({ ...photoForm, id: editingPhoto?.id });
+      setPhotoOpen(false);
+    } catch {
+      // runMutation đã hiển thị thông báo lỗi; giữ nguyên dialog để người dùng sửa lại.
+    } finally {
+      setSavingPhoto(false);
+    }
   }
 
   return (
@@ -230,14 +246,14 @@ export function AdminPortalPage() {
                           size="xs"
                           variant="ghost"
                           title={item.isPublished ? 'Ẩn bài viết' : 'Hiển thị'}
-                          onClick={() => saveNews({ ...item, isPublished: !item.isPublished })}
+                          onClick={() => void saveNews({ ...item, isPublished: !item.isPublished }).catch(() => {})}
                         >
                           {item.isPublished ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                         </Button>
                         <Button size="xs" variant="ghost" onClick={() => openEditArticle(item)}>
                           <Pencil className="size-3.5" />
                         </Button>
-                        <Button size="xs" variant="ghost" onClick={() => deleteNews(item.id)}>
+                        <Button size="xs" variant="ghost" onClick={() => void deleteNews(item.id).catch(() => {})}>
                           <Trash2 className="size-3.5 text-destructive" />
                         </Button>
                       </div>
@@ -272,14 +288,14 @@ export function AdminPortalPage() {
                     <Button
                       size="xs"
                       variant="ghost"
-                      onClick={() => savePhoto({ ...photo, isPublished: !photo.isPublished })}
+                      onClick={() => void savePhoto({ ...photo, isPublished: !photo.isPublished }).catch(() => {})}
                     >
                       {photo.isPublished ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                     </Button>
                     <Button size="xs" variant="ghost" onClick={() => openEditPhoto(photo)}>
                       <Pencil className="size-3.5" />
                     </Button>
-                    <Button size="xs" variant="ghost" onClick={() => deletePhoto(photo.id)}>
+                    <Button size="xs" variant="ghost" onClick={() => void deletePhoto(photo.id).catch(() => {})}>
                       <Trash2 className="size-3.5 text-destructive" />
                     </Button>
                   </div>
@@ -379,8 +395,10 @@ export function AdminPortalPage() {
             </label>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setNewsOpen(false)}>Hủy</Button>
-            <Button onClick={submitNews}>{editingNews ? 'Lưu thay đổi' : 'Đăng bài'}</Button>
+            <Button variant="outline" onClick={() => setNewsOpen(false)} disabled={savingNews}>Hủy</Button>
+            <Button onClick={() => void submitNews()} disabled={savingNews}>
+              {savingNews ? 'Đang lưu...' : editingNews ? 'Lưu thay đổi' : 'Đăng bài'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -451,8 +469,10 @@ export function AdminPortalPage() {
             </label>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPhotoOpen(false)}>Hủy</Button>
-            <Button onClick={submitPhoto}>{editingPhoto ? 'Lưu' : 'Thêm ảnh'}</Button>
+            <Button variant="outline" onClick={() => setPhotoOpen(false)} disabled={savingPhoto}>Hủy</Button>
+            <Button onClick={() => void submitPhoto()} disabled={savingPhoto}>
+              {savingPhoto ? 'Đang lưu...' : editingPhoto ? 'Lưu' : 'Thêm ảnh'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

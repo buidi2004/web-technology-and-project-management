@@ -300,10 +300,10 @@ public static class EndpointRegistration
         d.MapGet("/company", (DashboardService s, CancellationToken ct) => s.CompanyAsync(ct)).RequireAuthorization(p => p.RequireRole(Company));
 
         var f = g.MapGroup("/files").WithTags("Files");
-        f.MapPost("", async (HttpRequest req, [FromQuery] string category, FileService s, CancellationToken ct) =>
+        f.MapPost("", async (HttpRequest req, [FromQuery] string? category, FileService s, CancellationToken ct) =>
         {
             // A business registering its first account has no JWT yet.
-            var registration = category == "company";
+            var registration = string.Equals(category?.Trim(), "company", StringComparison.OrdinalIgnoreCase);
             if (!registration && req.HttpContext.User.Identity?.IsAuthenticated != true) return Results.Unauthorized();
             if (!req.HasFormContentType) return Results.BadRequest();
             if (registration && req.ContentLength is > 6 * 1024 * 1024)

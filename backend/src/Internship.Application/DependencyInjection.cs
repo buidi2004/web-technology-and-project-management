@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<NotificationService>();
         services.AddScoped<AdminService>();
         services.AddScoped<DashboardService>();
+        services.AddSingleton<PublicPortalCache>();
         services.AddScoped<PortalService>();
         services.AddScoped<MaintenanceService>();
         // RAG Chatbot & kho tri thức hiệu năng cao (TV1)

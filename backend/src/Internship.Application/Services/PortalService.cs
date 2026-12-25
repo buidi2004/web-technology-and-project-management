@@ -86,9 +86,58 @@ public sealed record PublicPortalDto(
     IReadOnlyList<PublicCompanyDto> Companies,
     PublicPortalStatsDto Stats);
 
-public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Notifier notifier)
+public sealed class PublicPortalCache(TimeProvider? clock = null)
 {
-    public async Task<PublicPortalDto> GetPublicAsync(CancellationToken ct)
+    private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(30);
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private PublicPortalDto? _value;
+    private DateTimeOffset _expiresAt;
+    private long _version;
+
+    public async Task<PublicPortalDto> GetOrLoadAsync(Func<CancellationToken, Task<PublicPortalDto>> loader, CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var cached = Volatile.Read(ref _value);
+        if (cached is not null && now < _expiresAt)
+            return cached;
+
+        await _gate.WaitAsync(ct);
+        try
+        {
+            now = _clock.GetUtcNow();
+            if (_value is not null && now < _expiresAt)
+                return _value;
+
+            var startVersion = Volatile.Read(ref _version);
+            var fresh = await loader(ct);
+            if (Volatile.Read(ref _version) == startVersion)
+            {
+                _value = fresh;
+                _expiresAt = _clock.GetUtcNow().Add(Ttl);
+            }
+            return fresh;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public void Invalidate()
+    {
+        Interlocked.Increment(ref _version);
+        Volatile.Write(ref _value, null);
+        _expiresAt = DateTimeOffset.MinValue;
+    }
+}
+
+public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Notifier notifier, PublicPortalCache? cache = null)
+{
+    public Task<PublicPortalDto> GetPublicAsync(CancellationToken ct) =>
+        cache is null ? LoadPublicAsync(ct) : cache.GetOrLoadAsync(LoadPublicAsync, ct);
+
+    private async Task<PublicPortalDto> LoadPublicAsync(CancellationToken ct)
     {
         var news = await db.PortalNews.AsNoTracking()
             .Where(n => n.IsPublished)
@@ -157,7 +206,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
             Category = string.IsNullOrWhiteSpace(r.Category) ? "Tin tức" : r.Category.Trim(),
             Summary = summary,
             Content = string.IsNullOrWhiteSpace(r.Content) ? summary : r.Content.Trim(),
-            ImageUrl = string.IsNullOrWhiteSpace(r.ImageUrl) ? null : r.ImageUrl.Trim(),
+            ImageUrl = NormalizeImageUrl(r.ImageUrl, required: false),
             PublishedAt = r.PublishedAt ?? DateTime.UtcNow,
             IsPublished = r.IsPublished,
             IsFeatured = r.IsFeatured,
@@ -167,6 +216,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
         db.PortalNews.Add(entity);
         notifier.Audit("CreatePortalNews", "PortalNews", entity.Id, newValues: new { entity.Title, entity.Category, entity.IsPublished });
         await db.SaveChangesAsync(ct);
+        cache?.Invalidate();
         return ToDto(entity);
     }
 
@@ -180,7 +230,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
         entity.Category = string.IsNullOrWhiteSpace(r.Category) ? "Tin tức" : r.Category.Trim();
         entity.Summary = (r.Summary ?? string.Empty).Trim();
         entity.Content = string.IsNullOrWhiteSpace(r.Content) ? entity.Summary : r.Content.Trim();
-        entity.ImageUrl = string.IsNullOrWhiteSpace(r.ImageUrl) ? null : r.ImageUrl.Trim();
+        entity.ImageUrl = NormalizeImageUrl(r.ImageUrl, required: false);
         if (r.PublishedAt.HasValue) entity.PublishedAt = r.PublishedAt.Value;
         entity.IsPublished = r.IsPublished;
         entity.IsFeatured = r.IsFeatured;
@@ -188,6 +238,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
         entity.UpdatedByUserId = me.UserId;
         notifier.Audit("UpdatePortalNews", "PortalNews", entity.Id, oldValues, new { entity.Title, entity.Category, entity.IsPublished });
         await db.SaveChangesAsync(ct);
+        cache?.Invalidate();
         return ToDto(entity);
     }
 
@@ -198,6 +249,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
         notifier.Audit("DeletePortalNews", "PortalNews", entity.Id, oldValues: new { entity.Title, entity.Category });
         db.PortalNews.Remove(entity);
         await db.SaveChangesAsync(ct);
+        cache?.Invalidate();
     }
 
     public async Task<IReadOnlyList<GalleryPhotoDto>> ListGalleryAsync(CancellationToken ct) =>
@@ -216,7 +268,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
             Title = r.Title.Trim(),
             Category = string.IsNullOrWhiteSpace(r.Category) ? "Sinh viên thực tập" : r.Category.Trim(),
             Caption = (r.Caption ?? string.Empty).Trim(),
-            ImageUrl = r.ImageUrl.Trim(),
+            ImageUrl = NormalizeImageUrl(r.ImageUrl, required: true)!,
             TakenAt = string.IsNullOrWhiteSpace(r.TakenAt) ? null : r.TakenAt.Trim(),
             IsPublished = r.IsPublished,
             SortOrder = r.SortOrder
@@ -224,6 +276,7 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
         db.GalleryPhotos.Add(entity);
         notifier.Audit("CreateGalleryPhoto", "GalleryPhoto", entity.Id, newValues: new { entity.Title, entity.Category, entity.IsPublished });
         await db.SaveChangesAsync(ct);
+        cache?.Invalidate();
         return ToDto(entity);
     }
 
@@ -237,12 +290,13 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
         entity.Title = r.Title.Trim();
         entity.Category = string.IsNullOrWhiteSpace(r.Category) ? "Sinh viên thực tập" : r.Category.Trim();
         entity.Caption = (r.Caption ?? string.Empty).Trim();
-        entity.ImageUrl = r.ImageUrl.Trim();
+        entity.ImageUrl = NormalizeImageUrl(r.ImageUrl, required: true)!;
         entity.TakenAt = string.IsNullOrWhiteSpace(r.TakenAt) ? null : r.TakenAt.Trim();
         entity.IsPublished = r.IsPublished;
         entity.SortOrder = r.SortOrder;
         notifier.Audit("UpdateGalleryPhoto", "GalleryPhoto", entity.Id, oldValues, new { entity.Title, entity.Category, entity.IsPublished });
         await db.SaveChangesAsync(ct);
+        cache?.Invalidate();
         return ToDto(entity);
     }
 
@@ -253,6 +307,26 @@ public sealed class PortalService(IAppDbContext db, ICurrentUserService me, Noti
         notifier.Audit("DeleteGalleryPhoto", "GalleryPhoto", entity.Id, oldValues: new { entity.Title, entity.ImageUrl });
         db.GalleryPhotos.Remove(entity);
         await db.SaveChangesAsync(ct);
+        cache?.Invalidate();
+    }
+
+    private static string? NormalizeImageUrl(string? raw, bool required)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            if (required) throw new BadRequestException("Đường dẫn ảnh không được trống");
+            return null;
+        }
+        var trimmed = raw.Trim();
+        if (trimmed.Any(char.IsControl))
+            throw new BadRequestException("Đường dẫn ảnh chứa ký tự không hợp lệ");
+        if (trimmed.StartsWith("/images/", StringComparison.OrdinalIgnoreCase) && !trimmed.Contains("..", StringComparison.Ordinal))
+            return trimmed;
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
+            (uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+             uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+            return trimmed;
+        throw new BadRequestException("Đường dẫn ảnh không hợp lệ (chỉ chấp nhận /images/, http:// hoặc https://)");
     }
 
     private static PortalNewsDto ToDto(PortalNews n) =>

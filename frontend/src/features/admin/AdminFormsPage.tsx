@@ -207,7 +207,7 @@ function downloadBuiltin(form: BuiltinFormTemplate) {
 
 function slugFileName(title: string, fileUrl: string): string {
   const extMatch = /\.(pdf|docx)$/i.exec(fileUrl);
-  const ext = extMatch ? extMatch[0].toLowerCase() : '.pdf';
+  const ext = extMatch ? extMatch[0].toLowerCase() : '';
   const slug = title
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -257,6 +257,14 @@ export function AdminFormsPage() {
   useEffect(() => {
     void loadRemoteForms();
   }, [loadRemoteForms]);
+
+  const availableCategories = useMemo(() => {
+    const set = new Set<string>(FORM_CATEGORIES);
+    for (const f of remoteForms) {
+      if (f.category.trim()) set.add(f.category.trim());
+    }
+    return Array.from(set);
+  }, [remoteForms]);
 
   const filteredRemote = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -364,7 +372,7 @@ export function AdminFormsPage() {
           </div>
           <NativeSelect className="w-44" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
             <option value="all">Tất cả phân nhóm</option>
-            {FORM_CATEGORIES.map((c) => (
+            {availableCategories.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </NativeSelect>
@@ -401,7 +409,7 @@ export function AdminFormsPage() {
                     {item.description || 'Biểu mẫu chính thức phục vụ sinh viên, giảng viên và doanh nghiệp thực tập.'}
                   </p>
                   <Button variant="outline" size="sm" className="mt-auto" onClick={() => void handleDownloadRemote(item)}>
-                    <Download /> Tải tệp biểu mẫu
+                    <Download /> {item.fileUrl.startsWith('/api/files/') ? 'Tải tệp biểu mẫu' : 'Mở trang hướng dẫn'}
                   </Button>
                 </CardContent>
               </Card>

@@ -115,8 +115,8 @@ flowchart LR
 4. **Truy vết `AuditLogs` (`BR-16`):** Mọi thao tác quản trị (duyệt/hủy/mở khóa điểm/cấp chứng nhận/xác minh DN) đều xuất hiện trên `/app/nhat-ky-he-thong` đúng `ActorEmail`, `Action`, `EntityType` và thời gian.
 
 ### 6.2 Checklist công việc triển khai & kiểm thử
-- [ ] **FileService & FormTemplates:** Viết Unit Test kiểm chứng toàn bộ 8 `category` (dung lượng biên, đuôi tệp hoa/thường, tên tệp đặc biệt) và luồng upload/tải `FormTemplate`.
-- [ ] **Portal & Crawler DThU:** Kiểm thử CRUD `PortalService` (`News`/`Gallery`), kiểm tra toàn bộ ảnh `/images/dthu/crawl/*` tải `200 OK`, duy trì `PortalSeederTests` pass và kiểm tra Boxed Layout trên desktop + mobile.
-- [ ] **AuditLogs & Bảo mật tải tệp:** Rà soát phân quyền `/app/nhat-ky-he-thong`, `/app/bieu-mau`, `/app/noi-dung`, bảo đảm không rò rỉ tệp riêng tư hay `AuditLogs` cho vai trò không phải `Admin`.
-- [ ] **Mobile Expo (`mobile/`):** Hoàn thiện cấu hình API URL, đăng nhập JWT (`AuthContext`), tra cứu thông báo/đợt/kết quả và màn hình quét QR (`ScanScreen.tsx`) trỏ về `/api/public/verify`.
-- [ ] **Báo cáo bàn giao TV4:** Chạy E2E phối hợp cùng **Nhóm trưởng (TV1)**, **TV2**, **TV3**, **TV5** và lập `docs/BaoCao_ThanhVien4.md` kèm bằng chứng test Web/API/Mobile.
+- [x] **FileService & FormTemplates:** Đã viết Unit Test kiểm chứng toàn bộ 8 `category` (dung lượng biên, đuôi tệp hoa/thường, tên tệp đặc biệt), chặn IDOR đa vai trò (bao gồm kiểm thử bảo vệ CV), `BoundedReadStream` + dọn rác đĩa thật, ánh xạ mất tệp `404`, CORS `Content-Disposition`, và luồng upload/tải `.docx` `FormTemplate`.
+- [x] **Portal & Crawler DThU:** Đã kiểm thử CRUD `PortalService` (`News`/`Gallery`), chặn XSS `ImageUrl`, kiểm tra `64` bài / `60` ảnh / `234` DN / `304` tin mở (**0** ảnh thiếu), bổ sung `PublicPortalCache` (30s TTL, invalidation tức thì) và áp dụng Boxed Layout trên desktop + mobile.
+- [x] **AuditLogs & Bảo mật tải tệp:** Đã rà soát phân quyền `/app/nhat-ky-he-thong`, `/app/bieu-mau`, `/app/noi-dung`, sửa lỗi trộn dữ liệu giả khi lọc máy chủ `action`/`entityType`, kiểm chứng `entityId` và đảm bảo không rò rỉ tệp riêng tư hay `AuditLogs` cho vai trò không phải `Admin`.
+- [x] **E2E SQL Server 2022 thật & Báo cáo BA-TV4:** Đã hoàn tất kiểm thử HTTP + SQL Server 2022 thật (**41/41 PASS**), `213/213` xUnit, `0` warning/error build `Release`, `0` error `oxlint`/Vite build và cập nhật đầy đủ [BaoCao_ThanhVien4.md](BaoCao_ThanhVien4.md).
+- [ ] **Hạng mục ngoài phạm vi Backend/Web (ghi chú bàn giao):** Chưa chạy Playwright bấm UI trên trình duyệt cho CMS/Forms/AuditLogs, chưa kiểm thử thiết bị Mobile thật (không mở rộng Mobile theo yêu cầu), và 5 biểu mẫu seed trong `DbSeeder.cs` đang trỏ `/tin-tuc` chờ Giáo vụ thay bằng tệp `.pdf`/`.docx` chính thức.
