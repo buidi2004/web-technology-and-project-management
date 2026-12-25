@@ -28,6 +28,9 @@ yarn-error.*
 .env
 .env.*
 !.env.example
+
+# runtime uploaded test/user files
+backend/src/Internship.Api/App_Data/uploads/
 *.local
 appsettings.local.json
 appsettings.*.local.json
