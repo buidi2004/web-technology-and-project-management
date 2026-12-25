@@ -39,8 +39,10 @@ export function formatDateTime(value: string | null | undefined): string {
   });
 }
 
-export function daysLeft(value: string, now = new Date('2026-12-10T08:00:00')): number {
-  return Math.ceil((new Date(value).getTime() - now.getTime()) / 86_400_000);
+export function daysLeft(value: string, now = new Date()): number {
+  const target = new Date(value).getTime();
+  if (Number.isNaN(target)) return 0;
+  return Math.ceil((target - now.getTime()) / 86_400_000);
 }
 
 export function totalWeeks(startDate: string, endDate: string): number {
