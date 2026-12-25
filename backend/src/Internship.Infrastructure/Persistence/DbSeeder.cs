@@ -829,7 +829,7 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher)
             PositionTitle = fptPost?.Title ?? "Thực tập sinh Lập trình .NET / React",
             MentorName = fpt.RepresentativeName, MentorEmail = fpt.ContactEmail, MentorPhone = fpt.ContactPhone,
             StartDate = now.AddDays(-45), EndDate = now.AddDays(-3),
-            CompanyScore = 9.0m, ProcessScore = 8.8m, ReportScore = 8.9m, ReviewerScore = 8.7m, FinalScore = 8.87m,
+            CompanyScore = 9.0m, ProcessScore = null, ReportScore = 8.9m, ReviewerScore = 8.7m, FinalScore = 8.9m,
             IsScorePublished = true, ScorePublishedAt = now.AddDays(-1), IsScoreLocked = true
         };
 
@@ -909,11 +909,13 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher)
             new ReportSubmission { InternshipId = intern2.Id, Type = ReportType.Proposal, FileUrl = "/api/files/sv002-proposal.pdf", FileName = "DeCuong_TTTN_SV002.pdf", FileSizeBytes = 389400, FileSha256 = sampleSha, Version = 1, Status = ReportStatus.Approved, Feedback = "Đồng ý hướng đề tài chuyển đổi số.", ReviewedByUserId = gv3.UserId, ReviewedAt = now.AddDays(-14), IsLocked = false }
         );
 
-        const string evalCriteria = "[{\"name\":\"Ý thức kỷ luật & Tác phong\",\"weight\":0.3,\"score\":9},{\"name\":\"Năng lực chuyên môn\",\"weight\":0.4,\"score\":9},{\"name\":\"Báo cáo & Trình bày\",\"weight\":0.3,\"score\":8.7}]";
+        const string companyCriteria = "[{\"name\":\"Chuyên cần, kỷ luật\",\"weight\":20,\"score\":9},{\"name\":\"Thái độ, tinh thần học hỏi\",\"weight\":20,\"score\":9},{\"name\":\"Kiến thức, kỹ năng chuyên môn\",\"weight\":30,\"score\":9},{\"name\":\"Kết quả công việc\",\"weight\":20,\"score\":9},{\"name\":\"Giao tiếp, làm việc nhóm\",\"weight\":10,\"score\":9}]";
+        const string reportCriteria = "[{\"name\":\"Hiểu biết về đơn vị và công việc\",\"weight\":20,\"score\":9},{\"name\":\"Nội dung chuyên môn, giải quyết vấn đề\",\"weight\":40,\"score\":9},{\"name\":\"Hình thức trình bày, đúng mẫu\",\"weight\":20,\"score\":8.5},{\"name\":\"Bài học rút ra, đề xuất\",\"weight\":20,\"score\":9}]";
+        const string reviewerCriteria = "[{\"name\":\"Hiểu biết về đơn vị và công việc\",\"weight\":20,\"score\":8.5},{\"name\":\"Nội dung chuyên môn, giải quyết vấn đề\",\"weight\":40,\"score\":9},{\"name\":\"Hình thức trình bày, đúng mẫu\",\"weight\":20,\"score\":8.5},{\"name\":\"Bài học rút ra, đề xuất\",\"weight\":20,\"score\":8.5}]";
         db.Evaluations.AddRange(
-            new Evaluation { InternshipId = intern1.Id, EvaluatorId = fptMember?.UserId ?? admin?.Id ?? gv1.UserId, EvaluatorRole = EvaluatorRole.Company, CriteriaJson = evalCriteria, Score = 9.0m, Comment = "Sinh viên tiếp thu nhanh, đáp ứng tốt tiến độ dự án.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-3) },
-            new Evaluation { InternshipId = intern1.Id, EvaluatorId = gv1.UserId, EvaluatorRole = EvaluatorRole.LecturerProcess, CriteriaJson = evalCriteria, Score = 8.85m, Comment = "Nộp nhật ký đầy đủ và bảo vệ báo cáo mạch lạc.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-2) },
-            new Evaluation { InternshipId = intern1.Id, EvaluatorId = gv3.UserId, EvaluatorRole = EvaluatorRole.Reviewer, CriteriaJson = evalCriteria, Score = 8.7m, Comment = "Sản phẩm demo chạy ổn định, kiến trúc rõ ràng.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-2) }
+            new Evaluation { InternshipId = intern1.Id, EvaluatorId = fptMember?.UserId ?? admin?.Id ?? gv1.UserId, EvaluatorRole = EvaluatorRole.Company, CriteriaJson = companyCriteria, Score = 9.0m, Comment = "Sinh viên tiếp thu nhanh, đáp ứng tốt tiến độ dự án.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-3) },
+            new Evaluation { InternshipId = intern1.Id, EvaluatorId = gv1.UserId, EvaluatorRole = EvaluatorRole.LecturerReport, CriteriaJson = reportCriteria, Score = 8.9m, Comment = "Nộp nhật ký đầy đủ và bảo vệ báo cáo mạch lạc.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-2) },
+            new Evaluation { InternshipId = intern1.Id, EvaluatorId = gv3.UserId, EvaluatorRole = EvaluatorRole.Reviewer, CriteriaJson = reviewerCriteria, Score = 8.7m, Comment = "Sản phẩm demo chạy ổn định, kiến trúc rõ ràng.", IsDraft = false, IsLocked = true, SubmittedAt = now.AddDays(-2) }
         );
 
         db.Meetings.AddRange(
@@ -930,7 +932,7 @@ public sealed class DbSeeder(AppDbContext db, IPasswordHasher hasher)
 
         db.Notifications.AddRange(
             new Notification { UserId = sv2.UserId, Title = "Đề cương đã được phê duyệt", Message = "GVHD ThS. Lê Minh Thư đã duyệt đề cương thực tập của bạn.", Type = "ReportReviewed", ReferenceId = intern2.Id.ToString(), Channel = NotificationChannel.Web },
-            new Notification { UserId = gv1.UserId, Title = "Hồ sơ TTTN đã chốt điểm", Message = "Điểm tổng kết của sinh viên Nguyễn Văn An (8.87) đã được công bố.", Type = "ScorePublished", ReferenceId = intern1.Id.ToString(), Channel = NotificationChannel.Web }
+            new Notification { UserId = gv1.UserId, Title = "Hồ sơ TTTN đã chốt điểm", Message = "Điểm tổng kết của sinh viên Nguyễn Văn An (8.9) đã được công bố.", Type = "EvaluationPublished", ReferenceId = intern1.Id.ToString(), Channel = NotificationChannel.Web }
         );
         if (admin is not null)
         {
