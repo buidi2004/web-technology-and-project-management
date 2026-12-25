@@ -2089,7 +2089,7 @@ function splitDelimited(line: string, delimiter: string): string[] {
 
 function parseImportText(role: 'student' | 'lecturer', text: string) {
   const empty = { students: [] as StudentImportRow[], lecturers: [] as LecturerImportRow[], errors: [] as string[] };
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   if (lines.length === 0) return empty;
 
   const delimiter = lines[0].includes('\t') ? '\t' : ',';

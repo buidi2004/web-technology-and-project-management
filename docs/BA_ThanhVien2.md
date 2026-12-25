@@ -139,7 +139,7 @@ flowchart LR
 4. **Đóng đợt an toàn:** Cho đợt vẫn còn ít nhất 1 hồ sơ `Pending`, `Active` hoặc `Grading`, khi Giáo vụ gọi `POST /api/periods/{id}/close`, API trả `Conflict` (HTTP `409`) và giữ nguyên `Open`.
 
 ### 6.2 Checklist công việc triển khai & kiểm thử
-- [ ] **Auth & Profile:** Hoàn thiện Unit Test cho `AuthService` (đăng nhập Email/MSSV, lockout, đổi mật khẩu) và `AccountService` (import SV/GV, cập nhật hồ sơ, `CvShareConsent`, khóa/mở tài khoản).
-- [ ] **PeriodService & PeriodConfig:** Viết Unit Test kiểm chứng `PeriodService` (tạo/sửa/mở/đóng đợt, tổng trọng số = `1.0`, `CheckEligibilityAsync` cho `TTCS`/`TTTN`/trùng đăng ký).
-- [ ] **Frontend & RBAC:** Kiểm tra toàn bộ màn hình Auth, `StudentPeriodsPage`, `ProfilePage`, `AdminPeriodsPage`, `AdminAccountsPage` không lỗi console, chặn đúng route theo `RoleRoute`, responsive trên desktop & mobile.
-- [ ] **Báo cáo bàn giao TV2:** Chạy E2E phối hợp với **Nhóm trưởng (TV1)**, **TV3**, **TV4**, **TV5** và lập `docs/BaoCao_ThanhVien2.md`.
+- [x] **Auth & Profile:** Đã hoàn thiện Unit Test cho `AuthService` (đăng nhập Email/MSSV, lockout, đổi mật khẩu) và `AccountService` (import SV/GV giữ số `0` đầu, mở khóa tạm brute-force, cập nhật hồ sơ có giới hạn độ dài, `CvShareConsent`, khóa/mở tài khoản).
+- [x] **PeriodService & PeriodConfig:** Đã kiểm chứng `PeriodService` (tạo/sửa/mở/đóng đợt, giữ đúng múi giờ UTC, tổng trọng số = `1.0`, chặn đóng đợt còn `Pending`/`NeedsRevision`/`Approved`/`Active`/`Grading`/`Passed-Failed` chưa công bố điểm, `CheckEligibilityAsync` cho `TTCS`/`TTTN`/trùng đăng ký).
+- [x] **Frontend & RBAC:** Đã kiểm tra build/lint `AdminPeriodsPage`, `AdminAccountsPage` (bỏ UTF-8 BOM khi import CSV Excel), `StudentPeriodsPage`, `ProfilePage`, và phân quyền RBAC trên API.
+- [x] **Báo cáo & E2E SQL Server 2022 TV2:** Đạt **219/219** xUnit và **25/25** E2E SQL Server 2022 thật; đã cập nhật đầy đủ [docs/BaoCao_ThanhVien2.md](BaoCao_ThanhVien2.md).

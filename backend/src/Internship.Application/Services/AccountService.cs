@@ -130,7 +130,8 @@ public sealed class AccountService(IAppDbContext db, ICurrentUserService me, IPa
         Guard.Require(status is UserStatus.Active or UserStatus.Locked or UserStatus.Inactive, "Trạng thái không hợp lệ");
         var old = user.Status;
         if (old == UserStatus.PendingVerification) throw new ConflictException("Duyệt tài khoản tại màn hình xác thực doanh nghiệp");
-        if (old == status) return;
+        var hasTempLockout = user.FailedLoginCount > 0 || user.LockoutEndUtc is not null;
+        if (old == status && !(status == UserStatus.Active && hasTempLockout)) return;
         user.Status = status;
         user.MarkCredentialsChanged(clock.GetUtcNow().UtcDateTime);
         if (status == UserStatus.Active)
@@ -138,7 +139,7 @@ public sealed class AccountService(IAppDbContext db, ICurrentUserService me, IPa
             user.FailedLoginCount = 0;
             user.LockoutEndUtc = null;
         }
-        notifier.Audit("SetUserStatus", "User", user.Id, new { old }, new { status });
+        notifier.Audit(old == status ? "UnlockBruteForceLockout" : "SetUserStatus", "User", user.Id, new { old }, new { status });
         await db.SaveChangesAsync(ct);
     }
 
@@ -152,9 +153,22 @@ public sealed class AccountService(IAppDbContext db, ICurrentUserService me, IPa
             var url = r.CvUrl.Trim();
             p.CvUrl = url.Length == 0 ? null : $"/api/files/{(await RecruitmentAccess.FileAsync(db, url, "cv", id, ct)).Id}";
         }
-        if (r.Phone is not null) user.Phone = r.Phone;
-        if (r.Skills is not null) p.Skills = r.Skills;
-        if (r.Bio is not null) p.Bio = r.Bio;
+        if (r.Phone is not null)
+        {
+            var phone = r.Phone.Trim();
+            Guard.Require(phone.Length <= 30, "Số điện thoại tối đa 30 ký tự");
+            user.Phone = phone.Length == 0 ? null : phone;
+        }
+        if (r.Skills is not null)
+        {
+            Guard.Require(r.Skills.Length <= 1000, "Kỹ năng tối đa 1000 ký tự");
+            p.Skills = r.Skills.Trim();
+        }
+        if (r.Bio is not null)
+        {
+            Guard.Require(r.Bio.Length <= 2000, "Giới thiệu bản thân tối đa 2000 ký tự");
+            p.Bio = r.Bio.Trim();
+        }
         if (r.CvShareConsent.HasValue) p.CvShareConsent = r.CvShareConsent.Value;
         p.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);

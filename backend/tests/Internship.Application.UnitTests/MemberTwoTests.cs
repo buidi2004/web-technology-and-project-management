@@ -225,8 +225,12 @@ public sealed class MemberTwoTests
 
     [Theory]
     [InlineData(InternshipStatus.Pending)]
+    [InlineData(InternshipStatus.NeedsRevision)]
+    [InlineData(InternshipStatus.Approved)]
     [InlineData(InternshipStatus.Active)]
     [InlineData(InternshipStatus.Grading)]
+    [InlineData(InternshipStatus.Passed)]
+    [InlineData(InternshipStatus.Failed)]
     public async Task Close_conflicts_and_preserves_the_open_period(InternshipStatus status)
     {
         await using var db = TestDb.Create();
@@ -238,6 +242,52 @@ public sealed class MemberTwoTests
 
         await Assert.ThrowsAsync<ConflictException>(() => service.CloseAsync(period.Id, Ct));
         Assert.Equal(PeriodStatus.Open, (await service.GetAsync(period.Id, Ct)).Status);
+    }
+
+    [Fact]
+    public async Task Close_allows_published_final_scores_and_apply_preserves_unspecified_dates_as_utc()
+    {
+        await using var db = TestDb.Create();
+        var (_, student) = TestDb.AddStudent(db, "sv001");
+        var service = Periods(db, new FakeCurrentUser(Guid.NewGuid(), Role.Admin));
+        var start = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var created = await service.CreateAsync(new("Đợt UTC", InternshipType.Ttcs,
+            start, start.AddDays(5), start.AddDays(7), start.AddDays(60), start.AddDays(65), start.AddDays(75), null), Ct);
+        Assert.Equal(new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc), created.RegisterStart);
+
+        await service.OpenAsync(created.Id, Ct);
+        var periodEntity = await db.Periods.SingleAsync(p => p.Id == created.Id, Ct);
+        var internship = TestDb.AddInternship(db, periodEntity, student, InternshipStatus.Passed);
+        internship.IsScorePublished = true;
+        await db.SaveChangesAsync(Ct);
+
+        await service.CloseAsync(created.Id, Ct);
+        Assert.Equal(PeriodStatus.Closed, (await service.GetAsync(created.Id, Ct)).Status);
+    }
+
+    [Fact]
+    public async Task SetStatusAsync_active_clears_temp_lockout_and_profile_rejects_oversized_fields()
+    {
+        await using var db = TestDb.Create();
+        var (user, _) = TestDb.AddStudent(db, "sv_lock");
+        user.Status = UserStatus.Active;
+        user.FailedLoginCount = 5;
+        user.LockoutEndUtc = DateTime.UtcNow.AddMinutes(15);
+        await db.SaveChangesAsync(Ct);
+
+        var accounts = Accounts(db, new FakeCurrentUser(Guid.NewGuid(), Role.Admin));
+        await accounts.SetStatusAsync(user.Id, UserStatus.Active, Ct);
+        Assert.Equal(0, user.FailedLoginCount);
+        Assert.Null(user.LockoutEndUtc);
+        Assert.Contains(await db.AuditLogs.ToListAsync(Ct), a => a.Action == "UnlockBruteForceLockout");
+
+        var svAccounts = Accounts(db, new FakeCurrentUser(user.Id, Role.Student));
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            svAccounts.UpdateStudentProfileAsync(new(new string('9', 31), null, null, null, null), Ct));
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            svAccounts.UpdateStudentProfileAsync(new(null, new string('a', 1001), null, null, null), Ct));
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            svAccounts.UpdateStudentProfileAsync(new(null, null, new string('b', 2001), null, null), Ct));
     }
 
     private static AuthService Auth(Infrastructure.Persistence.AppDbContext db, FakeCurrentUser me, PasswordHasher hasher, FakeTimeProvider clock) =>

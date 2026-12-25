@@ -68,6 +68,7 @@ public sealed class PeriodService(IAppDbContext db, Notifier notifier, TimeProvi
         var p = Guard.Found(await db.Periods.FindAsync([id], ct), "Đợt thực tập");
         if (p.Status != PeriodStatus.Draft) throw new ConflictException("Chỉ đợt nháp mới mở được");
         p.Status = PeriodStatus.Open;
+        p.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         foreach (var role in new[] { Role.Student, Role.Lecturer, Role.CompanyMember })
             await notifier.NotifyRoleAsync(role, "Mở đợt thực tập", $"Đợt \"{p.Name}\" đã mở đăng ký.", "PeriodOpened", p.Id.ToString(), ct);
         notifier.Audit("OpenPeriod", "InternshipPeriod", p.Id);
@@ -80,9 +81,15 @@ public sealed class PeriodService(IAppDbContext db, Notifier notifier, TimeProvi
         var p = Guard.Found(await db.Periods.FindAsync([id], ct), "Đợt thực tập");
         if (p.Status != PeriodStatus.Open) throw new ConflictException("Chỉ đợt đang mở mới đóng được");
         var pending = await db.Internships.CountAsync(i => i.PeriodId == id &&
-            (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Grading || i.Status == InternshipStatus.Pending), ct);
-        if (pending > 0) throw new ConflictException($"Còn {pending} đăng ký chưa hoàn tất, không thể đóng đợt");
+            (i.Status == InternshipStatus.Pending ||
+             i.Status == InternshipStatus.NeedsRevision ||
+             i.Status == InternshipStatus.Approved ||
+             i.Status == InternshipStatus.Active ||
+             i.Status == InternshipStatus.Grading ||
+             ((i.Status == InternshipStatus.Passed || i.Status == InternshipStatus.Failed) && !i.IsScorePublished)), ct);
+        if (pending > 0) throw new ConflictException($"Còn {pending} đăng ký chưa hoàn tất hoặc chưa công bố điểm, không thể đóng đợt");
         p.Status = PeriodStatus.Closed;
+        p.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         notifier.Audit("ClosePeriod", "InternshipPeriod", p.Id);
         await db.SaveChangesAsync(ct);
     }
@@ -121,9 +128,9 @@ public sealed class PeriodService(IAppDbContext db, Notifier notifier, TimeProvi
             cfg.MaxApplicationsPerStudent > 0 && cfg.OfferExpiryDays > 0,
             "Thời lượng hoặc định mức của đợt không hợp lệ");
         p.Name = r.Name.Trim(); p.Type = r.Type;
-        p.RegisterStart = r.RegisterStart.ToUniversalTime(); p.RegisterEnd = r.RegisterEnd.ToUniversalTime();
-        p.StartDate = r.StartDate.ToUniversalTime(); p.EndDate = r.EndDate.ToUniversalTime();
-        p.ReportDeadline = r.ReportDeadline.ToUniversalTime(); p.GradingDeadline = r.GradingDeadline.ToUniversalTime();
+        p.RegisterStart = Utc(r.RegisterStart); p.RegisterEnd = Utc(r.RegisterEnd);
+        p.StartDate = Utc(r.StartDate); p.EndDate = Utc(r.EndDate);
+        p.ReportDeadline = Utc(r.ReportDeadline); p.GradingDeadline = Utc(r.GradingDeadline);
         p.SetConfig(cfg);
     }
 }
