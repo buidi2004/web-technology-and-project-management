@@ -114,3 +114,49 @@ BASE=http://127.0.0.1:5000/api CCU=500 REQUESTS_PER_USER=4 python3 backend/tests
 - `AdminStatsPage` hiển thị lỗi khi API thống kê thất bại; E2E đánh FAIL khi thiếu fixture SV001/SV002 hoặc fixture riêng `TV5_UNLOCK_INTERNSHIP_ID`.
 - Xác minh trong phiên này: backend unit test `168/168` đạt; API build và frontend production build đạt; `oxlint src` chạy đạt nhưng còn cảnh báo sẵn trong workspace.
 - Chưa xác minh: E2E/k6 chưa chạy do thiếu Python/k6; chưa dùng SQL Server thật để kiểm tra nâng schema; Gmail SMTP chưa thử với thông tin xác thực thật.
+
+## 6. Kết quả chạy kiểm thử E2E thật, tải & Unit Test (cập nhật 26/12/2026)
+
+### 6.1 So sánh trước và sau khi nâng cấp [acceptance_tv5.py](../backend/tests/e2e/acceptance_tv5.py)
+
+- **Môi trường thật:** ASP.NET Core (.NET 10, `http://127.0.0.1:5055/api`, `Blockchain__UseSimulation=true`) + SQL Server 2022 (`internship-sqlserver`, DB `Internship`) + Python `3.9.6`.
+- **Baseline (trước khi nâng cấp):** `11/12 PASS`, `1 FAIL` (`TV5-E2E-06`: thiếu `TV5_UNLOCK_INTERNSHIP_ID`); `TV5-E2E-07` gửi `gv=200/{'sent': 0}` nên chưa chứng minh GVHD gửi thông báo tới SV thật; chưa kiểm tra luồng ghi rubric, `BR-14`, `BR-27`, `BR-28`, `AuditLogs` và tải tệp anti-IDOR.
+- **Sau khi nâng cấp chuyên sâu:** **`15/15 PASS` trong `5.72s`** (thoát mã `0`).
+
+| Mã ca | Kết quả | Bằng chứng số liệu thực tế |
+|---|---|---|
+| `TV5-E2E-01` | PASS | 4 template (`Company`, `LecturerProcess`, `LecturerReport`, `Reviewer`) tổng trọng số `100`, không âm; role sai → `400`. |
+| `TV5-E2E-02` | PASS | Upload PDF `evaluation` → `200`; chủ tệp `200` (magic `%PDF-`), Admin `200`, `SV002` `403`, Khách `401`. |
+| `TV5-E2E-03` | PASS | Đọc nền SQL Server thật (`periods >= 2`, `internships >= 3`). |
+| `TV5-E2E-FIXTURE-01/02` | PASS | Seed fixture `SV001` (`acf428e0-...`) và `SV002` (`f32b3cd5-...`). |
+| `TV5-E2E-04` | PASS | `SV001` xem 3 phiếu sau công bố (`200`), chặn IDOR `SV002` (`403`), FPT chỉ thấy phiếu `Company` (`200`). |
+| `TV5-E2E-05` | PASS | `SV002` chưa công bố → `200`, `count=0` (`BR-16`). |
+| `TV5-E2E-06` | PASS | Cấp cert thật (`200`) → thiếu lý do `unlock` (`400`, `BR-15`) → chặn khi còn cert hiệu lực (`409`, `BR-19`) → thu hồi (`200`) → mở khóa (`204`) → chặn `finalize` khi còn phiếu nháp (`409`) → nộp lại → `finalize` (`5.6`, `Passed`) → `publish` (`204`). |
+| `TV5-E2E-07` | PASS | Rỗng → `400`; `gv003` gửi → `sent=1` (`SV002` nhận, `SV001` không nhận); Admin theo đợt → `sent=1`; `SV`/`DN` → `403`. |
+| `TV5-E2E-08` | PASS | Lọc `unreadOnly=true` chính xác; `SV001` đánh dấu đọc chéo `SV002` bị chặn (`idor_safe=True`); đánh dấu đọc đơn lẻ giảm `unread` đúng 1. |
+| `TV5-E2E-09` | PASS | `SV001` `finalScore=8.9`, `SV002` `finalScore=null`; `gv003` `students=1`, `gv006` `reviewStudents=1`; đợt cách ly `passed=1, failed=1, passRate=50%`. |
+| `TV5-E2E-10` | PASS | Negative RBAC 4 vai trò + Khách: **`17/17 PASS`**. |
+| `TV5-E2E-11` | PASS | Vòng đời ghi rubric trên hồ sơ cách ly: thiếu tiêu chí `400`, điểm `>10` `400`, lưu nháp `200`, nộp khóa kèm PDF `200 (4.9)`, sửa khi khóa `409`, GV sai `403`, tái dùng PDF `409`, `AdminOverrideEvaluation` (`BR-28`) `200`. |
+| `TV5-E2E-12` | PASS | `BR-27`: `Company=4.90`, `Report=5.00`, `Reviewer=4.95` → **`4.95` làm tròn `half-up` thành `5.0` (`Passed`)**; `BR-16` ẩn điểm sau `Finalize` trước `Publish`; `publish-scores` trả `published=2` & gửi `EvaluationPublished`; `BR-14`: `Reviewer=0` dù trung bình `6.0` vẫn **`Failed` (`"Điểm phản biện bằng 0"`)**. |
+| `TV5-E2E-13` | PASS | `GET /api/admin/email-outbox/failed` → `200` (`failedCount=0`); đủ `6/6` loại `AuditLogs` TV5 (`SubmitEvaluation`, `AdminOverrideEvaluation`, `FinalizeScore`, `PublishScores`, `UnlockScore`, `BroadcastNotification`). |
+
+### 6.2 Tổng hợp kiểm thử tự động khác
+
+| Hạng mục | Kết quả đo thực tế |
+|---|---|
+| **Backend Unit Tests (`dotnet test backend/Internship.slnx`)** | **`219/219 PASS`** (`20` Domain + `199` Application; `0` Failed, `0` Skipped). |
+| **Build API (`Internship.Api.csproj`)** | Thành công (`0` Warning, `0` Error). |
+| **Load Test trước tối ưu (`load_test_500ccu.py`, `CCU=100`, `req/user=4`)** | `400/400` HTTP `200` (**`0%` lỗi**), `181.7 RPS`, `duration = 2.20s`, `avg = 377.18 ms`, `P50 = 93.31 ms`, **`P95 = 1612.21 ms`**, `P99 = 2002.64 ms`. |
+| **Load Test sau tối ưu `DashboardService` (`CCU=100`, `req/user=4`)** | `400/400` HTTP `200` (**`0%` lỗi**), **`373.0 RPS` (+105%)**, **`duration = 1.07s` (-51%)**, **`avg = 192.45 ms` (-49%)**, **`P50 = 55.76 ms` (-40%)**, **`P95 = 600.40 ms` (-63%)**, **`P99 = 866.68 ms` (-57%)**. |
+
+### 6.3 Tối ưu truy vấn `DashboardService` (`MiscServices.cs`)
+
+- **`AdminAsync`:** Giảm từ **16 truy vấn SQL tuần tự xuống 8** bằng cách gộp phổ điểm + `finalizedCount` + `publishedCount` + `missingCompanyEvaluations` vào 1 `GroupBy(_ => 1)`, dùng lại `GroupBy(Status)` cho `passedCount`/`failedCount`/`pendingInternships`, và gộp đếm `Companies`/`JobPosts` theo `GroupBy(Status)`.
+- **`LecturerAsync`:** Giảm 4 truy vấn `Internships` (`students`, `reviewStudents`, `toGrade`, `toReview`) xuống **1 truy vấn** `AsNoTracking()` chiếu 4 cột gọn nhẹ.
+- **`StudentAsync`:** Gộp đếm `activeApplications`/`pendingOffers` thành **1 truy vấn**, gộp `reportsCount`/`finalReportSubmitted` thành **1 truy vấn**, thêm `AsNoTracking()` cho đếm thông báo chưa đọc.
+
+### 6.4 Lưu ý còn lại chưa xác minh
+
+- Chạy `GET /api/certificates` với `Blockchain:UseSimulation=false` và `Blockchain:PrivateKey` trống sẽ trả HTTP `500` (`Thiếu cấu hình Blockchain:PrivateKey cho blockchain thật`). Khi triển khai thật cần cấu hình khóa ví hoặc giữ chế độ mô phỏng cho dev/staging.
+- `Gmail SMTP` chưa cấu hình (`Gmail__Address`, `Gmail__AppPassword`) nên email vẫn nằm ở trạng thái chờ gửi trong outbox.
+- Load test mới đo thực tế ở mức `CCU=100` trên bản build `Debug` cục bộ; cần đo lại `500 CCU` trên bản `Release` (và tối ưu `P95`).

@@ -1320,9 +1320,9 @@
     "semantic_hash": ""
   },
   "frontend/src/features/admin/AdminPages.tsx": {
-    "mtime": 1798135775.8033285,
-    "seen": 1798224140.979688,
-    "ast_hash": "cd4c5189b5659011d69ae767a8007138",
+    "mtime": 1798224247.7250884,
+    "seen": 1798224809.390493,
+    "ast_hash": "4accbb3aff1a0e3ed55a7a565eaba22e",
     "semantic_hash": ""
   },
   "frontend/src/features/dashboard/DashboardPage.tsx": {
@@ -3864,9 +3864,9 @@
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/AccountService.cs": {
-    "mtime": 1798135775.3765311,
-    "seen": 1798224140.979454,
-    "ast_hash": "d6b3d0d8cc9663810f1973ef10e07e5c",
+    "mtime": 1798224247.692011,
+    "seen": 1798224809.37819,
+    "ast_hash": "5e0beb2d2dbcc0d7246af2288b0ee6f6",
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/ApplicationService.cs": {
@@ -3924,15 +3924,15 @@
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/MiscServices.cs": {
-    "mtime": 1798135830.7735932,
-    "seen": 1798224140.979469,
-    "ast_hash": "709b7327303964a54a7e251e1ab2d4ce",
+    "mtime": 1798224767.0244634,
+    "seen": 1798224809.3789718,
+    "ast_hash": "accb8a99c3a9afdd3e1a93a1f775634f",
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/PeriodService.cs": {
-    "mtime": 1798135775.3769798,
-    "seen": 1798224140.9794712,
-    "ast_hash": "ce5714f078e7f6f172d05e3e984396b3",
+    "mtime": 1798224247.666732,
+    "seen": 1798224809.378975,
+    "ast_hash": "ff2a20b5004f8aec46aff8edd083a151",
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Services/PortalService.cs": {
@@ -6438,9 +6438,9 @@
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien2.md": {
-    "mtime": 1798135771.4065816,
-    "seen": 1798224140.9801059,
-    "ast_hash": "d6c58ca7fb722d607661656acabd99d7",
+    "mtime": 1798224318.2302704,
+    "seen": 1798224809.417511,
+    "ast_hash": "60251b258743ab03db87f2b3ffa4e0bb",
     "semantic_hash": ""
   },
   "docs/BA_ThanhVien3.md": {
@@ -6546,9 +6546,9 @@
     "semantic_hash": ""
   },
   "backend/tests/Internship.Application.UnitTests/MemberTwoTests.cs": {
-    "mtime": 1798135830.7882712,
-    "seen": 1798224140.9795551,
-    "ast_hash": "0742dfcd03b2e12f0816d2c675e147fe",
+    "mtime": 1798224247.747529,
+    "seen": 1798224809.3834062,
+    "ast_hash": "f18c266a2aa7b903b17e929beae2339e",
     "semantic_hash": ""
   },
   "frontend/src/index.css": {
@@ -6564,9 +6564,9 @@
     "semantic_hash": ""
   },
   "docs/BaoCao_ThanhVien2.md": {
-    "mtime": 1798135775.3782213,
-    "seen": 1798224140.980115,
-    "ast_hash": "ec476b7c9fdb05e8573b92f9d8f0c045",
+    "mtime": 1798224318.19376,
+    "seen": 1798224809.4182541,
+    "ast_hash": "64dea15e81957d6048a14a5e147fb7b4",
     "semantic_hash": ""
   },
   "backend/src/Internship.Application/Abstractions/INotificationEmailSender.cs": {
@@ -6630,9 +6630,9 @@
     "semantic_hash": ""
   },
   "backend/tests/e2e/acceptance_tv5.py": {
-    "mtime": 1798135775.7979672,
-    "seen": 1798224140.979573,
-    "ast_hash": "f53f949377d0a17c0be77813cef77d02",
+    "mtime": 1798224674.6567132,
+    "seen": 1798224809.384255,
+    "ast_hash": "1a5c7c9e3607fa9ad2a32338db851534",
     "semantic_hash": ""
   },
   "backend/tests/load/load_test_500ccu.js": {
@@ -6660,9 +6660,99 @@
     "semantic_hash": ""
   },
   "docs/BaoCao_ThanhVien5.md": {
-    "mtime": 1798135775.8000512,
-    "seen": 1798224140.980119,
-    "ast_hash": "1b3bf05cc1e0a297e6325518ddde925a",
+    "mtime": 1798224727.593174,
+    "seen": 1798224809.418379,
+    "ast_hash": "602219d5c976842ad8d299a93bd44d51",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/certificate/202612/c5827a47b5f54777b3e41706418df7e7.json": {
+    "mtime": 1798224680.976199,
+    "seen": 1798224809.376278,
+    "ast_hash": "8db2d5fd05e08674f944f30dba92f538",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/acceptance/202612/0246e527880f4973985a17c7aa5c3ce1.pdf": {
+    "mtime": 1798224679.236697,
+    "seen": 1798224809.418626,
+    "ast_hash": "c2dcd195f8b19c2b55f16f0772286889",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/acceptance/202612/51e885946758498b92495df705b6e15b.pdf": {
+    "mtime": 1798224678.5852776,
+    "seen": 1798224809.4186292,
+    "ast_hash": "9ef728f697e531db3ca008411a91a169",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/acceptance/202612/d91694c5f4d34cc1b8e6e22211159f81.pdf": {
+    "mtime": 1798224653.1333566,
+    "seen": 1798224809.4186308,
+    "ast_hash": "fe660f93ed5674cb14232d4b57251185",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/acceptance/202612/f6c0858a994e467598ac901ccc507c94.pdf": {
+    "mtime": 1798224663.5529022,
+    "seen": 1798224809.418632,
+    "ast_hash": "e891fad8834e1e7382df09281edf1d48",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/evaluation/202612/098a35758ba647d7834a2950259a4280.pdf": {
+    "mtime": 1798224608.232683,
+    "seen": 1798224809.418634,
+    "ast_hash": "e7fffc434a170b6963fe9f74a7400572",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/evaluation/202612/315caadd7dee4303bf13a152526ca295.pdf": {
+    "mtime": 1798224643.7187104,
+    "seen": 1798224809.418636,
+    "ast_hash": "a29a48ac11b821e3ea5d26bb7e26a323",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/evaluation/202612/777fa045a21447bea2f35018f7b14b9b.pdf": {
+    "mtime": 1798224497.5809984,
+    "seen": 1798224809.418638,
+    "ast_hash": "d11054b16d2178a4d39ab77dac5f499c",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/evaluation/202612/d8335485a7ae4c958fc63e318a34ab1a.pdf": {
+    "mtime": 1798224652.2136834,
+    "seen": 1798224809.4186392,
+    "ast_hash": "aec48085fe5e3ad4e8d4e0c684ff7a80",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/evaluation/202612/fbfcd6c220bd4a579d05a1aaa9c2c29c.pdf": {
+    "mtime": 1798224662.5395741,
+    "seen": 1798224809.4186409,
+    "ast_hash": "afe8e9e65e2b28e34428863340dcf775",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/evaluation/202612/ff277ebb1fcd49d5b32f80c1e7fc3cf4.pdf": {
+    "mtime": 1798224677.576039,
+    "seen": 1798224809.418643,
+    "ast_hash": "50bd5fbb7bd1bee2887310a45d5a0a1f",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/report/202612/0ef5f233de3d4e1988cf98dee84c1d55.pdf": {
+    "mtime": 1798224679.8191319,
+    "seen": 1798224809.418645,
+    "ast_hash": "4df69bb5800bf995071e1588f292d966",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/report/202612/7864a532842241d9907a3b0d37c87fb0.pdf": {
+    "mtime": 1798224653.723268,
+    "seen": 1798224809.418647,
+    "ast_hash": "0037a12167f70a778e024d1538669059",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/report/202612/7e2351ce5f904b8db8743df5f11396fe.pdf": {
+    "mtime": 1798224664.206376,
+    "seen": 1798224809.418648,
+    "ast_hash": "4c6ee2b8805ffacd92943fd76b0ca9f6",
+    "semantic_hash": ""
+  },
+  "backend/src/Internship.Api/App_Data/uploads/report/202612/e368910dd57b47c3b8428f1f86c8a960.pdf": {
+    "mtime": 1798224679.1533542,
+    "seen": 1798224809.4186492,
+    "ast_hash": "a30e72da8bb52a70624a76c0576384d2",
     "semantic_hash": ""
   },
   "backend/contracts/package-lock.json": {

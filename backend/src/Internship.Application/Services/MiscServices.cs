@@ -177,33 +177,52 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
         var valid = iq.Where(i => i.Status != InternshipStatus.Cancelled && i.Status != InternshipStatus.Rejected && i.Status != InternshipStatus.Draft);
         var registered = await valid.Select(i => i.StudentId).Distinct().CountAsync(ct);
         var placed = await valid.Where(i => i.CompanyName != "").Select(i => i.StudentId).Distinct().CountAsync(ct);
-        var byStatus = (await iq.GroupBy(i => i.Status).Select(g => new { g.Key, N = g.Count() }).ToListAsync(ct)).Select(x => new CountBy(x.Key.ToString(), x.N)).ToList();
+
+        var statusRows = await iq.GroupBy(i => i.Status).Select(g => new { g.Key, N = g.Count() }).ToListAsync(ct);
+        var statusMap = statusRows.ToDictionary(x => x.Key, x => x.N);
+        var byStatus = statusRows.Select(x => new CountBy(x.Key.ToString(), x.N)).ToList();
+
         var top = (await valid.Where(i => i.CompanyName != "").GroupBy(i => i.CompanyName).Select(g => new { g.Key, N = g.Count() })
             .OrderByDescending(x => x.N).Take(10).ToListAsync(ct)).Select(x => new CountBy(x.Key, x.N)).ToList();
-        var scoreBuckets = await iq.Where(i => i.FinalScore != null).GroupBy(_ => 1).Select(g => new
+
+        // Gộp phổ điểm và các bộ đếm tiến độ chấm điểm vào 1 truy vấn SQL duy nhất.
+        var agg = await iq.GroupBy(_ => 1).Select(g => new
         {
-            Lt5 = g.Count(i => i.FinalScore < 5m),
-            From5 = g.Count(i => i.FinalScore >= 5m && i.FinalScore < 7m),
-            From7 = g.Count(i => i.FinalScore >= 7m && i.FinalScore < 8.5m),
-            From85 = g.Count(i => i.FinalScore >= 8.5m)
+            Lt5 = g.Count(i => i.FinalScore != null && i.FinalScore < 5m),
+            From5 = g.Count(i => i.FinalScore != null && i.FinalScore >= 5m && i.FinalScore < 7m),
+            From7 = g.Count(i => i.FinalScore != null && i.FinalScore >= 7m && i.FinalScore < 8.5m),
+            From85 = g.Count(i => i.FinalScore != null && i.FinalScore >= 8.5m),
+            Finalized = g.Count(i => i.IsScoreLocked),
+            Published = g.Count(i => i.IsScorePublished),
+            MissingCompanyEvals = g.Count(i => i.Status == InternshipStatus.Grading && i.CompanyScore == null)
         }).FirstOrDefaultAsync(ct);
         var dist = new List<CountBy>
         {
-            new("<5", scoreBuckets?.Lt5 ?? 0),
-            new("5-6.9", scoreBuckets?.From5 ?? 0),
-            new("7-8.4", scoreBuckets?.From7 ?? 0),
-            new("8.5-10", scoreBuckets?.From85 ?? 0)
+            new("<5", agg?.Lt5 ?? 0),
+            new("5-6.9", agg?.From5 ?? 0),
+            new("7-8.4", agg?.From7 ?? 0),
+            new("8.5-10", agg?.From85 ?? 0)
         };
-        var passedCount = await iq.CountAsync(i => i.Status == InternshipStatus.Passed, ct);
-        var failedCount = await iq.CountAsync(i => i.Status == InternshipStatus.Failed, ct);
+
+        var passedCount = statusMap.GetValueOrDefault(InternshipStatus.Passed);
+        var failedCount = statusMap.GetValueOrDefault(InternshipStatus.Failed);
+        var pendingInternships = statusMap.GetValueOrDefault(InternshipStatus.Pending);
         var decidedCount = passedCount + failedCount;
         var passRate = decidedCount == 0 ? 0 : Math.Round(passedCount * 100.0 / decidedCount, 1);
-        var finalizedCount = await iq.CountAsync(i => i.IsScoreLocked, ct);
-        var publishedCount = await iq.CountAsync(i => i.IsScorePublished, ct);
-        var missingCompanyEvals = await iq.CountAsync(i => i.Status == InternshipStatus.Grading && i.CompanyScore == null, ct);
+
+        var companyStatusRows = await db.Companies.AsNoTracking()
+            .GroupBy(c => c.VerifyStatus)
+            .Select(g => new { g.Key, N = g.Count() })
+            .ToListAsync(ct);
+        var companyStatusMap = companyStatusRows.ToDictionary(x => x.Key, x => x.N);
 
         var jobQuery = db.JobPosts.AsNoTracking().AsQueryable();
         if (periodId.HasValue) jobQuery = jobQuery.Where(p => p.PeriodId == periodId);
+        var jobStatusRows = await jobQuery
+            .GroupBy(p => p.Status)
+            .Select(g => new { g.Key, N = g.Count() })
+            .ToListAsync(ct);
+        var jobStatusMap = jobStatusRows.ToDictionary(x => x.Key, x => x.N);
 
         return new AdminStats(
             students,
@@ -213,32 +232,38 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
             byStatus,
             top,
             dist,
-            await db.Companies.CountAsync(c => c.VerifyStatus == CompanyVerifyStatus.Pending, ct),
-            await jobQuery.CountAsync(p => p.Status == JobPostStatus.PendingApproval, ct),
-            await iq.CountAsync(i => i.Status == InternshipStatus.Pending, ct),
-            await db.Companies.CountAsync(c => c.VerifyStatus == CompanyVerifyStatus.Verified, ct),
-            await jobQuery.CountAsync(p => p.Status == JobPostStatus.Open, ct),
+            companyStatusMap.GetValueOrDefault(CompanyVerifyStatus.Pending),
+            jobStatusMap.GetValueOrDefault(JobPostStatus.PendingApproval),
+            pendingInternships,
+            companyStatusMap.GetValueOrDefault(CompanyVerifyStatus.Verified),
+            jobStatusMap.GetValueOrDefault(JobPostStatus.Open),
             passedCount,
             failedCount,
             passRate,
-            finalizedCount,
-            publishedCount,
-            missingCompanyEvals);
+            agg?.Finalized ?? 0,
+            agg?.Published ?? 0,
+            agg?.MissingCompanyEvals ?? 0);
     }
 
     public async Task<object> LecturerAsync(CancellationToken ct)
     {
         var uid = me.GetRequiredUserId();
-        var students = await db.Internships.CountAsync(i => i.LecturerId == uid && (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading), ct);
-        var reviewStudents = await db.Internships.CountAsync(i => i.ReviewerId == uid && (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading), ct);
+        var assigned = await db.Internships.AsNoTracking()
+            .Where(i => (i.LecturerId == uid || i.ReviewerId == uid)
+                && (i.Status == InternshipStatus.Active || i.Status == InternshipStatus.Approved || i.Status == InternshipStatus.Grading))
+            .Select(i => new { i.LecturerId, i.ReviewerId, i.Status, i.IsScoreLocked })
+            .ToListAsync(ct);
+        var students = assigned.Count(i => i.LecturerId == uid);
+        var reviewStudents = assigned.Count(i => i.ReviewerId == uid);
+        var toGrade = assigned.Count(i => i.LecturerId == uid && i.Status == InternshipStatus.Grading && !i.IsScoreLocked);
+        var toReview = assigned.Count(i => i.ReviewerId == uid && i.Status == InternshipStatus.Grading && !i.IsScoreLocked);
+
         var pendingLogs = await db.WeeklyLogs.CountAsync(
             l => l.Internship.LecturerId == uid && l.LecturerReviewedAt == null
                 && l.Internship.Status != InternshipStatus.Cancelled && l.Internship.Status != InternshipStatus.Rejected, ct);
         var pendingProposals = await db.Reports.CountAsync(
             r => r.Internship.LecturerId == uid && r.Type == ReportType.Proposal && r.Status == ReportStatus.Submitted
                 && r.Internship.Status != InternshipStatus.Cancelled && r.Internship.Status != InternshipStatus.Rejected, ct);
-        var toGrade = await db.Internships.CountAsync(i => i.LecturerId == uid && i.Status == InternshipStatus.Grading && !i.IsScoreLocked, ct);
-        var toReview = await db.Internships.CountAsync(i => i.ReviewerId == uid && i.Status == InternshipStatus.Grading && !i.IsScoreLocked, ct);
         return new { students, reviewStudents, pendingLogs, pendingProposals, toGrade, toReview, lagging = await tracking.LaggingAsync(ct) };
     }
 
@@ -262,9 +287,14 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
     public async Task<object> StudentAsync(CancellationToken ct)
     {
         var uid = me.GetRequiredUserId();
-        var apps = await db.Applications.CountAsync(a => a.StudentId == uid && (a.Status == ApplicationStatus.Sent || a.Status == ApplicationStatus.UnderReview || a.Status == ApplicationStatus.Interview), ct);
-        var offers = await db.Applications.CountAsync(a => a.StudentId == uid && a.Status == ApplicationStatus.Offered, ct);
-        var unreadNotifications = await db.Notifications.CountAsync(n => n.UserId == uid && !n.IsRead, ct);
+        var appStatuses = await db.Applications.AsNoTracking()
+            .Where(a => a.StudentId == uid && (a.Status == ApplicationStatus.Sent || a.Status == ApplicationStatus.UnderReview
+                || a.Status == ApplicationStatus.Interview || a.Status == ApplicationStatus.Offered))
+            .Select(a => a.Status)
+            .ToListAsync(ct);
+        var apps = appStatuses.Count(s => s != ApplicationStatus.Offered);
+        var offers = appStatuses.Count(s => s == ApplicationStatus.Offered);
+        var unreadNotifications = await db.Notifications.AsNoTracking().CountAsync(n => n.UserId == uid && !n.IsRead, ct);
         var currentRaw = await db.Internships.AsNoTracking().Where(i => i.StudentId == uid && i.Status != InternshipStatus.Cancelled && i.Status != InternshipStatus.Rejected)
             .OrderByDescending(i => i.CreatedAt)
             .Select(i => new { i.Id, i.Status, i.CompanyName, i.StartDate, i.EndDate, i.PeriodId, i.IsScorePublished, i.FinalScore })
@@ -274,8 +304,12 @@ public sealed class DashboardService(IAppDbContext db, ICurrentUserService me, N
         bool finalReportSubmitted = false;
         if (currentRaw is not null)
         {
-            reportsCount = await db.Reports.CountAsync(r => r.InternshipId == currentRaw.Id, ct);
-            finalReportSubmitted = await db.Reports.AnyAsync(r => r.InternshipId == currentRaw.Id && r.Type == ReportType.FinalReport, ct);
+            var reportTypes = await db.Reports.AsNoTracking()
+                .Where(r => r.InternshipId == currentRaw.Id)
+                .Select(r => r.Type)
+                .ToListAsync(ct);
+            reportsCount = reportTypes.Count;
+            finalReportSubmitted = reportTypes.Contains(ReportType.FinalReport);
         }
         if (currentRaw is { Status: InternshipStatus.Active })
         {
