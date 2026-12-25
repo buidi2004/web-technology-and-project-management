@@ -50,6 +50,8 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
         var now = clock.GetUtcNow().UtcDateTime;
         var uid = me.GetRequiredUserId();
 
+        if (i.Period.Status == PeriodStatus.Closed)
+            throw new ConflictException("Đợt thực tập đã đóng, không thể chấm hoặc sửa điểm");
         if (i.Status is InternshipStatus.Draft or InternshipStatus.Pending or InternshipStatus.NeedsRevision
             or InternshipStatus.Rejected or InternshipStatus.Cancelled)
             throw new ConflictException("Không thể chấm điểm cho hồ sơ ở trạng thái này");
@@ -170,6 +172,8 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
     public async Task<FinalizeResult> FinalizeAsync(Guid internshipId, CancellationToken ct)
     {
         var i = Guard.Found(await db.Internships.Include(x => x.Period).FirstOrDefaultAsync(x => x.Id == internshipId, ct), "Đăng ký thực tập");
+        if (i.Period.Status == PeriodStatus.Closed)
+            throw new ConflictException("Đợt thực tập đã đóng, không thể chốt điểm");
         if (i.Status is not (InternshipStatus.Grading or InternshipStatus.Passed or InternshipStatus.Failed))
             throw new ConflictException("Chỉ chốt điểm khi đang ở giai đoạn chấm");
         if (i.IsScoreLocked) throw new ConflictException("Điểm đã chốt");
@@ -190,7 +194,9 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
 
     public async Task<int> PublishPeriodAsync(Guid periodId, CancellationToken ct)
     {
-        Guard.Found(await db.Periods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == periodId, ct), "Đợt thực tập");
+        var period = Guard.Found(await db.Periods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == periodId, ct), "Đợt thực tập");
+        if (period.Status == PeriodStatus.Closed)
+            throw new ConflictException("Đợt thực tập đã đóng, không thể công bố điểm");
         var list = await db.Internships.Where(i => i.PeriodId == periodId && i.IsScoreLocked && !i.IsScorePublished).ToListAsync(ct);
         var now = clock.GetUtcNow().UtcDateTime;
         foreach (var i in list)
@@ -205,7 +211,9 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
 
     public async Task PublishOneAsync(Guid internshipId, CancellationToken ct)
     {
-        var i = Guard.Found(await db.Internships.FirstOrDefaultAsync(x => x.Id == internshipId, ct), "Đăng ký thực tập");
+        var i = Guard.Found(await db.Internships.Include(x => x.Period).FirstOrDefaultAsync(x => x.Id == internshipId, ct), "Đăng ký thực tập");
+        if (i.Period.Status == PeriodStatus.Closed)
+            throw new ConflictException("Đợt thực tập đã đóng, không thể công bố điểm");
         if (!i.IsScoreLocked) throw new ConflictException("Cần chốt điểm trước khi công bố");
         if (i.IsScorePublished) return;
         i.IsScorePublished = true; i.ScorePublishedAt = clock.GetUtcNow().UtcDateTime;
@@ -219,7 +227,9 @@ public sealed class EvaluationService(IAppDbContext db, ICurrentUserService me, 
     {
         Guard.Require(!string.IsNullOrWhiteSpace(r.Reason), "Phải nhập lý do mở khóa");
         var reason = r.Reason.Trim();
-        var i = Guard.Found(await db.Internships.Include(x => x.Evaluations).FirstOrDefaultAsync(x => x.Id == internshipId, ct), "Đăng ký thực tập");
+        var i = Guard.Found(await db.Internships.Include(x => x.Period).Include(x => x.Evaluations).FirstOrDefaultAsync(x => x.Id == internshipId, ct), "Đăng ký thực tập");
+        if (i.Period.Status == PeriodStatus.Closed)
+            throw new ConflictException("Đợt thực tập đã đóng, không thể mở khóa sửa điểm");
         var certs = await db.BlockchainRecords.Where(b => b.InternshipId == i.Id && b.RecordType == BlockchainRecordType.Certificate &&
             b.Status != BlockchainRecordStatus.Revoked).CountAsync(ct);
         if (certs > 0)
