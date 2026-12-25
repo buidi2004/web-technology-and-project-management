@@ -27,13 +27,15 @@ export function ActivitiesScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, loading, error, reload } = useAsyncData(async () => {
-    const [portal, openPeriods, internshipsPage, notificationsRes, forms] = await Promise.all([
+    const [portal, publicPeriods, internshipsPage, notificationsRes, forms] = await Promise.all([
       activitiesApi.portal(),
       activitiesApi.openPeriods().catch(() => []),
       participationsApi.internships(30).catch(() => ({ items: [], total: 0, page: 1, pageSize: 30 })),
       participationsApi.notifications(false, 30).catch(() => ({ items: [], unread: 0 })),
       activitiesApi.forms().catch(() => []),
     ]);
+
+    const openPeriods = publicPeriods.filter((p) => p.status === 'Open');
 
     return {
       portal,
@@ -146,7 +148,7 @@ export function ActivitiesScreen() {
                 <View key={p.id} style={styles.periodCard}>
                   <View style={styles.periodHeader}>
                     <Badge
-                      label={p.type === 'Tttn' ? 'TTTN (≥ 110 TC)' : 'TTCS (≥ 70 TC)'}
+                      label={p.type === 'Tttn' ? 'TTTN' : 'TTCS'}
                       tone={p.type === 'Tttn' ? 'purple' : 'blue'}
                     />
                     <Badge label="Đang mở" tone="green" />

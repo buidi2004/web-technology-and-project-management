@@ -53,6 +53,24 @@ jobs:
       - name: Typecheck & Build
         run: npm run build
 
+  mobile-check:
+    name: Mobile (Expo TypeScript Check)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+
   contracts-test:
     name: Smart Contract (Hardhat Test)
     runs-on: ubuntu-latest

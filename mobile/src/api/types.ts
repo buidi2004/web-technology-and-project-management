@@ -12,8 +12,8 @@ export type InternshipStatus =
   | 'Failed'
   | 'Rejected'
   | 'Cancelled';
-export type WeeklyLogStatus = 'Submitted' | 'Approved' | 'NeedsRevision';
-export type VerificationOutcome = 'Valid' | 'Revoked' | 'HashMismatch' | 'NotFound';
+export type WeeklyLogStatus = 'Submitted' | 'Late' | 'Approved' | 'NeedsRevision';
+export type VerificationOutcome = 'Valid' | 'Revoked' | 'Mismatch' | 'NotFound';
 
 export interface StudentInfo {
   studentCode: string;
@@ -68,6 +68,7 @@ export interface RegisterCompanyPayload {
   contactEmail: string;
   contactPhone?: string;
   industry?: string;
+  proofDocumentUrl: string;
   fullName: string;
   email: string;
   password: string;
@@ -228,7 +229,7 @@ export interface CertificateDto {
   txHash?: string | null;
   chainId: number;
   contractAddress: string;
-  status: 'Queued' | 'Confirmed' | 'Failed' | 'Revoked';
+  status: 'Queued' | 'Sent' | 'Confirmed' | 'Failed' | 'Revoked';
   revokeReason?: string | null;
   fileUrl: string;
   verifyUrl: string;

@@ -18,7 +18,7 @@ import { colors } from '../../lib/theme';
 const outcomeTone: Record<VerificationOutcome, 'green' | 'red' | 'amber' | 'gray'> = {
   Valid: 'green',
   Revoked: 'red',
-  HashMismatch: 'amber',
+  Mismatch: 'amber',
   NotFound: 'gray',
 };
 
@@ -127,7 +127,10 @@ export function ScanScreen() {
       {result && (
         <View style={styles.resultCard}>
           <View style={styles.resultHeader}>
-            <Badge label={verificationOutcomeLabels[result.outcome]} tone={outcomeTone[result.outcome]} />
+            <Badge
+              label={verificationOutcomeLabels[result.outcome] ?? result.outcome}
+              tone={outcomeTone[result.outcome] ?? 'gray'}
+            />
             <Text style={styles.chainTag}>ChainId {result.chainId}</Text>
           </View>
           <Text style={styles.resultMsg}>{result.message}</Text>

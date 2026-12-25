@@ -18,6 +18,7 @@ export function RegisterScreen() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [proofDocumentUrl, setProofDocumentUrl] = useState('');
   const [password, setPassword] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +36,13 @@ export function RegisterScreen() {
       setError('Mật khẩu tối thiểu 8 ký tự');
       return;
     }
+    const proofUrl = proofDocumentUrl.trim();
+    if (!/^\/api\/files\/[0-9a-f-]{36}$/i.test(proofUrl)) {
+      setError(
+        'Vui lòng đính kèm giấy phép ĐKKD trên cổng web (/dang-ky-doanh-nghiep) hoặc nhập mã tệp hợp lệ dạng /api/files/{id}.',
+      );
+      return;
+    }
 
     setBusy(true);
     try {
@@ -48,6 +56,7 @@ export function RegisterScreen() {
         contactEmail: email.trim(),
         contactPhone: contactPhone.trim() || undefined,
         industry: 'Công nghệ thông tin',
+        proofDocumentUrl: proofUrl,
         password,
       });
       setNotice(msg || 'Đã gửi đăng ký doanh nghiệp, chờ Giáo vụ Khoa xác thực.');
@@ -68,6 +77,9 @@ export function RegisterScreen() {
       </View>
 
       <View style={styles.card}>
+        <Text style={styles.note}>
+          Lưu ý: Hồ sơ đăng ký bắt buộc có giấy phép ĐKKD (PDF/JPG/PNG ≤ 5 MB). Ứng dụng di động chưa tích hợp bộ chọn tệp — khuyến nghị tải giấy phép và nộp hồ sơ trực tiếp tại trang web /dang-ky-doanh-nghiep, hoặc dán đường dẫn tệp đã tải lên ({'/api/files/{id}'}) bên dưới.
+        </Text>
         {notice && <ErrorNotice message={notice} tone="success" />}
         {error && <ErrorNotice message={error} />}
 
@@ -118,6 +130,14 @@ export function RegisterScreen() {
           placeholder="0909123456"
         />
         <FormField
+          label="Đường dẫn giấy phép ĐKKD (/api/files/{id})"
+          value={proofDocumentUrl}
+          onChangeText={setProofDocumentUrl}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="/api/files/00000000-0000-0000-0000-000000000000"
+        />
+        <FormField
           label="Mật khẩu (tối thiểu 8 ký tự)"
           value={password}
           onChangeText={setPassword}
@@ -148,4 +168,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   link: { textAlign: 'center', color: colors.primary, fontWeight: '600', fontSize: 13 },
+  note: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.primaryDark,
+    backgroundColor: colors.primarySoft,
+    padding: 10,
+    borderRadius: 10,
+  },
 });

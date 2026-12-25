@@ -197,7 +197,13 @@ export function ActivityDetailScreen({ internshipId }: ActivityDetailScreenProps
                       {log.mentorConfirmed && <Badge label="Mentor xác nhận" tone="green" />}
                       <Badge
                         label={weeklyLogStatusLabels[log.status] ?? log.status}
-                        tone={log.status === 'Approved' ? 'green' : log.status === 'NeedsRevision' ? 'amber' : 'blue'}
+                        tone={
+                          log.status === 'Approved'
+                            ? 'green'
+                            : log.status === 'NeedsRevision' || log.status === 'Late'
+                              ? 'amber'
+                              : 'blue'
+                        }
                       />
                     </View>
                   </View>

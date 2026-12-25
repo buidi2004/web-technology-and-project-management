@@ -49,6 +49,7 @@ export const internshipStatusTones: Record<
 
 export const weeklyLogStatusLabels: Record<WeeklyLogStatus, string> = {
   Submitted: 'Chờ nhận xét',
+  Late: 'Nộp trễ',
   Approved: 'Đã duyệt',
   NeedsRevision: 'Cần chỉnh sửa',
 };
@@ -56,7 +57,7 @@ export const weeklyLogStatusLabels: Record<WeeklyLogStatus, string> = {
 export const verificationOutcomeLabels: Record<VerificationOutcome, string> = {
   Valid: 'Chứng nhận hợp lệ trên Blockchain',
   Revoked: 'Chứng nhận đã bị thu hồi',
-  HashMismatch: 'Sai lệch mã băm SHA-256',
+  Mismatch: 'Sai lệch mã băm SHA-256',
   NotFound: 'Không tìm thấy trên chuỗi phát hành',
 };
 
