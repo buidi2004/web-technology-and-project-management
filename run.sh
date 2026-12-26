@@ -19,8 +19,15 @@ BACKEND_DIR="$ROOT_DIR/backend"
 FRONTEND_DIR="$ROOT_DIR/frontend"
 LOG_DIR="$ROOT_DIR/logs"
 
-BACKEND_PORT=5000
-FRONTEND_PORT=5174
+# Mặc định 5055 trên macOS nếu cổng 5000 bị AirPlay Receiver (ControlCe) chiếm; có thể ghi đè qua env BACKEND_PORT.
+if [ -n "${BACKEND_PORT:-}" ]; then
+  BACKEND_PORT="$BACKEND_PORT"
+elif [ "$(uname -s)" = "Darwin" ] && lsof -nP -iTCP:5000 -sTCP:LISTEN 2>/dev/null | grep -qi 'ControlCe'; then
+  BACKEND_PORT=5055
+else
+  BACKEND_PORT=5000
+fi
+FRONTEND_PORT="${FRONTEND_PORT:-5174}"
 BACKEND_PROJECT="src/Internship.Api"
 BACKEND_LOG="$LOG_DIR/backend.log"
 FRONTEND_LOG="$LOG_DIR/frontend.log"
@@ -179,10 +186,38 @@ start_qdrant() {
 }
 
 # ---------- Backend ----------
+is_backend_healthy() {
+  curl -sf "http://127.0.0.1:${BACKEND_PORT}/health" >/dev/null 2>&1
+}
+
+wait_for_backend() {
+  local timeout="${1:-180}" pid="${2:-}" i=0
+  while ! is_backend_healthy; do
+    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+      fail "backend đã thoát sớm trước khi phản hồi /health trên cổng $BACKEND_PORT. Xem log bên dưới:"
+      tail -n 40 "$BACKEND_LOG" 2>/dev/null || true
+      return 1
+    fi
+    i=$((i + 1))
+    if [ "$i" -ge "$timeout" ]; then
+      fail "backend không phản hồi /health trên cổng $BACKEND_PORT sau ${timeout}s. Xem log bên dưới:"
+      tail -n 40 "$BACKEND_LOG" 2>/dev/null || true
+      return 1
+    fi
+    sleep 1
+  done
+}
+
 start_backend() {
-  if is_port_listening "$BACKEND_PORT"; then
-    warn "Cổng $BACKEND_PORT đã có tiến trình — bỏ qua backend (dùng ./run.sh stop để dọn)."
+  if is_backend_healthy; then
+    ok "Backend đang chạy khỏe sẵn tại http://localhost:$BACKEND_PORT"
     return 0
+  fi
+  if is_port_listening "$BACKEND_PORT"; then
+    warn "Cổng $BACKEND_PORT đang bị tiến trình khác chiếm (không phản hồi /health) — tự chuyển sang cổng trống."
+    while is_port_listening "$BACKEND_PORT"; do
+      BACKEND_PORT=$((BACKEND_PORT + 1))
+    done
   fi
 
   local dotnet_bin=""
@@ -204,19 +239,30 @@ start_backend() {
     exit 1
   fi
   mkdir -p "$LOG_DIR"
-  info "Build & chạy backend (.NET) — log: $BACKEND_LOG"
+  local sim_flag="${Blockchain__UseSimulation:-true}"
+  if [ -n "${Blockchain__PrivateKey:-}" ]; then
+    sim_flag="${Blockchain__UseSimulation:-false}"
+  fi
+  local restore_flag=""
+  if [ -f "$BACKEND_DIR/$BACKEND_PROJECT/obj/project.assets.json" ]; then
+    restore_flag="--no-restore"
+  fi
+  info "Chạy backend (.NET 10, cổng $BACKEND_PORT, BlockchainSim=$sim_flag) — log: $BACKEND_LOG"
   (
     cd "$BACKEND_DIR"
     unset CustomBeforeMicrosoftCommonTargets CustomAfterMicrosoftCommonTargets \
       CustomBeforeMicrosoftCSharpTargets CustomAfterMicrosoftCSharpTargets \
       MSBuildUserExtensionsPath
-    exec "$dotnet_bin" run --project "$BACKEND_PROJECT" --launch-profile http
+    ASPNETCORE_ENVIRONMENT="Development" \
+    Urls="http://0.0.0.0:${BACKEND_PORT}" \
+    Blockchain__UseSimulation="$sim_flag" \
+    exec "$dotnet_bin" run --project "$BACKEND_PROJECT" --no-launch-profile $restore_flag
   ) >"$BACKEND_LOG" 2>&1 &
   local pid=$!
   STARTED_PIDS+=("$pid")
   echo "$pid" >"$BACKEND_PID_FILE"
 
-  if ! wait_for_port "$BACKEND_PORT" backend 240 "$pid"; then
+  if ! wait_for_backend 240 "$pid"; then
     exit 1
   fi
   ok "Backend: http://localhost:$BACKEND_PORT (Scalar API docs: /scalar/v1)"
@@ -240,9 +286,10 @@ start_frontend() {
 
   FRONTEND_PORT="$port"
   mkdir -p "$LOG_DIR"
-  info "Chạy frontend (Vite) — log: $FRONTEND_LOG"
+  info "Chạy frontend (Vite, API=http://localhost:$BACKEND_PORT/api) — log: $FRONTEND_LOG"
   (
     cd "$FRONTEND_DIR"
+    VITE_API_URL="http://localhost:${BACKEND_PORT}/api" \
     exec npm run dev -- --host --port "$port" --strictPort
   ) >"$FRONTEND_LOG" 2>&1 &
   local pid=$!
@@ -264,10 +311,10 @@ stop_all() {
       rm -f "$file"
     fi
   done
-  # Dọn tiến trình còn sót lại trên cổng dev.
+  # Dọn tiến trình còn sót lại trên cổng dev (tránh kill nhầm ControlCe của macOS).
   for port in "$BACKEND_PORT" "$FRONTEND_PORT"; do
     local pids
-    pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
+    pids="$(lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 && $1 !~ /ControlCe/ {print $2}' | sort -u || true)"
     [ -n "$pids" ] && kill $pids 2>/dev/null || true
   done
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
