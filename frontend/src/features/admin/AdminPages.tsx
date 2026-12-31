@@ -14,6 +14,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppPage, CsvButton, EmptyBlock, Field, InfoRow, ProgressLine, ScoreCell, Stat, TypeBadge } from '@/components/shared';
+import { ExtractionComparisonPanel } from '@/components/ExtractionComparisonPanel';
 import { CertificateStatusBadge, CompanyStatusBadge, InternshipStatusBadge, PeriodStatusBadge, PostStatusBadge } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -540,6 +541,9 @@ export function AdminRegistrationsPage() {
                 {selected.rejectReason && <InfoRow className="sm:col-span-2" label="Lý do từ chối" value={<span className="text-destructive">{selected.rejectReason}</span>} />}
                 {selected.cancellationReason && <InfoRow className="sm:col-span-2" label="Lý do hủy hồ sơ" value={<span className="text-destructive">{selected.cancellationReason}</span>} />}
               </div>
+              {selected.acceptanceLetterUrl && (
+                <ExtractionComparisonPanel entityType="Internship" entityId={selected.id} />
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 {selected.status === 'pending' ? (
                   <>
@@ -726,6 +730,7 @@ export function AdminCompaniesPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [preview, setPreview] = useState<JobPost | null>(null);
   const [company, setCompany] = useState<Company | null>(null);
+  const [ocrCompany, setOcrCompany] = useState<Company | null>(null);
   const [post, setPost] = useState<JobPost | null>(null);
   const [reason, setReason] = useState('');
 
@@ -748,8 +753,13 @@ export function AdminCompaniesPage() {
       width: 180,
       cell: (c) => (
         <div className="flex justify-end gap-1.5">
-          {c.proofDocumentUrl && <Button size="xs" variant="ghost" onClick={() => void api.downloadFile(c.proofDocumentUrl!, 'giay-phep-' + c.taxCode)
-            .catch(err => notify(err.message, 'destructive'))}>Giấy phép</Button>}
+          {c.proofDocumentUrl && (
+            <>
+              <Button size="xs" variant="ghost" onClick={() => void api.downloadFile(c.proofDocumentUrl!, 'giay-phep-' + c.taxCode)
+                .catch(err => notify(err.message, 'destructive'))}>Giấy phép</Button>
+              <Button size="xs" variant="outline" onClick={() => setOcrCompany(c)}>OCR</Button>
+            </>
+          )}
           {['pending', 'rejected'].includes(c.status) && <Button size="xs" onClick={() => void decideCompany(c.id, true).catch(() => undefined)}>Xác thực</Button>}
           {['pending', 'verified'].includes(c.status) && <Button size="xs" variant="outline" onClick={() => { setCompany(c); setReason(''); }}>{c.status === 'verified' ? 'Khóa' : 'Từ chối'}</Button>}
         </div>
@@ -838,6 +848,29 @@ export function AdminCompaniesPage() {
           </DialogHeader>
           <p className="whitespace-pre-wrap">{preview?.description}</p>
           <strong>Yêu cầu ứng viên</strong><p className="whitespace-pre-wrap">{preview?.requirements}</p>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!ocrCompany} onOpenChange={(open) => !open && setOcrCompany(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Đối chiếu GPKD bằng OCR · {ocrCompany?.name}</DialogTitle>
+            <DialogDescription>MST khai báo: {ocrCompany?.taxCode}</DialogDescription>
+          </DialogHeader>
+          {ocrCompany && (
+            <ExtractionComparisonPanel
+              entityType="Company"
+              entityId={ocrCompany.id}
+              canTrigger
+              onTrigger={async () => {
+                await api.extractCompanyProof(ocrCompany.id);
+                notify('Đã kích hoạt job OCR đối chiếu GPKD.', 'info');
+              }}
+            />
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOcrCompany(null)}>Đóng</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

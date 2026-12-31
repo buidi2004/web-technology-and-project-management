@@ -47,6 +47,12 @@ public class KbDocument : Entity
     public DateTime? IndexedAt { get; set; }
     public Guid? UpdatedByUserId { get; set; }
     public string UpdatedByName { get; set; } = "Giáo vụ Khoa";
+    /// <summary>Chế độ trích xuất: Digital, Scanned hoặc Hybrid (P1.3A).</summary>
+    public string ExtractionMode { get; set; } = "Digital";
+    /// <summary>Trạng thái OCR: Ready, PendingOcr, NeedsApproval hoặc OcrFailed.</summary>
+    public string OcrStatus { get; set; } = "Ready";
+    public int OcrPageCount { get; set; }
+    public Guid? LastExtractionJobId { get; set; }
 
     public ICollection<KbChunk> Chunks { get; set; } = new List<KbChunk>();
 }

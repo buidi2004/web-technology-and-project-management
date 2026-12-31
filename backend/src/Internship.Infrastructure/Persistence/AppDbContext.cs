@@ -43,6 +43,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<KbChunk> KbChunks => Set<KbChunk>();
     public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<DocumentExtractionJob> DocumentExtractionJobs => Set<DocumentExtractionJob>();
 
     public async Task HoldJobPostForApplicationAsync(Guid jobPostId, CancellationToken ct)
     {
@@ -240,6 +241,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.FileName).HasMaxLength(300);
             e.Property(x => x.EmbeddingModel).HasMaxLength(100);
             e.Property(x => x.UpdatedByName).HasMaxLength(200);
+            e.Property(x => x.ExtractionMode).HasMaxLength(20);
+            e.Property(x => x.OcrStatus).HasMaxLength(30);
         });
         b.Entity<KbChunk>(e =>
         {
@@ -263,6 +266,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.Sender, x.CreatedAt });
             e.Property(x => x.Sender).HasMaxLength(20);
             e.HasOne(x => x.Session).WithMany(x => x.Messages).HasForeignKey(x => x.SessionId);
+        });
+        // ---- OCR & Vision P1: bảng hàng đợi kiêm lưu vết kết quả + đối chiếu ----
+        b.Entity<DocumentExtractionJob>(e =>
+        {
+            e.ToTable("document_extraction_jobs");
+            e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.HasIndex(x => new { x.FileHash, x.TaskType, x.ModelVersion, x.PromptVersion });
+            e.HasIndex(x => new { x.EntityType, x.EntityId, x.CreatedAt });
+            e.HasIndex(x => new { x.OwnerUserId, x.CreatedAt });
+            e.Property(x => x.TaskType).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.FileHash).HasMaxLength(128);
+            e.Property(x => x.EntityType).HasMaxLength(40);
+            e.Property(x => x.ModelVersion).HasMaxLength(80);
+            e.Property(x => x.PromptVersion).HasMaxLength(40);
+            e.Property(x => x.Error).HasMaxLength(500);
         });
 
         foreach (var fk in b.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))

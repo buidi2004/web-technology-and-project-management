@@ -2,6 +2,7 @@ using Internship.Application.Abstractions;
 using Internship.Application.Common.Options;
 using Internship.Infrastructure.BackgroundJobs;
 using Internship.Infrastructure.Blockchain;
+using Internship.Infrastructure.Extraction;
 using Internship.Infrastructure.Identity;
 using Internship.Infrastructure.Storage;
 using Internship.Infrastructure.Persistence;
@@ -57,8 +58,51 @@ public static class DependencyInjection
         services.AddHostedService<NotificationEmailWorker>();
 
         AddRag(services, configuration);
+        AddDocumentExtraction(services, configuration);
 
         return services;
+    }
+
+    /// <summary>OCR & Vision P1: chỉ provider thật (modal / gemini) hoặc fail-closed (disabled). Không bao giờ mock ở production.</summary>
+    private static void AddDocumentExtraction(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(DocumentExtractionOptions.SectionName);
+        services.Configure<DocumentExtractionOptions>(section);
+        services.PostConfigure<DocumentExtractionOptions>(o => ApplyExtractionDefaults(o, configuration));
+
+        var opts = section.Get<DocumentExtractionOptions>() ?? new DocumentExtractionOptions();
+        ApplyExtractionDefaults(opts, configuration);
+
+        services.AddSingleton<IPdfTextInspector, PdfTextInspector>();
+
+        if (string.Equals(opts.Provider, "modal", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(opts.ModalEndpoint))
+        {
+            services.AddHttpClient<IDocumentExtractionProvider, ModalDocumentExtractionProvider>(
+                c => c.Timeout = TimeSpan.FromSeconds(Math.Clamp(opts.TimeoutSeconds + 15, 45, 330)));
+        }
+        else if (string.Equals(opts.Provider, "gemini", StringComparison.OrdinalIgnoreCase) &&
+                 !string.IsNullOrWhiteSpace(opts.GeminiApiKey))
+        {
+            services.AddHttpClient<IDocumentExtractionProvider, GeminiVisionDocumentExtractionProvider>(
+                c => c.Timeout = TimeSpan.FromSeconds(Math.Clamp(opts.TimeoutSeconds + 15, 45, 210)));
+        }
+        else
+        {
+            services.AddSingleton<IDocumentExtractionProvider, DisabledDocumentExtractionProvider>();
+        }
+
+        services.AddHostedService<DocumentExtractionWorker>();
+    }
+
+    private static void ApplyExtractionDefaults(DocumentExtractionOptions o, IConfiguration configuration)
+    {
+        if (string.IsNullOrWhiteSpace(o.GeminiApiKey))
+        {
+            var key = configuration["Ai:GeminiApiKey"];
+            if (string.IsNullOrWhiteSpace(key)) key = configuration["GEMINI_API_KEY"];
+            if (!string.IsNullOrWhiteSpace(key)) o.GeminiApiKey = key;
+        }
     }
 
     /// <summary>RAG Chatbot: embedding cục bộ/Gemini/OpenAI-compatible; LLM Gemini/OpenAI-compatible hoặc extractive.</summary>
@@ -110,6 +154,10 @@ public static class DependencyInjection
                 (string.IsNullOrWhiteSpace(o.Llm.Model) || string.Equals(o.Llm.Model, "gpt-4o-mini", StringComparison.OrdinalIgnoreCase)))
             {
                 o.Llm.Model = geminiModel;
+            }
+            else if (string.IsNullOrWhiteSpace(o.Llm.Model) || string.Equals(o.Llm.Model, "gpt-4o-mini", StringComparison.OrdinalIgnoreCase))
+            {
+                o.Llm.Model = string.IsNullOrWhiteSpace(o.Llm.FallbackModel) ? "gemini-3.5-flash-lite" : o.Llm.FallbackModel;
             }
         }
 

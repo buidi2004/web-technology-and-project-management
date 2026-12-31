@@ -34,6 +34,8 @@ public static class DependencyInjection
         services.AddScoped<ChatBusinessContext>();
         services.AddScoped<KnowledgeBaseService>();
         services.AddScoped<RagChatService>();
+        // OCR & Vision P1 (Giấy tiếp nhận, GPKD, PDF scan RAG)
+        services.AddScoped<DocumentExtractionService>();
         return services;
     }
 }

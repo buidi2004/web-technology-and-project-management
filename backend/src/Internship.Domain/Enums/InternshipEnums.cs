@@ -169,3 +169,20 @@ public enum VerificationOutcome
     Mismatch,
     NotFound
 }
+
+public enum ExtractionTaskType
+{
+    AcceptanceLetter,
+    BusinessLicense,
+    KbOcr
+}
+
+public enum ExtractionJobStatus
+{
+    Pending,
+    Processing,
+    Succeeded,
+    NeedsReview,
+    Failed,
+    SkippedConsent
+}

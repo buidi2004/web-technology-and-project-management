@@ -58,6 +58,8 @@ services:
       Rag__VectorStore__Endpoint: "http://qdrant:6333"
       Cors__AllowedOrigins__4: "https://dthu-internship.netlify.app"
       PasswordReset__FrontendOrigin: "${PASSWORD_RESET_FRONTEND_ORIGIN:-https://dthu-internship.netlify.app}"
+      DocumentExtraction__Provider: "${OCR_PROVIDER:-disabled}"
+      DocumentExtraction__ConsentRequired: "${OCR_CONSENT_REQUIRED:-true}"
     volumes:
       - internship-uploads:/app/App_Data
       - internship-dataprotection:/root/.aspnet/DataProtection-Keys

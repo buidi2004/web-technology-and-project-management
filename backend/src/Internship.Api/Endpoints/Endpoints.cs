@@ -1,5 +1,6 @@
 using Internship.Api.Services;
 using Internship.Application.Services;
+using Internship.Application.Services.Extraction;
 using Internship.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,6 +26,7 @@ public static class EndpointRegistration
         MapBlockchain(api);
         MapChat(api);
         MapKnowledgeBase(auth);
+        MapExtractions(auth);
         MapMisc(auth);
     }
 
@@ -45,8 +47,20 @@ public static class EndpointRegistration
             await service.ResetAsync(request, ct);
             return Results.NoContent();
         }).RequireRateLimiting("password-reset").WithTags("Auth");
-        api.MapPost("/auth/register-company", async (RegisterCompanyRequest r, AuthService s, CancellationToken ct) =>
-            Results.Created("/api/companies", new { companyId = await s.RegisterCompanyAsync(r, ct), message = "Đã gửi đăng ký, chờ Giáo vụ xác thực" })).WithTags("Auth");
+        api.MapPost("/auth/register-company", async (RegisterCompanyRequest r, AuthService s, DocumentExtractionService ext, ILoggerFactory loggers, CancellationToken ct) =>
+        {
+            var companyId = await s.RegisterCompanyAsync(r, ct);
+            try
+            {
+                // Kích hoạt job OCR nền P1.2 sau khi đã đăng ký thành công (không mở ẩn danh).
+                await ext.TryCreateForCompanyProofAsync(companyId, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                loggers.CreateLogger("Extraction").LogWarning("Chưa tạo được job OCR cho hồ sơ DN {CompanyId}: {ErrorType}", companyId, ex.GetType().Name);
+            }
+            return Results.Created("/api/companies", new { companyId, message = "Đã gửi đăng ký, chờ Giáo vụ xác thực" });
+        }).WithTags("Auth");
         api.MapPost("/public/verify", (VerifyRequest r, BlockchainService s, CancellationToken ct) => s.VerifyAsync(r, ct)).WithTags("Verify");
         api.MapGet("/public/verify/{recordId}", (string recordId, BlockchainService s, CancellationToken ct) => s.VerifyRecordAsync(recordId, ct)).WithTags("Verify");
         api.MapPost("/public/verify-file", async (HttpRequest req, BlockchainService s, CancellationToken ct) =>
@@ -284,6 +298,33 @@ public static class EndpointRegistration
         kb.MapGet("/stats", (KnowledgeBaseService s, CancellationToken ct) => s.StatsAsync(ct));
         kb.MapGet("/analytics", (KnowledgeBaseService s, CancellationToken ct) => s.AnalyticsAsync(ct));
         kb.MapPost("/benchmark", (KnowledgeBaseService s, CancellationToken ct) => s.BenchmarkAsync(ct));
+    }
+
+    // ---- OCR & Vision P1 (Giấy tiếp nhận, GPKD, PDF scan RAG) ----
+    private static void MapExtractions(RouteGroupBuilder g)
+    {
+        var ex = g.MapGroup("/extractions").WithTags("Extractions");
+        ex.MapPost("", (CreateExtractionRequest r, DocumentExtractionService s, CancellationToken ct) => s.CreateAsync(r, ct));
+        ex.MapGet("/stats", (DocumentExtractionService s, CancellationToken ct) => s.StatsAsync(ct))
+            .RequireAuthorization(p => p.RequireRole(Admin));
+        ex.MapGet("/{id:guid}", (Guid id, DocumentExtractionService s, CancellationToken ct) => s.GetAsync(id, ct));
+        ex.MapGet("/entity/{entityType}/{entityId:guid}", async (string entityType, Guid entityId, DocumentExtractionService s, CancellationToken ct) =>
+        {
+            var dto = await s.GetLatestForEntityAsync(entityType, entityId, ct);
+            return dto is null ? Results.NoContent() : Results.Ok(dto);
+        });
+        ex.MapPost("/{id:guid}/final", (Guid id, RecordFinalExtractionRequest r, DocumentExtractionService s, CancellationToken ct) => s.RecordFinalAsync(id, r, ct));
+
+        g.MapPost("/admin/companies/{id:guid}/extract-proof", async (Guid id, DocumentExtractionService s, CancellationToken ct) =>
+        {
+            var jobId = await s.TryCreateForCompanyProofAsync(id, ct);
+            return jobId is null ? Results.NotFound(new { message = "Doanh nghiệp chưa có tệp giấy phép để quét." }) : Results.Ok(new { jobId });
+        }).RequireAuthorization(p => p.RequireRole(Admin)).WithTags("Extractions");
+
+        g.MapPost("/admin/kb/documents/{id:guid}/ocr", (Guid id, DocumentExtractionService s, CancellationToken ct) => s.CreateForKbDocumentAsync(id, ct))
+            .RequireAuthorization(p => p.RequireRole(Admin)).WithTags("KnowledgeBase");
+        g.MapPost("/admin/kb/documents/{id:guid}/approve-ocr", (Guid id, ApproveKbOcrRequest r, DocumentExtractionService s, CancellationToken ct) => s.ApproveKbOcrAsync(id, r, ct))
+            .RequireAuthorization(p => p.RequireRole(Admin)).WithTags("KnowledgeBase");
     }
 
     private static void MapMisc(RouteGroupBuilder g)

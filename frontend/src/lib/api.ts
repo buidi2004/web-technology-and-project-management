@@ -189,6 +189,50 @@ export interface KbBenchmarkReportDto {
   cases: KbBenchmarkCaseDto[];
 }
 
+export interface ExtractionFlag {
+  field: string;
+  severity: 'red' | 'yellow' | 'green' | string;
+  code: string;
+  message: string;
+}
+
+export interface ExtractionComparisonRow {
+  field: string;
+  label: string;
+  declaredValue: string | null;
+  extractedValue: string | null;
+  status: string;
+  note?: string | null;
+}
+
+export type ExtractionTaskType = 'AcceptanceLetter' | 'BusinessLicense' | 'KbOcr';
+
+export interface ExtractionJobDto {
+  id: string;
+  taskType: ExtractionTaskType | number;
+  fileId: string;
+  fileHash: string;
+  entityType: string | null;
+  entityId: string | null;
+  consentGranted: boolean;
+  status: 'Pending' | 'Processing' | 'Succeeded' | 'NeedsReview' | 'Failed' | 'SkippedConsent' | string;
+  rawText: string | null;
+  aiJson: string | null;
+  finalJson: string | null;
+  flags: ExtractionFlag[];
+  comparison: ExtractionComparisonRow[];
+  modelVersion: string | null;
+  promptVersion: string | null;
+  latencyMs: number;
+  pageCount: number;
+  ocrPageCount: number;
+  attemptCount: number;
+  cacheHit: boolean;
+  error: string | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
 export interface KbDocumentDto {
   id: string;
   title: string;
@@ -204,6 +248,10 @@ export interface KbDocumentDto {
   indexedAt: string | null;
   updatedByName: string | null;
   updatedAt: string;
+  extractionMode?: string;
+  ocrStatus?: string;
+  ocrPageCount?: number;
+  lastExtractionJobId?: string | null;
 }
 
 export interface KbDocumentInput {
@@ -905,6 +953,41 @@ export const api = {
 
   kbBenchmark(): Promise<KbBenchmarkReportDto> {
     return request<KbBenchmarkReportDto>('/admin/kb/benchmark', { method: 'POST' });
+  },
+
+  // OCR & Vision P1
+  createExtraction(body: {
+    fileId: string;
+    taskType: ExtractionTaskType;
+    consentGranted: boolean;
+    entityType?: string;
+    entityId?: string;
+  }): Promise<ExtractionJobDto> {
+    return request<ExtractionJobDto>('/extractions', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  getExtraction(id: string): Promise<ExtractionJobDto> {
+    return request<ExtractionJobDto>(`/extractions/${id}`);
+  },
+
+  async extractionForEntity(entityType: string, entityId: string): Promise<ExtractionJobDto | null> {
+    const res = await request<ExtractionJobDto | undefined>(`/extractions/entity/${encodeURIComponent(entityType)}/${entityId}`);
+    return res ?? null;
+  },
+
+  extractCompanyProof(companyId: string): Promise<{ jobId: string }> {
+    return request<{ jobId: string }>(`/admin/companies/${companyId}/extract-proof`, { method: 'POST' });
+  },
+
+  runKbOcr(documentId: string): Promise<ExtractionJobDto> {
+    return request<ExtractionJobDto>(`/admin/kb/documents/${documentId}/ocr`, { method: 'POST' });
+  },
+
+  approveKbOcr(documentId: string, content: string, summary?: string): Promise<KbDocumentDto> {
+    return request<KbDocumentDto>(`/admin/kb/documents/${documentId}/approve-ocr`, {
+      method: 'POST',
+      body: JSON.stringify({ content, summary }),
+    });
   },
 
   async downloadFile(url: string, fallbackName = 'tai-lieu'): Promise<void> {

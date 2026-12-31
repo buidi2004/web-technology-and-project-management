@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Internship.Application.Services;
 
 public sealed record KbDocumentDto(Guid Id, string Title, string Category, IReadOnlyList<string> VisibilityRoles, string FileName, string? FileUrl,
-    string Summary, string Content, bool IsActive, int ChunkCount, string? EmbeddingModel, DateTime? IndexedAt, string UpdatedByName, DateTime UpdatedAt);
+    string Summary, string Content, bool IsActive, int ChunkCount, string? EmbeddingModel, DateTime? IndexedAt, string UpdatedByName, DateTime UpdatedAt,
+    string ExtractionMode = "Digital", string OcrStatus = "Ready", int OcrPageCount = 0, Guid? LastExtractionJobId = null);
 public sealed record KbDocumentRequest(string Title, string Category, List<string>? VisibilityRoles, string? Summary, string? Content, string? FileName, bool? IsActive);
 public sealed record KbActiveRequest(bool IsActive);
 public sealed record KbSearchHitDto(Guid DocumentId, string Title, string Category, string? Section, string Snippet, double Score);
@@ -472,5 +473,6 @@ public sealed class KnowledgeBaseService(
     }
 
     private static KbDocumentDto ToDto(KbDocument d) => new(d.Id, d.Title, d.Category, KbVisibility.Split(d.VisibilityRoles), d.FileName, d.FileUrl,
-        d.Summary, d.Content, d.IsActive, d.ChunkCount, d.EmbeddingModel, d.IndexedAt, d.UpdatedByName, d.UpdatedAt ?? d.CreatedAt);
+        d.Summary, d.Content, d.IsActive, d.ChunkCount, d.EmbeddingModel, d.IndexedAt, d.UpdatedByName, d.UpdatedAt ?? d.CreatedAt,
+        d.ExtractionMode, d.OcrStatus, d.OcrPageCount, d.LastExtractionJobId);
 }
