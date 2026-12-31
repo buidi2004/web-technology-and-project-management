@@ -16,6 +16,11 @@ public class User : Entity
     public int FailedLoginCount { get; set; }
     public DateTime? LockoutEndUtc { get; set; }
 
+    public void MarkCredentialsChanged(DateTime utcNow)
+    {
+        UpdatedAt = UpdatedAt is { } previous && previous >= utcNow ? previous.AddTicks(1) : utcNow;
+    }
+
     public StudentProfile? StudentProfile { get; set; }
     public LecturerProfile? LecturerProfile { get; set; }
     public CompanyMember? CompanyMember { get; set; }

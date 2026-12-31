@@ -1,6 +1,6 @@
 export type Role = 'student' | 'lecturer' | 'employer' | 'admin';
 export type InternshipType = 'TTCS' | 'TTTN';
-export type CompanyStatus = 'pending' | 'verified' | 'rejected';
+export type CompanyStatus = 'locked' | 'pending' | 'verified' | 'rejected';
 export type PeriodStatus = 'upcoming' | 'open' | 'closed';
 export type PostStatus = 'draft' | 'pending' | 'open' | 'full' | 'expired' | 'closed' | 'rejected';
 export type WorkMode = 'onsite' | 'hybrid' | 'online';
@@ -28,7 +28,7 @@ export type InternshipStatus =
 export type LogStatus = 'submitted' | 'late' | 'approved' | 'revision' | 'confirmed';
 export type ReportStatus = 'pending' | 'approved' | 'revision' | 'locked';
 export type CertificateStatus = 'queued' | 'sent' | 'confirmed' | 'failed' | 'revoked';
-export type EvaluatorRole = 'company' | 'lecturer' | 'reviewer';
+export type EvaluatorRole = 'company' | 'lecturer_process' | 'lecturer' | 'reviewer';
 
 export interface Student {
   id: string;
@@ -42,6 +42,7 @@ export interface Student {
   gpa: number;
   skills: string[];
   cvName?: string;
+  cvUrl?: string;
   cvShareConsent?: boolean;
   address?: string;
   passedTtcs: boolean;
@@ -74,6 +75,7 @@ export interface Company {
   contactEmail: string;
   contactPhone: string;
   status: CompanyStatus;
+  proofDocumentUrl?: string;
   logoText: string;
   logoUrl?: string;
   note?: string;
@@ -88,6 +90,9 @@ export interface Period {
   registerEnd: string;
   startDate: string;
   endDate: string;
+  reportDeadline?: string;
+  gradingDeadline?: string;
+  backendConfig?: Record<string, unknown>;
   minCredits: number;
   requireTtcs: boolean;
   minWeeks: number;
@@ -106,6 +111,8 @@ export interface Period {
 }
 
 export interface JobPost {
+  companyName?: string;
+  companyLogo?: string;
   id: string;
   code: string;
   companyId: string;
@@ -132,6 +139,9 @@ export interface Application {
   jobPostId: string;
   studentId: string;
   cvName: string;
+  cvUrl?: string;
+  jobTitle?: string;
+  companyName?: string;
   coverLetter: string;
   status: ApplicationStatus;
   appliedAt: string;
@@ -140,6 +150,18 @@ export interface Application {
   interviewAt?: string;
   interviewLocation?: string;
   note?: string;
+  offerPositionTitle?: string;
+  offerMentorUserId?: string;
+  offerMentorName?: string;
+  offerStartDate?: string;
+  offerEndDate?: string;
+}
+
+export interface OfferTerms {
+  positionTitle: string;
+  mentorUserId?: string;
+  startDate: string;
+  endDate: string;
 }
 
 export interface Internship {
@@ -163,6 +185,10 @@ export interface Internship {
   endDate: string;
   source: 'application' | 'self' | 'assigned';
   status: InternshipStatus;
+  companyScore?: number;
+  processScore?: number;
+  reportScore?: number;
+  reviewerScore?: number;
   finalScore?: number;
   published?: boolean;
   scoreLocked?: boolean;
@@ -235,6 +261,7 @@ export interface Evaluation {
   criteria: Criterion[];
   score: number;
   comment: string;
+  signedFileUrl?: string;
   locked: boolean;
   submittedAt: string;
 }
@@ -276,12 +303,39 @@ export interface Notification {
   userId: string;
   title: string;
   body: string;
+  type?: string;
+  referenceId?: string;
   time: string;
   read: boolean;
   tone?: 'info' | 'success' | 'warning' | 'destructive';
 }
 
+export type AccountStatus = 'Active' | 'Locked' | 'Inactive' | 'PendingVerification';
+
+export interface AdminStatsDto {
+  students: number;
+  registered: number;
+  placed: number;
+  placedRate: number;
+  byStatus: Array<{ key: string; count: number }>;
+  topCompanies: Array<{ key: string; count: number }>;
+  scoreDistribution: Array<{ key: string; count: number }>;
+  pendingCompanies: number;
+  pendingJobPosts: number;
+  pendingInternships: number;
+  verifiedCompanies?: number;
+  openJobPosts?: number;
+  passedCount?: number;
+  failedCount?: number;
+  passRate?: number;
+  finalizedCount?: number;
+  publishedCount?: number;
+  missingCompanyEvaluations?: number;
+}
+
 export interface AppUser {
+  email?: string;
+  status?: AccountStatus;
   username: string;
   password: string;
   role: Role;
@@ -396,6 +450,8 @@ export interface AppState {
 }
 
 export interface Session {
+  memberRole?: string;
+  verifyStatus?: string;
   username: string;
   role: Role;
   userId: string;

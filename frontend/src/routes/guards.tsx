@@ -23,7 +23,10 @@ export function RoleRoute({ roles, children }: { roles: Role[]; children: ReactN
 
   if (!authReady) return <CheckingScreen />;
   if (!session) return <Navigate to="/dang-nhap" replace state={{ from: location.pathname }} />;
-  if (!roles.includes(session.role)) {
+  const recruitment = /^\/app\/(tin-tuyen-dung|ung-vien|lich-phong-van|thong-ke-dn)(\/|$)/.test(location.pathname);
+  const restricted = session.role === 'employer' && recruitment &&
+    (session.memberRole === 'Mentor' || session.verifyStatus !== 'Verified');
+  if (!roles.includes(session.role) || restricted) {
     return (
       <ErrorPage
         status="403"

@@ -5,11 +5,10 @@ import { LoadingScreen } from '../../components/LoadingScreen';
 export default function ActivityDetailRoute() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const raw = Array.isArray(params.id) ? params.id[0] : params.id;
-  const activityId = Number(raw);
 
-  if (!raw || !Number.isInteger(activityId) || activityId <= 0) {
-    return <LoadingScreen label="Hoạt động không hợp lệ" />;
+  if (!raw || !raw.trim()) {
+    return <LoadingScreen label="Mã hồ sơ thực tập không hợp lệ" />;
   }
 
-  return <ActivityDetailScreen activityId={activityId} />;
+  return <ActivityDetailScreen internshipId={raw.trim()} />;
 }

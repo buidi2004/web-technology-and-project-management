@@ -1,3 +1,4 @@
+import { ApplicationHistory } from '@/features/jobs/ApplicationHistory';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -58,16 +59,41 @@ export function gradeLabel(score: number): string {
 
 export function MyApplicationsPage() {
   const { state, session, withdrawApplication, respondOffer } = useStore();
+  const [history, setHistory] = useState<Application | null>(null);
   const [confirmWithdraw, setConfirmWithdraw] = useState<Application | null>(null);
   const [offer, setOffer] = useState<Application | null>(null);
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState('');
+  const [processing, setProcessing] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function openOffer(app: Application, decline = false) {
+    setReason(''); setDeclining(decline); setOffer(app);
+  }
+
+  async function respond() {
+    if (!offer || processing) return;
+    setProcessing(true);
+    try {
+      await respondOffer(offer.id, !declining, declining ? reason.trim() : undefined);
+      setOffer(null);
+    } catch { /* Store displays the server response. */ }
+    finally { setProcessing(false); }
+  }
   const student = state.students.find((s) => s.id === session?.userId);
 
   const applications = useMemo(
     () =>
       state.applications
         .filter((a) => a.studentId === student?.id)
+        .map(a => a.status === 'offer' && a.offerExpiresAt && Date.parse(a.offerExpiresAt) < now
+          ? { ...a, status: 'expired' as const } : a)
         .sort((a, b) => b.appliedAt.localeCompare(a.appliedAt)),
-    [state.applications, student?.id],
+    [state.applications, student?.id, now],
   );
   const offers = applications.filter((a) => a.status === 'offer');
 
@@ -79,10 +105,13 @@ export function MyApplicationsPage() {
         const job = state.jobs.find((j) => j.id === app.jobPostId);
         return (
           <div className="min-w-0">
-            <Link to={`/app/tin-thuc-tap/${job?.id ?? ''}`} className="block truncate font-semibold text-foreground no-underline hover:text-primary">
-              {job?.title ?? 'Tin đã gỡ'}
-            </Link>
-            <span className="block truncate text-small text-muted-foreground">{job ? state.companies.find((c) => c.id === job.companyId)?.shortName : '—'}</span>
+            {job ? <Link to={`/app/tin-thuc-tap/${job.id}`} className="block truncate font-semibold text-foreground no-underline hover:text-primary">
+              {job.title}
+            </Link> : <strong>{app.jobTitle}</strong>}
+            <span className="block truncate text-small text-muted-foreground">{app.companyName}</span>
+            {app.status === 'interview' && app.interviewAt &&
+              <span className="block text-small">{new Date(app.interviewAt).toLocaleString('vi-VN')} · {app.interviewLocation}</span>}
+            {app.note && <span className="block text-small text-muted-foreground">{app.note}</span>}
           </div>
         );
       },
@@ -97,10 +126,11 @@ export function MyApplicationsPage() {
       width: 168,
       cell: (app) => (
         <div className="flex justify-end gap-1.5">
+          <Button size="xs" variant="outline" onClick={() => setHistory(app)}>Lịch sử</Button>
           {app.status === 'offer' && (
-            <Button size="xs" onClick={() => setOffer(app)}>Phản hồi</Button>
+            <Button size="xs" onClick={() => openOffer(app)}>Phản hồi</Button>
           )}
-          {['sent', 'review', 'interview', 'offer'].includes(app.status) && (
+          {['sent', 'review', 'interview'].includes(app.status) && (
             <Button size="xs" variant="outline" onClick={() => setConfirmWithdraw(app)}>Rút</Button>
           )}
           {app.status === 'accepted' && <Badge variant="success" dot>Đã nhận</Badge>}
@@ -123,20 +153,25 @@ export function MyApplicationsPage() {
           {offers.map((app) => {
             const job = state.jobs.find((j) => j.id === app.jobPostId);
             const company = job ? state.companies.find((c) => c.id === job.companyId) : undefined;
-            const hoursLeft = app.offerExpiresAt
-              ? Math.max(0, Math.ceil((new Date(app.offerExpiresAt).getTime() - Date.now()) / (60 * 60 * 1000)))
-              : 72;
+            const seconds = Math.max(0, Math.floor((Date.parse(app.offerExpiresAt!) - now) / 1000));
+            const hoursLeft = Math.floor(seconds / 3600);
+            const remaining = [hoursLeft, Math.floor(seconds / 60) % 60, seconds % 60].map(v => String(v).padStart(2, '0')).join(':');
             return (
               <div key={app.id} className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 text-body font-semibold">
-                    <span>{job?.title}</span>
-                    <Badge variant={hoursLeft <= 24 ? 'destructive' : 'warning'}>Còn {hoursLeft} giờ</Badge>
+                    <span>{job?.title ?? app.jobTitle}</span>
+                    <Badge variant={hoursLeft <= 24 ? 'destructive' : 'warning'}>Còn {remaining}</Badge>
                   </div>
-                  <div className="text-small text-muted-foreground">{company?.name} · {app.note ?? 'Hạn phản hồi 72 giờ'}</div>
+                  <div className="text-small text-muted-foreground">
+                    {company?.name ?? app.companyName}
+                    {app.offerMentorName ? ` · Mentor: ${app.offerMentorName}` : ''}
+                    {app.offerStartDate && app.offerEndDate ? ` · ${formatDate(app.offerStartDate)} – ${formatDate(app.offerEndDate)}` : ''}
+                    {!app.offerMentorName && !app.offerStartDate ? ` · ${app.note ?? 'Hạn phản hồi 72 giờ'}` : ''}
+                  </div>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => respondOffer(app.id, false)}>Từ chối</Button>
-                <Button size="sm" onClick={() => setOffer(app)}>Chấp nhận</Button>
+                <Button size="sm" variant="outline" onClick={() => openOffer(app, true)}>Từ chối</Button>
+                <Button size="sm" onClick={() => openOffer(app)}>Chấp nhận</Button>
               </div>
             );
           })}
@@ -155,12 +190,22 @@ export function MyApplicationsPage() {
         />
       </Card>
 
+      <Dialog open={history !== null} onOpenChange={open => { if (!open) setHistory(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Lịch sử ứng tuyển</DialogTitle>
+            <DialogDescription>{history?.jobTitle} · {history?.companyName}</DialogDescription>
+          </DialogHeader>
+          {history && <ApplicationHistory applicationId={history.id} />}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!confirmWithdraw} onOpenChange={(open) => !open && setConfirmWithdraw(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Rút đơn ứng tuyển?</DialogTitle>
             <DialogDescription>
-              Đơn sẽ chuyển sang trạng thái “Đã rút” và doanh nghiệp không thể xem tiếp. Bạn có thể ứng tuyển lại nếu tin còn mở.
+              Đơn sẽ chuyển sang trạng thái “Đã rút” và doanh nghiệp không thể tải CV từ đơn này. Bạn có thể ứng tuyển lại nếu tin còn mở.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -168,7 +213,7 @@ export function MyApplicationsPage() {
             <Button
               variant="destructive"
               onClick={() => {
-                if (confirmWithdraw) withdrawApplication(confirmWithdraw.id);
+                if (confirmWithdraw) void withdrawApplication(confirmWithdraw.id).catch(() => undefined);
                 setConfirmWithdraw(null);
               }}
             >
@@ -181,21 +226,27 @@ export function MyApplicationsPage() {
       <Dialog open={!!offer} onOpenChange={(open) => !open && setOffer(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Xác nhận đề nghị nhận thực tập</DialogTitle>
+            <DialogTitle>{declining ? 'Từ chối đề nghị thực tập' : 'Xác nhận đề nghị nhận thực tập'}</DialogTitle>
             <DialogDescription>
-              Khi chấp nhận, hệ thống tạo đăng ký thực tập chờ Giáo vụ duyệt và tự động rút các đơn khác đang xử lý.
+              {declining ? 'Lý do sẽ được gửi đến doanh nghiệp.' : 'Khi chấp nhận, hệ thống tạo đăng ký thực tập chờ Giáo vụ duyệt và tự động rút các đơn khác đang xử lý.'}
             </DialogDescription>
           </DialogHeader>
           {offer && (
             <div className="grid gap-2 text-body">
-              <InfoRow label="Vị trí" value={state.jobs.find((j) => j.id === offer.jobPostId)?.title ?? '—'} />
-              <InfoRow label="Doanh nghiệp" value={state.companies.find((c) => c.id === state.jobs.find((j) => j.id === offer.jobPostId)?.companyId)?.name ?? '—'} />
-              <InfoRow label="Ghi chú từ doanh nghiệp" value={offer.note ?? '—'} />
+              <InfoRow label="Vị trí" value={offer.offerPositionTitle ?? offer.jobTitle ?? '—'} />
+              <InfoRow label="Doanh nghiệp" value={offer.companyName ?? '—'} />
+              {offer.offerMentorName && <InfoRow label="Mentor phụ trách" value={offer.offerMentorName} />}
+              {offer.offerStartDate && offer.offerEndDate && (
+                <InfoRow label="Thời gian thực tập" value={`${formatDate(offer.offerStartDate)} – ${formatDate(offer.offerEndDate)}`} />
+              )}
+              <InfoRow label="Phản hồi trước" value={new Date(offer.offerExpiresAt!).toLocaleString('vi-VN')} />
+              {declining && <Textarea aria-label="Lý do từ chối" value={reason} onChange={e => setReason(e.target.value)} placeholder="Lý do từ chối" />}
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => { if (offer) respondOffer(offer.id, false); setOffer(null); }}>Từ chối</Button>
-            <Button onClick={() => { if (offer) respondOffer(offer.id, true); setOffer(null); }}>Chấp nhận đề nghị</Button>
+            <Button variant="outline" onClick={() => setDeclining(!declining)}>{declining ? 'Quay lại' : 'Từ chối'}</Button>
+            <Button disabled={processing || (declining && !reason.trim()) || (!!offer?.offerExpiresAt && Date.parse(offer.offerExpiresAt) < now)}
+              onClick={respond}>{declining ? 'Xác nhận từ chối' : 'Chấp nhận đề nghị'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -241,25 +292,47 @@ export function InternshipRegisterPage() {
   const editable = myInternships.find((i) => i.periodId === values.periodId && (i.status === 'draft' || i.status === 'revision'));
 
   // Nạp lại bản nháp/hồ sơ cần bổ sung khi chọn đợt để sinh viên sửa tiếp.
+  const editableId = editable?.id;
+  const editableSource = editable?.source;
+  const editableCompanyId = editable?.companyId;
+  const editableCompanyName = editable?.companyName;
+  const editableCompanyTaxCode = editable?.companyTaxCode;
+  const editableWorkAddress = editable?.workAddress;
+  const editablePosition = editable?.position;
+  const editableMentorName = editable?.mentorName;
+  const editableMentorEmail = editable?.mentorEmail;
+  const editableMentorPhone = editable?.mentorPhone;
+
   useEffect(() => {
-    if (!editable) {
+    if (!editableId) {
       setDraftId(undefined);
       return;
     }
-    setDraftId(editable.id);
+    setDraftId(editableId);
     setValues((v) => ({
       ...v,
-      mode: editable.source === 'assigned' ? 'faculty' : editable.companyId ? 'company' : 'self',
-      companyId: editable.companyId ?? '',
-      newCompanyName: editable.companyName ?? '',
-      newCompanyTax: editable.companyTaxCode ?? '',
-      newCompanyAddress: editable.workAddress ?? '',
-      position: editable.position || v.position,
-      mentorName: editable.mentorName || v.mentorName,
-      mentorEmail: editable.mentorEmail || v.mentorEmail,
-      mentorPhone: editable.mentorPhone || v.mentorPhone,
+      mode: editableSource === 'assigned' ? 'faculty' : editableCompanyId ? 'company' : 'self',
+      companyId: editableCompanyId ?? '',
+      newCompanyName: editableCompanyName ?? '',
+      newCompanyTax: editableCompanyTaxCode ?? '',
+      newCompanyAddress: editableWorkAddress ?? '',
+      position: editablePosition ?? '',
+      mentorName: editableMentorName ?? '',
+      mentorEmail: editableMentorEmail ?? '',
+      mentorPhone: editableMentorPhone ?? '',
     }));
-  }, [editable?.id]);
+  }, [
+    editableId,
+    editableSource,
+    editableCompanyId,
+    editableCompanyName,
+    editableCompanyTaxCode,
+    editableWorkAddress,
+    editablePosition,
+    editableMentorName,
+    editableMentorEmail,
+    editableMentorPhone,
+  ]);
 
   function set<K extends keyof typeof emptyRegister>(key: K, value: (typeof emptyRegister)[K]) {
     setValues((v) => ({ ...v, [key]: value }));
@@ -1085,15 +1158,16 @@ export function ReportsPage() {
 export function MyResultsPage() {
   const { internships } = useMyInternship();
 
+  // BR-16: Chỉ hiển thị điểm chi tiết khi Giáo vụ đã công bố (published === true).
   const rows = internships
-    .filter((i) => i.finalScore !== undefined || i.published)
+    .filter((i) => i.published || ['grading', 'passed', 'failed'].includes(i.status))
     .sort((a, b) => (b.endDate ?? '').localeCompare(a.endDate ?? ''));
 
   return (
-    <AppPage title="Kết quả thực tập" description="Điểm tổng kết và phiếu đánh giá của từng đợt thực tập">
+    <AppPage title="Kết quả thực tập" description="Điểm thành phần, điểm tổng kết và phiếu đánh giá sau khi công bố (BR-16)">
       {rows.length === 0 && (
         <Card>
-          <EmptyState title="Chưa có kết quả" description="Điểm được công bố sau khi doanh nghiệp, giảng viên hoàn tất đánh giá." />
+          <EmptyState title="Chưa có kết quả" description="Điểm chỉ được hiển thị sau khi doanh nghiệp, giảng viên hoàn tất đánh giá và Giáo vụ công bố." />
         </Card>
       )}
 
@@ -1108,15 +1182,16 @@ function ResultCard({ internship }: { internship: Internship }) {
   const { state } = useStore();
   const period = state.periods.find((p) => p.id === internship.periodId);
   const company = state.companies.find((c) => c.id === internship.companyId);
-  const evaluations = state.evaluations.filter((e) => e.internshipId === internship.id);
-  const score = internship.finalScore ?? 0;
+  const isPublished = Boolean(internship.published);
+  const evaluations = isPublished ? state.evaluations.filter((e) => e.internshipId === internship.id) : [];
+  const score = isPublished ? internship.finalScore : undefined;
 
   return (
     <Card>
       <CardHeader className="items-center gap-2">
         <div className="min-w-0">
           <CardTitle>{internship.position}</CardTitle>
-          <p className="m-0 text-small text-muted-foreground">{company?.name} · {period?.name}</p>
+          <p className="m-0 text-small text-muted-foreground">{company?.name ?? internship.companyName} · {period?.name}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {period && <TypeBadge type={period.type} />}
@@ -1124,37 +1199,80 @@ function ResultCard({ internship }: { internship: Internship }) {
         </div>
       </CardHeader>
       <CardContent className="grid gap-3">
-        <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center">
-          <div className="rounded-xl border bg-secondary/50 px-4 py-3 text-center">
-            <div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Điểm tổng kết</div>
-            <div className={`text-display leading-none font-bold tabular-nums ${score >= 5 ? 'text-success' : 'text-destructive'}`}>{formatScore(internship.finalScore)}</div>
-            <div className="mt-1 text-small text-muted-foreground">{internship.published ? gradeLabel(score) : 'Chưa công bố'}</div>
-          </div>
-          <div className="grid gap-2">
-            {evaluations.map((evaluation) => (
-              <div key={evaluation.id} className="rounded-lg border px-3 py-2">
-                <div className="flex items-center justify-between gap-2">
-                  <strong className="text-body">{evaluation.evaluatorRole === 'company' ? 'Doanh nghiệp' : evaluation.evaluatorRole === 'lecturer' ? 'Giảng viên hướng dẫn' : 'Giảng viên phản biện'}</strong>
-                  <ScoreCell score={evaluation.score} />
-                </div>
-                <div className="mt-1 grid gap-1 sm:grid-cols-2">
-                  {evaluation.criteria.map((criterion) => (
-                    <div key={criterion.label} className="flex items-center justify-between gap-2 text-small">
-                      <span className="truncate text-muted-foreground">{criterion.label} <span className="text-micro">({criterion.weight}%)</span></span>
-                      <span className="font-semibold tabular-nums">{criterion.score.toFixed(1)}</span>
-                    </div>
-                  ))}
-                </div>
-                {evaluation.comment && <p className="m-0 mt-1.5 text-small text-muted-foreground">“{evaluation.comment}”</p>}
+        {!isPublished ? (
+          <EmptyBlock>Hồ sơ đang trong quá trình chấm/chốt điểm. Điểm thành phần và điểm tổng kết sẽ hiển thị sau khi Giáo vụ công bố (BR-16).</EmptyBlock>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start">
+            <div className="rounded-xl border bg-secondary/50 px-4 py-3 text-center">
+              <div className="text-micro font-semibold tracking-wide text-muted-foreground uppercase">Điểm tổng kết</div>
+              <div className={`text-display leading-none font-bold tabular-nums ${internship.status === 'passed' ? 'text-success' : 'text-destructive'}`}>
+                {formatScore(score)}
               </div>
-            ))}
-            {evaluations.length === 0 && <EmptyBlock>Chưa có phiếu đánh giá nào.</EmptyBlock>}
+              <div className="mt-1.5 flex justify-center">
+                <Badge variant={internship.status === 'passed' ? 'success' : 'destructive'}>
+                  {internship.status === 'passed' ? 'Đạt' : 'Không đạt'}
+                </Badge>
+              </div>
+              {score !== undefined && <div className="mt-1 text-small text-muted-foreground">{gradeLabel(score)}</div>}
+            </div>
+            <div className="grid gap-2">
+              <div className="grid gap-2 sm:grid-cols-4">
+                <div className="rounded-lg border px-2.5 py-2 text-center">
+                  <div className="text-micro text-muted-foreground">Doanh nghiệp</div>
+                  <div className="text-body font-bold tabular-nums">{formatScore(internship.companyScore)}</div>
+                </div>
+                {period?.type === 'TTCS' && (
+                  <div className="rounded-lg border px-2.5 py-2 text-center">
+                    <div className="text-micro text-muted-foreground">Quá trình GVHD</div>
+                    <div className="text-body font-bold tabular-nums">{formatScore(internship.processScore)}</div>
+                  </div>
+                )}
+                <div className="rounded-lg border px-2.5 py-2 text-center">
+                  <div className="text-micro text-muted-foreground">Báo cáo GVHD</div>
+                  <div className="text-body font-bold tabular-nums">{formatScore(internship.reportScore)}</div>
+                </div>
+                {period?.type === 'TTTN' && (
+                  <div className="rounded-lg border px-2.5 py-2 text-center">
+                    <div className="text-micro text-muted-foreground">Phản biện GVPB</div>
+                    <div className="text-body font-bold tabular-nums">{formatScore(internship.reviewerScore)}</div>
+                  </div>
+                )}
+              </div>
+              {evaluations.map((evaluation) => (
+                <div key={evaluation.id} className="rounded-lg border px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-body">
+                      {evaluation.evaluatorRole === 'company'
+                        ? 'Doanh nghiệp'
+                        : evaluation.evaluatorRole === 'lecturer_process'
+                          ? 'GVHD — Quá trình'
+                          : evaluation.evaluatorRole === 'lecturer'
+                            ? 'GVHD — Báo cáo'
+                            : 'Giảng viên phản biện'}
+                    </strong>
+                    <ScoreCell score={evaluation.score} />
+                  </div>
+                  <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                    {evaluation.criteria.map((criterion) => (
+                      <div key={criterion.label} className="flex items-center justify-between gap-2 text-small">
+                        <span className="truncate text-muted-foreground">{criterion.label} <span className="text-micro">({criterion.weight}%)</span></span>
+                        <span className="font-semibold tabular-nums">{criterion.score.toFixed(1)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {evaluation.comment && <p className="m-0 mt-1.5 text-small text-muted-foreground">“{evaluation.comment}”</p>}
+                </div>
+              ))}
+              {evaluations.length === 0 && <EmptyBlock>Chưa có phiếu đánh giá chi tiết.</EmptyBlock>}
+            </div>
           </div>
-        </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 text-small text-muted-foreground">
           <span>{formatDate(internship.startDate)} – {formatDate(internship.endDate)} · {internship.mentorName || 'Mentor chưa cập nhật'}</span>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" asChild><Link to="/app/chung-nhan-cua-toi"><ShieldCheck /> Chứng nhận</Link></Button>
+            {isPublished && internship.status === 'passed' && (
+              <Button size="sm" variant="outline" asChild><Link to="/app/chung-nhan-cua-toi"><ShieldCheck /> Chứng nhận</Link></Button>
+            )}
           </div>
         </div>
         <InternshipFeedback internship={internship} />
@@ -1409,14 +1527,36 @@ export function StudentPeriodsPage() {
   const { state, session } = useStore();
   const student = state.students.find((s) => s.id === session?.userId);
   const periods = [...state.periods].sort((a, b) => b.registerStart.localeCompare(a.registerStart));
+  const openIds = periods.filter((period) => period.status === 'open').map((period) => period.id).join(',');
+  const [checks, setChecks] = useState<Record<string, { eligible: boolean; reasons: string[] } | 'error'>>({});
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChecks({});
+    for (const id of openIds.split(',').filter(Boolean)) {
+      void api.periodEligibility(id, controller.signal)
+        .then((result) => {
+          if (!controller.signal.aborted) setChecks((previous) => ({ ...previous, [id]: result }));
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setChecks((previous) => ({ ...previous, [id]: 'error' }));
+        });
+    }
+    return () => controller.abort();
+  }, [openIds, retry, student?.id, student?.credits, student?.passedTtcs]);
 
   return (
     <AppPage title="Đợt thực tập" description="Điều kiện, thời gian đăng ký và các mốc thực tập của từng đợt">
       {periods.map((period) => {
-        const mine = state.internships.find((i) => i.studentId === student?.id && i.periodId === period.id);
-        const eligible = student ? student.credits >= period.minCredits && (!period.requireTtcs || student.passedTtcs) : false;
+        const mine = state.internships.find((i) => i.studentId === student?.id && i.periodId === period.id
+          && i.status !== 'cancelled' && i.status !== 'rejected');
+        const check = checks[period.id];
+        const eligible = typeof check === 'object' && check.eligible;
+        const registrationOpen = period.status === 'open' && Date.now() >= Date.parse(period.registerStart)
+          && Date.now() <= Date.parse(period.registerEnd);
         const remaining = daysLeft(period.registerEnd);
-        const canRegister = period.status === 'open' && eligible && !mine;
+        const canRegister = registrationOpen && eligible && !mine;
         return (
           <Card key={period.id}>
             <CardHeader className="items-center gap-2">
@@ -1441,19 +1581,30 @@ export function StudentPeriodsPage() {
               <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-small ${eligible ? 'border-success/30 bg-success/5' : 'border-warning/40 bg-warning/5'}`}>
                 <span className={`flex items-center gap-1.5 font-semibold ${eligible ? 'text-success' : 'text-warning'}`}>
                   {eligible ? <CheckCircle2 className="size-4" /> : <AlertTriangle className="size-4" />}
-                  {eligible ? 'Bạn đủ điều kiện tham gia đợt này' : 'Bạn chưa đủ điều kiện tham gia đợt này'}
+                  {period.status !== 'open' ? 'Đợt hiện không nhận đăng ký'
+                    : check === 'error' ? 'Chưa kiểm tra được điều kiện'
+                    : !check ? 'Đang kiểm tra điều kiện…'
+                    : eligible ? 'Bạn đủ điều kiện tham gia đợt này' : 'Bạn chưa đủ điều kiện tham gia đợt này'}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
+                  {check === 'error' && period.status === 'open' && (
+                    <Button size="sm" variant="outline" onClick={() => setRetry((value) => value + 1)}>Thử lại</Button>
+                  )}
                   {mine && <InternshipStatusBadge status={mine.status} />}
                   {mine ? (
                     <Button size="sm" variant="outline" asChild><Link to="/app/dang-ky">Xem đăng ký</Link></Button>
                   ) : canRegister ? (
                     <Button size="sm" asChild><Link to={`/app/dang-ky?dot=${period.id}`}>Đăng ký ngay</Link></Button>
                   ) : (
-                    <Button size="sm" variant="outline" disabled>{period.status === 'open' ? 'Chưa đủ điều kiện' : period.status === 'upcoming' ? 'Chưa mở đăng ký' : 'Đã đóng'}</Button>
+                    <Button size="sm" variant="outline" disabled>{registrationOpen ? 'Chưa thể đăng ký' : 'Ngoài thời gian đăng ký'}</Button>
                   )}
                 </div>
               </div>
+              {period.status === 'open' && typeof check === 'object' && check.reasons.length > 0 && (
+                <ul className="m-0 list-disc space-y-1 pl-5 text-small text-muted-foreground">
+                  {check.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                </ul>
+              )}
             </CardContent>
           </Card>
         );

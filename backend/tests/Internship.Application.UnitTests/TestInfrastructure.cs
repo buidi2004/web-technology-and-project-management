@@ -1,5 +1,6 @@
 using Internship.Application.Abstractions;
 using Internship.Application.Common.Options;
+using Internship.Application.Services;
 using Internship.Domain.Entities;
 using Internship.Domain.Enums;
 using Internship.Infrastructure.Persistence;
@@ -14,6 +15,13 @@ internal static class TestDb
 {
     public static AppDbContext Create() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase("tv1-" + Guid.NewGuid()).Options);
+
+    public static InternshipService CreateInternshipService(AppDbContext db, FakeCurrentUser me)
+    {
+        var notifier = new Notifier(db, me);
+        var clock = new FakeTimeProvider();
+        return new InternshipService(db, me, notifier, new PeriodService(db, notifier, clock, me), clock);
+    }
 
     public static IOptions<RagOptions> Rag(Action<RagOptions>? configure = null)
     {

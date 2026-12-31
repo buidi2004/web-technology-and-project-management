@@ -22,7 +22,7 @@ export interface LoginPageProps {
   error?: string
   ssoLabel?: string
   ssoIcon?: React.ReactNode
-  supportText?: string
+  supportText?: React.ReactNode
   supportLinkLabel?: string
   onSubmit?: (v: { username: string; password: string; remember: boolean }) => void
   onSso?: () => void

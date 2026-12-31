@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label"
 export type ProfileTone = "primary" | "warning" | "success" | "muted"
 export interface ProfileSummary { id: string; icon: React.ReactNode; label: string; value: string; hint?: string; progress?: number; tone?: ProfileTone }
 export interface ProfileNavGroup { label: string; items: { id: string; label: string; icon: React.ReactNode; dot?: boolean }[] }
-export interface ProfileField { id: string; icon: React.ReactNode; label: string; value?: string; type?: "text" | "email" | "tel"; required?: boolean }
+export interface ProfileField { id: string; icon: React.ReactNode; label: string; value?: string; type?: "text" | "email" | "tel"; required?: boolean; readOnly?: boolean }
 export type ProfileValues = Record<string, string>
 
 export interface ProfilePageProps {
@@ -25,7 +25,7 @@ export interface ProfilePageProps {
   department: string
   username: string
   roles: string[]
-  lastAccess: string
+  lastAccess?: string
   summaries: ProfileSummary[]
   nav: ProfileNavGroup[]
   activeNav: string
@@ -104,7 +104,7 @@ export function ProfilePage({ coverSlot, initials, name, position, department, u
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2 max-md:w-full max-md:flex-row max-md:items-center max-md:justify-between">
-            <span className="flex items-center gap-1 text-xs text-(--bd-chu-3)"><Clock className="size-3.5" />Truy cập lần cuối {lastAccess}</span>
+            {lastAccess && <span className="flex items-center gap-1 text-xs text-(--bd-chu-3)"><Clock className="size-3.5" />Truy cập lần cuối {lastAccess}</span>}
             <Button variant="outline" onClick={() => openEdit()}><Pencil />Sửa hồ sơ</Button>
           </div>
         </div>
@@ -184,7 +184,7 @@ export function ProfilePage({ coverSlot, initials, name, position, department, u
             {fields.map((f) => (
               <div key={f.id} className="grid gap-1.5">
                 <Label htmlFor={`profile-${f.id}`}>{f.label}{f.required && <span aria-hidden className="text-destructive"> *</span>}</Label>
-                <Input id={`profile-${f.id}`} type={f.type ?? "text"} autoFocus={f.id === focusId} value={draft[f.id] ?? ""} aria-invalid={errors[f.id] ? true : undefined} aria-describedby={errors[f.id] ? `profile-${f.id}-err` : undefined} onChange={(e) => setDraft((d) => ({ ...d, [f.id]: e.target.value }))} />
+                <Input id={`profile-${f.id}`} type={f.type ?? "text"} autoFocus={f.id === focusId} readOnly={f.readOnly} value={draft[f.id] ?? ""} aria-invalid={errors[f.id] ? true : undefined} aria-describedby={errors[f.id] ? `profile-${f.id}-err` : undefined} onChange={(e) => setDraft((d) => ({ ...d, [f.id]: e.target.value }))} />
                 {errors[f.id] && <p id={`profile-${f.id}-err`} role="alert" className="text-xs text-destructive">{errors[f.id]}</p>}
               </div>
             ))}

@@ -79,7 +79,7 @@ export function LoginPage() {
         error={error}
         ssoLabel="Đăng nhập bằng SSO Trường"
         ssoIcon={<KeyRound className="size-4" />}
-        supportText="Chưa có tài khoản doanh nghiệp?"
+        supportText={<><Link className="mb-2 block font-semibold text-primary" to="/tra-cuu-doanh-nghiep">Tra cứu hồ sơ doanh nghiệp</Link>Chưa có tài khoản doanh nghiệp?</>}
         supportLinkLabel="Đăng ký ngay"
         onSubmit={({ username, password }) => {
           void doLogin(username, password);

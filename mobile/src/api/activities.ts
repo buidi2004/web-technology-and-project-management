@@ -1,14 +1,18 @@
 import { api } from './client';
-import type { Activity, RegistrationResult } from './types';
+import type { FormTemplateDto, PeriodDto, PublicPortalDto, VerifyResultDto } from './types';
 
 export const activitiesApi = {
-  list: () => api.get<Activity[]>('/api/activities'),
+  portal: () => api.get<PublicPortalDto>('/api/public/portal'),
 
-  get: (id: number) => api.get<Activity>(`/api/activities/${id}`),
+  openPeriods: () => api.get<PeriodDto[]>('/api/public/periods'),
 
-  register: (id: number) =>
-    api.post<RegistrationResult>(`/api/activities/${id}/register`),
+  periods: () => api.get<PeriodDto[]>('/api/periods'),
 
-  checkIn: (id: number, code: string) =>
-    api.post<void>(`/api/activities/${id}/check-in`, { code }),
+  forms: () => api.get<FormTemplateDto[]>('/api/forms'),
+
+  verifyRecord: (recordId: string) =>
+    api.get<VerifyResultDto>(`/api/public/verify/${encodeURIComponent(recordId)}`),
+
+  verifyHash: (recordId: string, dataHash: string) =>
+    api.post<VerifyResultDto>('/api/public/verify', { recordId, dataHash }),
 };

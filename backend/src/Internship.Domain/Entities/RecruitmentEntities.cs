@@ -154,6 +154,11 @@ public class Application : Entity
     public string? InterviewNote { get; set; }
     public DateTime? OfferedAt { get; set; }
     public DateTime? OfferExpiresAt { get; set; }
+    public string? OfferPositionTitle { get; set; }
+    public Guid? OfferMentorUserId { get; set; }
+    public string? OfferMentorName { get; set; }
+    public DateTime? OfferStartDate { get; set; }
+    public DateTime? OfferEndDate { get; set; }
     public DateTime? RespondedAt { get; set; }
     public string? RejectionReason { get; set; }
 }

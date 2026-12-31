@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/App_Data/
+tests/
+contracts/
+.config/
+*.user
+*.suo
+*.log
+.git
+.gitignore

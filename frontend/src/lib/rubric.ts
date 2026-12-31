@@ -1,11 +1,13 @@
 import type { Criterion } from '@/data/types';
 
-function companyCriteria(scores: number[]): Criterion[] {
+/** Rubric chuẩn doanh nghiệp — khớp 100% EvaluationService.TemplateFor(EvaluatorRole.Company) (tổng 100%). */
+function companyCriteria(scores: number[] = []): Criterion[] {
   const labels: [string, number][] = [
-    ['Ý thức kỷ luật, chuyên cần', 25],
-    ['Kỹ năng chuyên môn & thực hành', 35],
-    ['Tinh thần phối hợp & giao tiếp', 20],
-    ['Kết quả công việc được giao', 20],
+    ['Chuyên cần, kỷ luật', 20],
+    ['Thái độ, tinh thần học hỏi', 20],
+    ['Kiến thức, kỹ năng chuyên môn', 30],
+    ['Kết quả công việc', 20],
+    ['Giao tiếp, làm việc nhóm', 10],
   ];
   return labels.map(([label, weight], idx) => ({
     label,
@@ -14,12 +16,24 @@ function companyCriteria(scores: number[]): Criterion[] {
   }));
 }
 
-function lecturerCriteria(scores: number[]): Criterion[] {
+/** Rubric chuẩn điểm quá trình GVHD (TTCS) — khớp EvaluationService.TemplateFor(EvaluatorRole.LecturerProcess). */
+function lecturerProcessCriteria(scores: number[] = []): Criterion[] {
+  return [
+    {
+      label: 'Quá trình thực tập',
+      weight: 100,
+      score: scores[0] ?? 8,
+    },
+  ];
+}
+
+/** Rubric chuẩn điểm báo cáo GVHD & Phản biện GVPB — khớp EvaluationService.TemplateFor(LecturerReport / Reviewer). */
+function lecturerCriteria(scores: number[] = []): Criterion[] {
   const labels: [string, number][] = [
-    ['Tính đầy đủ & đúng hạn của nhật ký', 25],
-    ['Nội dung & cấu trúc báo cáo', 35],
-    ['Kỹ năng trình bày & phản biện', 25],
-    ['Thái độ hợp tác với giảng viên', 15],
+    ['Hiểu biết về đơn vị và công việc', 20],
+    ['Nội dung chuyên môn, giải quyết vấn đề', 40],
+    ['Hình thức trình bày, đúng mẫu', 20],
+    ['Bài học rút ra, đề xuất', 20],
   ];
   return labels.map(([label, weight], idx) => ({
     label,
@@ -28,15 +42,17 @@ function lecturerCriteria(scores: number[]): Criterion[] {
   }));
 }
 
+/** BR-27: Điểm thành phần rubric giữ 2 chữ số thập phân (half-up). */
 function average(criteria: Criterion[]): number {
   const totalWeight = criteria.reduce((sum, item) => sum + item.weight, 0);
   if (!totalWeight) return 0;
   const weighted = criteria.reduce((sum, item) => sum + item.score * item.weight, 0);
-  return Math.round((weighted / totalWeight) * 10) / 10;
+  return Math.round((weighted / totalWeight) * 100) / 100;
 }
 
 export const criteriaTemplates = {
   companyCriteria,
+  lecturerProcessCriteria,
   lecturerCriteria,
   average,
 };

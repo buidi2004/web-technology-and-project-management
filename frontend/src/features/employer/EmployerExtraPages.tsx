@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, CalendarCheck2, CheckCircle2, Mail, Phone, Users } from 'lucide-react';
 import { AppPage, EmptyBlock, Stat } from '@/components/shared';
 import { ApplicationStatusBadge } from '@/components/StatusBadge';
@@ -10,7 +10,12 @@ import { useStore } from '@/data/store';
 import { formatDate } from '@/lib/format';
 
 export function EmployerInterviewsPage() {
-  const { state, session, updateApplicationStatus, withdrawOffer } = useStore();
+  const { state, session, updateApplicationStatus } = useStore();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
   const company = state.companies.find((c) => c.id === session?.userId);
   const myJobs = useMemo(
     () => state.jobs.filter((j) => j.companyId === company?.id),
@@ -51,7 +56,7 @@ export function EmployerInterviewsPage() {
             const student = state.students.find((s) => s.id === app.studentId);
             const job = myJobs.find((j) => j.id === app.jobPostId);
             const hoursLeft = app.offerExpiresAt
-              ? Math.max(0, Math.ceil((new Date(app.offerExpiresAt).getTime() - Date.now()) / (60 * 60 * 1000)))
+              ? Math.max(0, Math.ceil((new Date(app.offerExpiresAt).getTime() - now) / (60 * 60 * 1000)))
               : 72;
             return (
               <div key={app.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-3">
@@ -64,7 +69,7 @@ export function EmployerInterviewsPage() {
                     )}
                   </div>
                   <div className="text-small text-muted-foreground">
-                    {job?.title} · Cập nhật {formatDate(app.updatedAt)}
+                    {job?.title} · {app.interviewAt ? new Date(app.interviewAt).toLocaleString('vi-VN') + ' · ' + app.interviewLocation : formatDate(app.updatedAt)}
                   </div>
                   {app.note && <div className="text-small text-foreground">Ghi chú lịch: {app.note}</div>}
                   <div className="flex flex-wrap gap-3 text-micro text-muted-foreground">
@@ -75,19 +80,15 @@ export function EmployerInterviewsPage() {
                 <div className="flex flex-wrap gap-1.5">
                   {app.status === 'interview' && (
                     <>
-                      <Button size="xs" onClick={() => void updateApplicationStatus(app.id, 'offer', 'Đề nghị nhận thực tập (hạn 72h)')}>
+                      <Button size="xs" onClick={() => void updateApplicationStatus(app.id, 'offer', 'Đề nghị nhận thực tập (hạn 72h)').catch(() => undefined)}>
                         <CheckCircle2 /> Gửi Offer
                       </Button>
-                      <Button size="xs" variant="outline" onClick={() => void updateApplicationStatus(app.id, 'rejected', 'Không đạt vòng phỏng vấn')}>
+                      <Button size="xs" variant="outline" onClick={() => void updateApplicationStatus(app.id, 'rejected', 'Không đạt vòng phỏng vấn').catch(() => undefined)}>
                         Từ chối
                       </Button>
                     </>
                   )}
-                  {app.status === 'offer' && (
-                    <Button size="xs" variant="destructive" onClick={() => void withdrawOffer(app.id, 'Doanh nghiệp thu hồi đề nghị')}>
-                      Thu hồi đề nghị
-                    </Button>
-                  )}
+
                 </div>
               </div>
             );

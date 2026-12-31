@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CompanyFeedback> CompanyFeedbacks => Set<CompanyFeedback>();
     public DbSet<ChangeRequest> ChangeRequests => Set<ChangeRequest>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationEmailOutbox> NotificationEmailOutboxes => Set<NotificationEmailOutbox>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<FormTemplate> FormTemplates => Set<FormTemplate>();
@@ -42,6 +43,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<KbChunk> KbChunks => Set<KbChunk>();
     public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+
+    public async Task HoldJobPostForApplicationAsync(Guid jobPostId, CancellationToken ct)
+    {
+        if (!Database.IsSqlServer()) return;
+        // Hold the shared lock until the student transaction commits. Closing the post must wait.
+        await Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT [Id] FROM [JobPosts] WITH (HOLDLOCK) WHERE [Id] = {jobPostId}", ct);
+    }
+
+    public async Task<T> WithStudentLockAsync<T>(Guid studentId, Func<Task<T>> action, CancellationToken ct)
+    {
+        if (!Database.IsSqlServer()) return await action();
+
+        // Lock just this student until commit. Different students still contend on JobPost.RowVersion.
+        return await Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            ChangeTracker.Clear();
+            await using var transaction = await Database.BeginTransactionAsync(ct);
+            await Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT [UserId] FROM [Students] WITH (UPDLOCK, HOLDLOCK) WHERE [UserId] = {studentId}", ct);
+            var result = await action();
+            await transaction.CommitAsync(ct);
+            return result;
+        });
+    }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -55,6 +81,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.FullName).HasMaxLength(200);
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(30);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.FailedLoginCount).IsConcurrencyToken();
+            e.Property(x => x.LockoutEndUtc).IsConcurrencyToken();
+            e.Property(x => x.UpdatedAt).IsConcurrencyToken();
             e.HasOne(x => x.StudentProfile).WithOne(x => x.User).HasForeignKey<StudentProfile>(x => x.UserId);
             e.HasOne(x => x.LecturerProfile).WithOne(x => x.User).HasForeignKey<LecturerProfile>(x => x.UserId);
             e.HasOne(x => x.CompanyMember).WithOne(x => x.User).HasForeignKey<CompanyMember>(x => x.UserId);
@@ -79,18 +108,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Company).WithMany(x => x.Members).HasForeignKey(x => x.CompanyId);
             e.Property(x => x.MemberRole).HasConversion<string>().HasMaxLength(30);
         });
+        b.Entity<Attachment>().Property(x => x.UploadedByUserId).IsConcurrencyToken();
         b.Entity<Company>(e =>
         {
             e.HasIndex(x => x.TaxCode).IsUnique();
             e.HasIndex(x => x.VerifyStatus);
             e.Property(x => x.TaxCode).HasMaxLength(20);
-            e.Property(x => x.VerifyStatus).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.VerifyStatus).HasConversion<string>().HasMaxLength(30).IsConcurrencyToken();
         });
         b.Entity<InternshipPeriod>(e =>
         {
             e.HasIndex(x => x.Status);
             e.HasIndex(x => x.ReportDeadline);
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).IsConcurrencyToken();
+            e.Property(x => x.UpdatedAt).IsConcurrencyToken();
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         });
         b.Entity<JobPost>(e =>
@@ -107,9 +139,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<JobApplication>(e =>
         {
             e.HasIndex(x => new { x.JobPostId, x.StudentId }).IsUnique();
+            e.Property(x => x.Status).IsConcurrencyToken();
             e.HasIndex(x => new { x.JobPostId, x.Status });
             e.HasIndex(x => new { x.StudentId, x.Status });
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.OfferPositionTitle).HasMaxLength(200);
+            e.Property(x => x.OfferMentorName).HasMaxLength(200);
             e.HasOne(x => x.Student).WithMany(x => x.Applications).HasForeignKey(x => x.StudentId);
         });
         b.Entity<InternshipEntity>(e =>
@@ -126,10 +161,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Lecturer).WithMany(x => x.SupervisedInternships).HasForeignKey(x => x.LecturerId);
             e.HasOne(x => x.Reviewer).WithMany(x => x.ReviewedInternships).HasForeignKey(x => x.ReviewerId);
             e.Ignore(x => x.TotalWeeks);
-            e.Property(x => x.CompanyScore).HasPrecision(4, 1);
-            e.Property(x => x.ProcessScore).HasPrecision(4, 1);
-            e.Property(x => x.ReportScore).HasPrecision(4, 1);
-            e.Property(x => x.ReviewerScore).HasPrecision(4, 1);
+            e.Property(x => x.CompanyScore).HasPrecision(4, 2);
+            e.Property(x => x.ProcessScore).HasPrecision(4, 2);
+            e.Property(x => x.ReportScore).HasPrecision(4, 2);
+            e.Property(x => x.ReviewerScore).HasPrecision(4, 2);
             e.Property(x => x.FinalScore).HasPrecision(4, 1);
         });
         b.Entity<WeeklyLog>(e =>
@@ -147,7 +182,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.HasIndex(x => new { x.InternshipId, x.EvaluatorRole }).IsUnique();
             e.Property(x => x.EvaluatorRole).HasConversion<string>().HasMaxLength(30);
-            e.Property(x => x.Score).HasPrecision(4, 1);
+            e.Property(x => x.Score).HasPrecision(4, 2);
         });
         b.Entity<ChangeRequest>(e =>
         {
@@ -169,6 +204,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.UserId, x.IsRead });
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
             e.Property(x => x.Channel).HasConversion<string>().HasMaxLength(20);
+        });
+        b.Entity<NotificationEmailOutbox>(e =>
+        {
+            e.HasIndex(x => new { x.SentAt, x.LastAttemptAt });
+            e.HasOne<Notification>().WithOne()
+                .HasForeignKey<NotificationEmailOutbox>(x => x.NotificationId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<AuditLog>(e =>
         {

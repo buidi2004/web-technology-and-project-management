@@ -1,81 +1,63 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Activity, MyParticipation } from '../../api/types';
+import type { InternshipDto } from '../../api/types';
 import { Badge } from '../../components/Badge';
-import { Button } from '../../components/Button';
 import {
-  activityPhaseLabels,
-  activityTypeLabels,
-  formatDateTime,
-  formatDays,
-  getActivityPhase,
-  participationStatusLabels,
+  formatDate,
+  formatScore,
+  internshipStatusLabels,
+  internshipStatusTones,
+  internshipTypeLabels,
 } from '../../lib/format';
 import { colors } from '../../lib/theme';
 
-const statusTone = {
-  Registered: 'blue',
-  CheckedIn: 'amber',
-  Verified: 'green',
-  Rejected: 'red',
-} as const;
-
-export function ActivityCard({
-  activity,
-  participation,
-  canRegister,
-  busy,
-  onOpen,
-  onRegister,
-}: {
-  activity: Activity;
-  participation?: MyParticipation;
-  canRegister: boolean;
-  busy: boolean;
+interface ActivityCardProps {
+  internship: InternshipDto;
+  showStudent?: boolean;
   onOpen: () => void;
-  onRegister: () => void;
-}) {
-  const phase = getActivityPhase(activity.startAt, activity.endAt);
+}
 
+export function ActivityCard({ internship, showStudent = false, onOpen }: ActivityCardProps) {
   return (
-    <View style={styles.card}>
-      <View style={styles.head}>
+    <Pressable onPress={onOpen} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <View style={styles.topRow}>
         <Badge
-          label={activityTypeLabels[activity.type]}
-          tone={activity.type === 'CongTacXaHoi' ? 'purple' : 'amber'}
+          label={internshipStatusLabels[internship.status] ?? internship.status}
+          tone={internshipStatusTones[internship.status] ?? 'gray'}
         />
         <Badge
-          label={activityPhaseLabels[phase]}
-          tone={phase === 'DangDienRa' ? 'green' : phase === 'SapDienRa' ? 'blue' : 'gray'}
+          label={internship.internshipType === 'Tttn' ? 'TTTN' : 'TTCS'}
+          tone={internship.internshipType === 'Tttn' ? 'purple' : 'blue'}
         />
-        <View style={styles.spacer} />
-        <Text style={styles.days}>+{formatDays(activity.days)}</Text>
       </View>
 
-      <Pressable onPress={onOpen} hitSlop={4}>
-        <Text style={styles.title}>{activity.title}</Text>
-      </Pressable>
+      <Text style={styles.title}>{internship.positionTitle || 'Thực tập sinh chuyên ngành'}</Text>
+      <Text style={styles.company}>{internship.companyName || 'Chờ Khoa phân công đơn vị'}</Text>
 
-      <Text style={styles.meta}>📍 {activity.location}</Text>
-      <Text style={styles.meta}>🕒 {formatDateTime(activity.startAt)}</Text>
-
-      <View style={styles.foot}>
-        {participation ? (
-          <Badge
-            label={participationStatusLabels[participation.status]}
-            tone={statusTone[participation.status]}
-          />
-        ) : (
-          <Text style={styles.open}>Chi tiết hoạt động →</Text>
+      <View style={styles.meta}>
+        <Text style={styles.metaText}>Đợt: {internship.periodName || internshipTypeLabels[internship.internshipType]}</Text>
+        {showStudent && (
+          <Text style={styles.metaText}>
+            Sinh viên: {internship.studentName} ({internship.studentCode})
+          </Text>
         )}
-
-        <View style={styles.actions}>
-          {!participation && canRegister && (
-            <Button title="Đăng ký" onPress={onRegister} loading={busy} small />
-          )}
-          <Button title="Xem" onPress={onOpen} variant="ghost" small />
-        </View>
+        {internship.lecturerName ? (
+          <Text style={styles.metaText}>GVHD: {internship.lecturerName}</Text>
+        ) : null}
+        <Text style={styles.metaText}>
+          Thời gian: {formatDate(internship.startDate)} → {formatDate(internship.endDate)}
+        </Text>
       </View>
-    </View>
+
+      <View style={styles.footer}>
+        <Text style={styles.scoreLabel}>
+          Kết quả:{' '}
+          <Text style={styles.scoreValue}>
+            {internship.isScorePublished ? formatScore(internship.finalScore) : 'Chưa công bố'}
+          </Text>
+        </Text>
+        <Text style={styles.detailLink}>Chi tiết nhật ký &amp; lịch họp →</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -85,24 +67,26 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
+    padding: 15,
     gap: 8,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  spacer: { flex: 1 },
-  days: { fontSize: 12, fontWeight: '800', color: colors.primary },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text, lineHeight: 22 },
-  meta: { fontSize: 13, color: colors.muted },
-  foot: {
+  pressed: { opacity: 0.88 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  title: { fontSize: 16, fontWeight: '800', color: colors.text },
+  company: { fontSize: 13.5, fontWeight: '700', color: colors.primary },
+  meta: { gap: 3, marginTop: 2 },
+  metaText: { fontSize: 12.5, color: colors.muted },
+  footer: {
+    marginTop: 4,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingTop: 8,
-    marginTop: 2,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
-  open: { fontSize: 12, color: colors.muted },
-  actions: { flexDirection: 'row', gap: 8 },
+  scoreLabel: { fontSize: 12, color: colors.muted },
+  scoreValue: { fontWeight: '800', color: colors.text },
+  detailLink: { fontSize: 12, fontWeight: '700', color: colors.primary },
 });

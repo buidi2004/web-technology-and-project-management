@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ErrorPage, LegalPage, MaintenancePage } from '@/components/blocks/system';
 import { DthuLogo } from '@/components/DthuLogo';
 import {
@@ -9,6 +9,7 @@ import {
   SignedOutPage,
 } from '@/components/blocks/auth';
 import { useStore } from '@/data/store';
+import { api } from '@/lib/api';
 
 const authBrand = {
   org: 'Trường Đại học Đồng Tháp',
@@ -86,13 +87,33 @@ export function SignedOutRoute() {
 
 export function ForgotPasswordRoute() {
   const navigate = useNavigate();
+  const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  async function send(identifier: string) {
+    setError('');
+    setSubmitting(true);
+    try {
+      await api.forgotPassword(identifier);
+      setSent(true);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Chưa gửi được yêu cầu. Hãy thử lại.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <ForgotPasswordPage
       {...authBrand}
       headline="Khôi phục mật khẩu"
       description="Nhập tài khoản hoặc email đã đăng ký. Hệ thống sẽ gửi liên kết đặt lại mật khẩu."
-      onSubmit={() => undefined}
+      sent={sent}
+      submitting={submitting}
+      error={error}
+      onSubmit={send}
+      onResend={send}
       onBack={() => navigate('/dang-nhap')}
       onSupport={() => navigate('/dang-nhap')}
     />
@@ -101,10 +122,12 @@ export function ForgotPasswordRoute() {
 
 export function ResetPasswordRoute() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [done, setDone] = useState(false);
   const token = params.get('token');
-  const tokenState = token === 'expired' ? 'expired' : token === 'invalid' ? 'invalid' : 'valid';
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const tokenState = token || done ? 'valid' : 'invalid';
 
   return (
     <ResetPasswordPage
@@ -113,7 +136,22 @@ export function ResetPasswordRoute() {
       description="Chọn mật khẩu mới đáp ứng đầy đủ quy tắc bảo mật."
       tokenState={tokenState}
       done={done}
-      onSubmit={() => setDone(true)}
+      submitting={submitting}
+      error={error}
+      onSubmit={async ({ password }) => {
+        if (!token) return;
+        setError('');
+        setSubmitting(true);
+        try {
+          await api.resetPassword(token, password);
+          setDone(true);
+          setParams({}, { replace: true });
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : 'Không đặt lại được mật khẩu.');
+        } finally {
+          setSubmitting(false);
+        }
+      }}
       onLogin={() => navigate('/dang-nhap')}
       onRequestNewLink={() => navigate('/quen-mat-khau')}
     />
@@ -122,7 +160,11 @@ export function ResetPasswordRoute() {
 
 export function ChangePasswordRoute() {
   const navigate = useNavigate();
-  const { session, logout, notify } = useStore();
+  const { session, authReady, logout, notify } = useStore();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  if (!authReady) return <p className="p-4">Đang kiểm tra phiên đăng nhập…</p>;
+  if (!session) return <Navigate to="/dang-nhap" replace />;
 
   return (
     <ChangePasswordPage
@@ -130,9 +172,21 @@ export function ChangePasswordRoute() {
       headline="Bảo mật tài khoản"
       description="Cập nhật mật khẩu trước khi tiếp tục sử dụng hệ thống."
       username={session?.username}
-      onSubmit={() => {
-        notify('Đã cập nhật mật khẩu (demo).', 'success');
-        navigate('/app', { replace: true });
+      submitting={submitting}
+      error={error}
+      onSubmit={async ({ current, password }) => {
+        setError('');
+        setSubmitting(true);
+        try {
+          await api.changePassword({ currentPassword: current, newPassword: password });
+          logout();
+          notify('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');
+          navigate('/da-dang-xuat', { replace: true });
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : 'Không đổi được mật khẩu.');
+        } finally {
+          setSubmitting(false);
+        }
       }}
       onSignOut={() => {
         logout();

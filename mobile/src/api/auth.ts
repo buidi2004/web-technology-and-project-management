@@ -1,12 +1,12 @@
 import { api } from './client';
-import type { AuthResponse, User } from './types';
+import type { AuthResponse, RegisterCompanyPayload, User } from './types';
 
 export const authApi = {
-  login: (studentCode: string, password: string) =>
-    api.post<AuthResponse>('/api/auth/login', { studentCode, password }),
+  login: (identifier: string, password: string) =>
+    api.post<AuthResponse>('/api/auth/login', { identifier, password }),
 
-  register: (studentCode: string, fullName: string, password: string) =>
-    api.post<AuthResponse>('/api/auth/register', { studentCode, fullName, password }),
+  registerCompany: (payload: RegisterCompanyPayload) =>
+    api.post<{ companyId: string; message: string }>('/api/auth/register-company', payload),
 
   me: () => api.get<User>('/api/me'),
 };

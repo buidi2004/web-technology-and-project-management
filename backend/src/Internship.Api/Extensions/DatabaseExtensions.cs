@@ -21,7 +21,9 @@ public static partial class DatabaseExtensions
             else if (!await db.Database.EnsureCreatedAsync())
             {
                 await EnsureMissingTablesAsync(db, logger);
+                await EnsureApplicationSchemaAsync(db, logger);
                 await EnsureMissingIndexesAsync(db, logger);
+                await EnsureScorePrecisionAsync(db, logger);
             }
 
             if (app.Configuration.GetValue("Seed:Enabled", true))
@@ -136,6 +138,57 @@ public static partial class DatabaseExtensions
         }
         if (created.Count > 0)
             logger.LogInformation("Đã bổ sung {Count} index tối ưu hiệu năng: {Names}", created.Count, string.Join(", ", created));
+    }
+
+    private static async Task EnsureApplicationSchemaAsync(AppDbContext db, ILogger logger)
+    {
+        if (!db.Database.IsSqlServer()) return;
+
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.Applications', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH(N'dbo.Applications', N'OfferPositionTitle') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferPositionTitle] nvarchar(200) NULL;
+                IF COL_LENGTH(N'dbo.Applications', N'OfferMentorUserId') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferMentorUserId] uniqueidentifier NULL;
+                IF COL_LENGTH(N'dbo.Applications', N'OfferMentorName') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferMentorName] nvarchar(200) NULL;
+                IF COL_LENGTH(N'dbo.Applications', N'OfferStartDate') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferStartDate] datetime2 NULL;
+                IF COL_LENGTH(N'dbo.Applications', N'OfferEndDate') IS NULL
+                    ALTER TABLE [dbo].[Applications] ADD [OfferEndDate] datetime2 NULL;
+                UPDATE a
+                SET [OfferPositionTitle] = COALESCE(a.[OfferPositionTitle], p.[Title]),
+                    [OfferMentorName] = COALESCE(a.[OfferMentorName], c.[RepresentativeName]),
+                    [OfferStartDate] = COALESCE(a.[OfferStartDate], ip.[StartDate]),
+                    [OfferEndDate] = COALESCE(a.[OfferEndDate], ip.[EndDate])
+                FROM [dbo].[Applications] a
+                INNER JOIN [dbo].[JobPosts] p ON p.[Id] = a.[JobPostId]
+                INNER JOIN [dbo].[Companies] c ON c.[Id] = p.[CompanyId]
+                INNER JOIN [dbo].[Periods] ip ON ip.[Id] = p.[PeriodId]
+                WHERE a.[Status] = N'Offered';
+            END
+            """);
+        logger.LogInformation("Đã kiểm tra schema điều khoản Offer trên bảng Applications");
+    }
+
+    private static async Task EnsureScorePrecisionAsync(AppDbContext db, ILogger logger)
+    {
+        if (!db.Database.IsSqlServer()) return;
+
+        await db.Database.ExecuteSqlRawAsync("""
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Internships') AND name = N'CompanyScore' AND scale < 2)
+                ALTER TABLE dbo.Internships ALTER COLUMN CompanyScore decimal(4,2) NULL;
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Internships') AND name = N'ProcessScore' AND scale < 2)
+                ALTER TABLE dbo.Internships ALTER COLUMN ProcessScore decimal(4,2) NULL;
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Internships') AND name = N'ReportScore' AND scale < 2)
+                ALTER TABLE dbo.Internships ALTER COLUMN ReportScore decimal(4,2) NULL;
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Internships') AND name = N'ReviewerScore' AND scale < 2)
+                ALTER TABLE dbo.Internships ALTER COLUMN ReviewerScore decimal(4,2) NULL;
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Evaluations') AND name = N'Score' AND scale < 2)
+                ALTER TABLE dbo.Evaluations ALTER COLUMN Score decimal(4,2) NOT NULL;
+            """);
+        logger.LogInformation("Đã kiểm tra độ chính xác điểm thành phần trên SQL Server");
     }
 
     [GeneratedRegex(@"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)]

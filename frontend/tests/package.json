@@ -1,0 +1,10 @@
+{
+  "name": "internship-browser-tests",
+  "private": true,
+  "scripts": {
+    "test:tv3": "node recruitment-tv3.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

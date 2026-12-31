@@ -35,6 +35,17 @@ public class Notification : Entity
     public DateTime? ReadAt { get; set; }
 }
 
+public class NotificationEmailOutbox : Entity
+{
+    public const int MaxAttempts = 5;
+    public static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(2);
+
+    public Guid NotificationId { get; set; }
+    public int AttemptCount { get; set; }
+    public DateTime? LastAttemptAt { get; set; }
+    public DateTime? SentAt { get; set; }
+}
+
 public class AuditLog : Entity
 {
     public Guid? ActorUserId { get; set; }
