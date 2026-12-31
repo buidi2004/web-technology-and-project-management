@@ -1,0 +1,23 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  base = "frontend"
+  publish = "dist"
+  command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_API_URL = "/api"
+
+# Proxy backend API calls through Netlify so HTTPS frontend can reach the HTTP VPS API without mixed-content errors
+[[redirects]]
+  from = "/api/*"
+  to = "http://180.93.154.231/api/:splat"
+  status = 200
+  force = true
+
+# SPA history fallback for React Router
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

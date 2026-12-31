@@ -54,6 +54,7 @@ services:
       Blockchain__UseSimulation: "${BLOCKCHAIN_SIM:-true}"
       Rag__VectorStore__Provider: "qdrant"
       Rag__VectorStore__Endpoint: "http://qdrant:6333"
+      Cors__AllowedOrigins__4: "https://dthu-internship.netlify.app"
     volumes:
       - internship-uploads:/app/App_Data
 
