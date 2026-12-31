@@ -107,9 +107,10 @@ public sealed class CompanyService(IAppDbContext db, ICurrentUserService me, Not
         if (c.VerifyStatus == CompanyVerifyStatus.Locked) throw new ConflictException("Doanh nghiệp đã bị khóa");
         c.VerifyStatus = CompanyVerifyStatus.Locked;
         c.VerifyNote = reason;
-        // khóa luôn các tin đang hiển thị
-        var posts = await db.JobPosts.Where(p => p.CompanyId == id && (p.Status == JobPostStatus.Open ||
-            p.Status == JobPostStatus.PendingApproval || p.Status == JobPostStatus.QuotaReached)).ToListAsync(ct);
+        // khóa luôn các tin chưa kết thúc
+        var posts = await db.JobPosts.Where(p => p.CompanyId == id && (p.Status == JobPostStatus.Draft ||
+            p.Status == JobPostStatus.Open || p.Status == JobPostStatus.PendingApproval ||
+            p.Status == JobPostStatus.QuotaReached)).ToListAsync(ct);
         foreach (var p in posts) p.Status = JobPostStatus.Closed;
         await notifier.NotifyCompanyAsync(id, "Doanh nghiệp đã bị khóa", reason, "CompanyLocked", id.ToString(), ct);
         notifier.Audit("LockCompany", "Company", c.Id, reason: reason);

@@ -34,6 +34,7 @@ import type {
   Lecturer,
   LogStatus,
   Notification,
+  OfferTerms,
   Period,
   PortalNews,
   PortalStats,
@@ -155,7 +156,14 @@ interface StoreValue {
     submit: boolean,
     signedFileAttachmentId?: string | null,
   ) => Promise<void>;
-  updateApplicationStatus: (applicationId: string, status: ApplicationStatus, note?: string, interviewAt?: string, interviewLocation?: string) => Promise<void>;
+  updateApplicationStatus: (
+    applicationId: string,
+    status: ApplicationStatus,
+    note?: string,
+    interviewAt?: string,
+    interviewLocation?: string,
+    offer?: OfferTerms,
+  ) => Promise<void>;
   createPost: (post: Omit<JobPost, 'id' | 'code' | 'accepted' | 'createdAt' | 'status'> & { code?: string }) => Promise<string>;
   updatePost: (id: string, patch: Partial<JobPost>) => Promise<void>;
   submitPost: (id: string) => Promise<void>;
@@ -357,6 +365,11 @@ function mapApplication(a: Record<string, unknown>): Application {
         ? String(a.offerExpiresAt ?? new Date(new Date(updatedAt).getTime() + 72 * 60 * 60 * 1000).toISOString())
         : undefined,
     note: a.rejectionReason ? String(a.rejectionReason) : a.interviewNote ? String(a.interviewNote) : a.decisionReason ? String(a.decisionReason) : undefined,
+    offerPositionTitle: a.offerPositionTitle ? String(a.offerPositionTitle) : undefined,
+    offerMentorUserId: a.offerMentorUserId ? String(a.offerMentorUserId) : undefined,
+    offerMentorName: a.offerMentorName ? String(a.offerMentorName) : undefined,
+    offerStartDate: a.offerStartDate ? String(a.offerStartDate) : undefined,
+    offerEndDate: a.offerEndDate ? String(a.offerEndDate) : undefined,
   };
 }
 
@@ -1379,7 +1392,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const updateApplicationStatus = useCallback<StoreValue['updateApplicationStatus']>(
-    async (applicationId, status, note, interviewAt, interviewLocation) => {
+    async (applicationId, status, note, interviewAt, interviewLocation, offer) => {
       const statusMap: Record<ApplicationStatus, string> = {
         sent: 'Sent',
         review: 'UnderReview',
@@ -1397,6 +1410,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             interviewAt, interviewLocation,
             interviewNote: note,
             reason: note,
+            offerPositionTitle: offer?.positionTitle?.trim() || undefined,
+            offerMentorUserId: offer?.mentorUserId || undefined,
+            offerStartDate: offer?.startDate ? `${offer.startDate}T00:00:00.000Z` : undefined,
+            offerEndDate: offer?.endDate ? `${offer.endDate}T00:00:00.000Z` : undefined,
           }),
         'Đã cập nhật trạng thái ứng viên.',
       );

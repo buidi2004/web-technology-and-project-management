@@ -163,7 +163,12 @@ export function MyApplicationsPage() {
                     <span>{job?.title ?? app.jobTitle}</span>
                     <Badge variant={hoursLeft <= 24 ? 'destructive' : 'warning'}>Còn {remaining}</Badge>
                   </div>
-                  <div className="text-small text-muted-foreground">{company?.name ?? app.companyName} · {app.note ?? 'Hạn phản hồi 72 giờ'}</div>
+                  <div className="text-small text-muted-foreground">
+                    {company?.name ?? app.companyName}
+                    {app.offerMentorName ? ` · Mentor: ${app.offerMentorName}` : ''}
+                    {app.offerStartDate && app.offerEndDate ? ` · ${formatDate(app.offerStartDate)} – ${formatDate(app.offerEndDate)}` : ''}
+                    {!app.offerMentorName && !app.offerStartDate ? ` · ${app.note ?? 'Hạn phản hồi 72 giờ'}` : ''}
+                  </div>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => openOffer(app, true)}>Từ chối</Button>
                 <Button size="sm" onClick={() => openOffer(app)}>Chấp nhận</Button>
@@ -228,8 +233,12 @@ export function MyApplicationsPage() {
           </DialogHeader>
           {offer && (
             <div className="grid gap-2 text-body">
-              <InfoRow label="Vị trí" value={offer.jobTitle ?? '—'} />
+              <InfoRow label="Vị trí" value={offer.offerPositionTitle ?? offer.jobTitle ?? '—'} />
               <InfoRow label="Doanh nghiệp" value={offer.companyName ?? '—'} />
+              {offer.offerMentorName && <InfoRow label="Mentor phụ trách" value={offer.offerMentorName} />}
+              {offer.offerStartDate && offer.offerEndDate && (
+                <InfoRow label="Thời gian thực tập" value={`${formatDate(offer.offerStartDate)} – ${formatDate(offer.offerEndDate)}`} />
+              )}
               <InfoRow label="Phản hồi trước" value={new Date(offer.offerExpiresAt!).toLocaleString('vi-VN')} />
               {declining && <Textarea aria-label="Lý do từ chối" value={reason} onChange={e => setReason(e.target.value)} placeholder="Lý do từ chối" />}
             </div>

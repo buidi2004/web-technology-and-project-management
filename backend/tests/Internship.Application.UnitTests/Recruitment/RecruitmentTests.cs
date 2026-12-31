@@ -420,4 +420,70 @@ public sealed class RecruitmentTests : IDisposable
         Assert.Empty(db.Internships);
         Assert.Equal(ApplicationStatus.Offered, db.Applications.Single().Status);
     }
+
+    [Fact]
+    public async Task Apply_is_rejected_when_job_type_does_not_match_period()
+    {
+        var post = TestDb.AddJobPost(db, period, company);
+        post.InternshipType = period.Type == InternshipType.Tttn ? InternshipType.Ttcs : InternshipType.Tttn;
+        await db.SaveChangesAsync();
+        As(sv.User);
+        await Assert.ThrowsAsync<ConflictException>(() => apps.ApplyAsync(new(post.Id, null, null), default));
+    }
+
+    [Fact]
+    public async Task Offer_terms_are_validated_and_transferred_to_internship()
+    {
+        As(hr);
+        var mentor = await companies.InviteMemberAsync(
+            new("Nguyễn Mentor", "mentor-offer@example.org", "Secret@2026", CompanyMemberRole.Mentor, "Tech Lead"), default);
+        var app = await SubmitAsync();
+        As(hr);
+        await apps.DecideAsync(app.Id, new(ApplicationStatus.UnderReview, null, null, null, null), default);
+
+        await Assert.ThrowsAsync<BadRequestException>(() => apps.DecideAsync(app.Id,
+            new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern", Guid.NewGuid(), period.StartDate, period.EndDate), default));
+        await Assert.ThrowsAsync<BadRequestException>(() => apps.DecideAsync(app.Id,
+            new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern", mentor.UserId, period.EndDate, period.StartDate), default));
+        await Assert.ThrowsAsync<BadRequestException>(() => apps.DecideAsync(app.Id,
+            new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern", mentor.UserId, period.StartDate.AddDays(-5), period.EndDate), default));
+
+        var offer = await apps.DecideAsync(app.Id,
+            new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern - .NET", mentor.UserId, period.StartDate, period.EndDate), default);
+        Assert.Equal("Backend Intern - .NET", offer.OfferPositionTitle);
+        Assert.Equal(mentor.UserId, offer.OfferMentorUserId);
+        Assert.Equal("Nguyễn Mentor", offer.OfferMentorName);
+        Assert.Equal(period.StartDate, offer.OfferStartDate);
+        Assert.Equal(period.EndDate, offer.OfferEndDate);
+
+        As(sv.User);
+        var internshipId = await apps.AcceptOfferAsync(app.Id, default);
+        var internship = await db.Internships.SingleAsync(i => i.Id == internshipId);
+        Assert.Equal("Backend Intern - .NET", internship.PositionTitle);
+        Assert.Equal(mentor.UserId, internship.MentorUserId);
+        Assert.Equal("Nguyễn Mentor", internship.MentorName);
+        Assert.Equal("mentor-offer@example.org", internship.MentorEmail);
+        Assert.Equal(period.StartDate, internship.StartDate);
+        Assert.Equal(period.EndDate, internship.EndDate);
+    }
+
+    [Fact]
+    public async Task Locking_company_closes_draft_pending_open_and_quota_posts()
+    {
+        var statuses = new[]
+        {
+            JobPostStatus.Draft,
+            JobPostStatus.PendingApproval,
+            JobPostStatus.Open,
+            JobPostStatus.QuotaReached,
+            JobPostStatus.Expired
+        };
+        var posts = statuses.Select(s => TestDb.AddJobPost(db, period, company, status: s)).ToArray();
+        await db.SaveChangesAsync();
+        As(admin);
+        await companies.LockAsync(company.Id, "Vi phạm quy chế", default);
+        Assert.Equal(
+            new[] { JobPostStatus.Closed, JobPostStatus.Closed, JobPostStatus.Closed, JobPostStatus.Closed, JobPostStatus.Expired },
+            posts.Select(p => p.Status));
+    }
 }

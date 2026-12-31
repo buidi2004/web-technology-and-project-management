@@ -143,6 +143,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.JobPostId, x.Status });
             e.HasIndex(x => new { x.StudentId, x.Status });
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.OfferPositionTitle).HasMaxLength(200);
+            e.Property(x => x.OfferMentorName).HasMaxLength(200);
             e.HasOne(x => x.Student).WithMany(x => x.Applications).HasForeignKey(x => x.StudentId);
         });
         b.Entity<InternshipEntity>(e =>

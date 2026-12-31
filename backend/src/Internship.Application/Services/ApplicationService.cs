@@ -12,9 +12,11 @@ namespace Internship.Application.Services;
 public sealed record ApplyRequest(Guid JobPostId, string? CvUrl, string? CoverLetter);
 public sealed record ApplicationDto(Guid Id, Guid JobPostId, string JobTitle, string CompanyName, Guid StudentId, string StudentName,
     string StudentCode, string Major, int Credits, string? Skills, string CvUrl, string? CoverLetter, ApplicationStatus Status,
-    DateTime? InterviewAt, string? InterviewLocation, string? InterviewNote, DateTime? OfferExpiresAt, string? RejectionReason, DateTime CreatedAt, DateTime? UpdatedAt = null);
+    DateTime? InterviewAt, string? InterviewLocation, string? InterviewNote, DateTime? OfferExpiresAt, string? RejectionReason, DateTime CreatedAt, DateTime? UpdatedAt = null,
+    string? OfferPositionTitle = null, Guid? OfferMentorUserId = null, string? OfferMentorName = null, DateTime? OfferStartDate = null, DateTime? OfferEndDate = null);
 public sealed record ApplicationHistoryItemDto(string Event, string? Reason, DateTime CreatedAt);
-public sealed record ApplicationDecisionRequest(ApplicationStatus Status, DateTime? InterviewAt, string? InterviewLocation, string? InterviewNote, string? Reason);
+public sealed record ApplicationDecisionRequest(ApplicationStatus Status, DateTime? InterviewAt, string? InterviewLocation, string? InterviewNote, string? Reason,
+    string? OfferPositionTitle = null, Guid? OfferMentorUserId = null, DateTime? OfferStartDate = null, DateTime? OfferEndDate = null);
 
 public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me, Notifier notifier, PeriodService periods,
     TimeProvider clock)
@@ -27,14 +29,17 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         a.Id, a.JobPostId, a.JobPost.Title, a.JobPost.Company.Name, a.StudentId, a.Student.User.FullName,
         a.Student.StudentCode, a.Student.Major, a.Student.Credits, a.Student.Skills, !forCompany || (a.Student.CvShareConsent && a.Status != ApplicationStatus.Withdrawn
             && a.Status != ApplicationStatus.Rejected && a.Status != ApplicationStatus.Expired) ? a.CvUrl : "", a.CoverLetter,
-        a.Status, a.InterviewAt, a.InterviewLocation, a.InterviewNote, a.OfferExpiresAt, a.RejectionReason, a.CreatedAt, a.UpdatedAt);
+        a.Status, a.InterviewAt, a.InterviewLocation, a.InterviewNote, a.OfferExpiresAt, a.RejectionReason, a.CreatedAt, a.UpdatedAt,
+        a.OfferPositionTitle, a.OfferMentorUserId, a.OfferMentorName, a.OfferStartDate, a.OfferEndDate);
 
     private static ApplicationDto ToDto(JobApplication a, bool showCv = true) => new(a.Id, a.JobPostId, a.JobPost.Title, a.JobPost.Company.Name,
         a.StudentId, a.Student.User.FullName, a.Student.StudentCode, a.Student.Major, a.Student.Credits, a.Student.Skills,
         showCv ? a.CvUrl : "", a.CoverLetter, a.Status, a.InterviewAt, a.InterviewLocation, a.InterviewNote, a.OfferExpiresAt,
-        a.RejectionReason, a.CreatedAt, a.UpdatedAt);
+        a.RejectionReason, a.CreatedAt, a.UpdatedAt,
+        a.OfferPositionTitle, a.OfferMentorUserId, a.OfferMentorName, a.OfferStartDate, a.OfferEndDate);
 
     private IQueryable<JobApplication> Full() => db.Applications.Include(a => a.JobPost).ThenInclude(p => p.Company)
+        .Include(a => a.JobPost).ThenInclude(p => p.Period)
         .Include(a => a.Student).ThenInclude(s => s.User);
 
     /// <summary>UC-SV-02.</summary>
@@ -56,6 +61,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         if (post.Status != JobPostStatus.Open || post.Deadline < now) throw new ConflictException("Tin đã đóng hoặc hết hạn");
         if (post.AcceptedCount >= post.Quota) throw new ConflictException("Tin đã đủ chỉ tiêu");
         if (post.Period.Status != PeriodStatus.Open) throw new ConflictException("Đợt thực tập không còn mở");
+        if (post.InternshipType != post.Period.Type) throw new ConflictException("Loại tin không khớp loại đợt thực tập");
         if (!student.CvShareConsent) throw new BadRequestException("Bạn cần đồng ý chia sẻ CV cho doanh nghiệp trước khi ứng tuyển");
         var cv = r.CvUrl ?? student.CvUrl;
         Guard.Require(!string.IsNullOrWhiteSpace(cv), "Hồ sơ chưa có CV");
@@ -83,6 +89,9 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         app.CreatedAt = now;
         app.InterviewAt = app.OfferedAt = app.OfferExpiresAt = app.RespondedAt = app.UpdatedAt = null;
         app.InterviewLocation = app.InterviewNote = app.RejectionReason = null;
+        app.OfferPositionTitle = app.OfferMentorName = null;
+        app.OfferMentorUserId = null;
+        app.OfferStartDate = app.OfferEndDate = null;
         if (previous == null) db.Applications.Add(app);
         RecordHistory(app, previous == null ? "Submitted" : "Resubmitted");
         await notifier.NotifyCompanyAsync(post.CompanyId, "Có đơn ứng tuyển mới", $"{post.Title}", "ApplicationSubmitted", app.Id.ToString(), ct);
@@ -166,6 +175,47 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
                 break;
             case ApplicationStatus.Offered:
                 if (a.JobPost.AcceptedCount >= a.JobPost.Quota) throw new ConflictException("Tin đã đủ chỉ tiêu");
+                if (r.OfferPositionTitle is not null)
+                {
+                    var positionTitle = r.OfferPositionTitle.Trim();
+                    Guard.Require(positionTitle.Length > 0, "Cần nhập vị trí trong Offer");
+                    Guard.Require(positionTitle.Length <= 200, "Vị trí trong Offer không được vượt quá 200 ký tự");
+                    a.OfferPositionTitle = positionTitle;
+                }
+                else
+                {
+                    a.OfferPositionTitle = a.JobPost.Title;
+                }
+                if (r.OfferMentorUserId is { } mentorId)
+                {
+                    var mentor = await db.CompanyMembers.Include(m => m.User).FirstOrDefaultAsync(m =>
+                        m.UserId == mentorId && m.CompanyId == a.JobPost.CompanyId &&
+                        m.MemberRole == CompanyMemberRole.Mentor, ct);
+                    if (mentor is null) throw new BadRequestException("Mentor phải thuộc doanh nghiệp này");
+                    a.OfferMentorUserId = mentor.UserId;
+                    a.OfferMentorName = mentor.User.FullName;
+                }
+                else
+                {
+                    a.OfferMentorUserId = null;
+                    a.OfferMentorName = a.JobPost.Company.RepresentativeName;
+                }
+                if (r.OfferStartDate.HasValue || r.OfferEndDate.HasValue)
+                {
+                    if (r.OfferStartDate is not { } offerStart || r.OfferEndDate is not { } offerEnd)
+                        throw new BadRequestException("Cần nhập đủ ngày bắt đầu và kết thúc trong Offer");
+                    Guard.Require(offerStart <= offerEnd, "Ngày kết thúc phải từ ngày bắt đầu trở đi");
+                    Guard.Require(offerStart.Date >= period.StartDate.Date &&
+                        offerEnd.Date <= period.EndDate.Date,
+                        "Thời gian Offer phải nằm trong thời gian của đợt thực tập");
+                    a.OfferStartDate = offerStart.ToUniversalTime();
+                    a.OfferEndDate = offerEnd.ToUniversalTime();
+                }
+                else
+                {
+                    a.OfferStartDate = period.StartDate;
+                    a.OfferEndDate = period.EndDate;
+                }
                 var days = period.GetConfig().OfferExpiryDays;
                 a.OfferedAt = now; a.OfferExpiresAt = now.AddDays(days);
                 break;
@@ -179,7 +229,7 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         RecordHistory(a, r.Status.ToString(), r.Status == ApplicationStatus.Rejected ? a.RejectionReason : null);
         var msg = r.Status switch
         {
-            ApplicationStatus.Offered => $"{a.JobPost.Company.Name} gửi đề nghị nhận thực tập. Vui lòng phản hồi trước {a.OfferExpiresAt:dd/MM/yyyy HH:mm} UTC.",
+            ApplicationStatus.Offered => $"{a.JobPost.Company.Name} gửi đề nghị nhận thực tập vị trí {a.OfferPositionTitle ?? a.JobPost.Title}. Vui lòng phản hồi trước {a.OfferExpiresAt:dd/MM/yyyy HH:mm} UTC.",
             ApplicationStatus.Interview => $"Lịch phỏng vấn: {a.InterviewAt:dd/MM/yyyy HH:mm} UTC tại {a.InterviewLocation}",
             ApplicationStatus.Rejected => $"Đơn bị từ chối: {r.Reason}",
             _ => "Đơn của bạn đang được xem xét"
@@ -257,10 +307,25 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
             var c = post.Company;
             var i = existing ?? new InternshipEntity { PeriodId = period.Id, StudentId = sid };
             i.CompanyId = c.Id; i.ApplicationId = a.Id; i.Source = InternshipSource.SystemOffer;
-            i.CompanyName = c.Name; i.CompanyTaxCode = c.TaxCode; i.WorkAddress = post.Location; i.PositionTitle = post.Title;
-            i.MentorName = c.RepresentativeName; i.MentorEmail = c.ContactEmail; i.MentorPhone = c.ContactPhone;
-            i.StartDate = period.StartDate; i.EndDate = period.EndDate;
-            i.MentorUserId = null;
+            i.CompanyName = c.Name; i.CompanyTaxCode = c.TaxCode; i.WorkAddress = post.Location;
+            i.PositionTitle = a.OfferPositionTitle ?? post.Title;
+            i.MentorUserId = a.OfferMentorUserId;
+            i.MentorName = a.OfferMentorName ?? c.RepresentativeName;
+            i.StartDate = a.OfferStartDate ?? period.StartDate;
+            i.EndDate = a.OfferEndDate ?? period.EndDate;
+            if (a.OfferMentorUserId is { } mentorId)
+            {
+                var mentor = await db.CompanyMembers.Include(m => m.User).FirstOrDefaultAsync(m =>
+                    m.UserId == mentorId && m.CompanyId == c.Id && m.MemberRole == CompanyMemberRole.Mentor, ct);
+                if (mentor is null) throw new ConflictException("Mentor trong Offer không còn thuộc doanh nghiệp này");
+                i.MentorEmail = mentor.User.Email;
+                i.MentorPhone = mentor.User.Phone;
+            }
+            else
+            {
+                i.MentorEmail = c.ContactEmail;
+                i.MentorPhone = c.ContactPhone;
+            }
             i.AcceptanceLetterUrl = null;
             i.ReviewNote = null;
             i.EligibilityExceptionReason = null;

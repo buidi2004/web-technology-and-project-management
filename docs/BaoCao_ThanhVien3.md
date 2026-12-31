@@ -119,3 +119,10 @@ npm run test:tv3
 ## 4. Phạm vi tích hợp Git
 
 PR từ `tv4-Chiến` nhắm vào `develop`. [CI chung](../.github/workflows/ci.yml) kiểm tra backend, frontend, hợp đồng thông minh và tài liệu. Hai kịch bản HTTP và Playwright chạy riêng vì cần SQL Server đang hoạt động và tài khoản mẫu. Bản demo MySQL cũ được lưu trong lịch sử Git tại `38b9a9f`. Bản bàn giao dùng solution và lược đồ SQL Server hiện có của nhóm. Nhóm trưởng quyết định nghiệm thu và gộp sau khi rà soát.
+
+## 5. Bổ sung tích hợp từ Thành viên 3 (`Long-Thv3`, commit `b17c471`)
+
+- **Điều khoản Offer chi tiết (`NTD-07`):** Bổ sung các trường `OfferPositionTitle`, `OfferMentorUserId`, `OfferMentorName`, `OfferStartDate`, `OfferEndDate` trên thực thể `Application`, `ApplicationDto`, `ApplicationDecisionRequest` và tự động nâng cấp schema SQL Server (`EnsureApplicationSchemaAsync`). Khi doanh nghiệp nhập điều khoản Offer (vị trí, Mentor thuộc doanh nghiệp, thời gian nằm trong phạm vi đợt), hệ thống kiểm tra hợp lệ, hiển thị cho sinh viên trước khi xác nhận và chuyển nguyên vẹn sang hồ sơ `Internship` khi sinh viên chấp nhận (`AcceptOfferAsync`), đồng thời giữ tương thích ngược với các lời gọi API không truyền điều khoản tùy chỉnh.
+- **Ràng buộc loại đợt & khóa doanh nghiệp:** Chặn ứng tuyển nếu `JobPost.InternshipType` không khớp `Period.Type`; khi khóa doanh nghiệp (`CompanyService.LockAsync`), đóng toàn bộ tin chưa kết thúc gồm `Draft`, `PendingApproval`, `Open`, `QuotaReached`.
+- **Giao diện Frontend:** Bổ sung chọn Mentor, vị trí và ngày thực tập khi gửi Offer tại `EmployerCandidatesPage` và hiển thị đầy đủ điều khoản Offer tại `MyApplicationsPage`.
+- **Unit Tests:** Bổ sung 3 bài kiểm thử trong `RecruitmentTests.cs` (`Apply_is_rejected_when_job_type_does_not_match_period`, `Offer_terms_are_validated_and_transferred_to_internship`, `Locking_company_closes_draft_pending_open_and_quota_posts`).
