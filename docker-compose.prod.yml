@@ -38,6 +38,8 @@ services:
     container_name: internship-api
     restart: unless-stopped
     mem_limit: 1g
+    env_file:
+      - .env
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -55,10 +57,13 @@ services:
       Rag__VectorStore__Provider: "qdrant"
       Rag__VectorStore__Endpoint: "http://qdrant:6333"
       Cors__AllowedOrigins__4: "https://dthu-internship.netlify.app"
+      PasswordReset__FrontendOrigin: "${PASSWORD_RESET_FRONTEND_ORIGIN:-https://dthu-internship.netlify.app}"
     volumes:
       - internship-uploads:/app/App_Data
+      - internship-dataprotection:/root/.aspnet/DataProtection-Keys
 
 volumes:
   internship-sqlserver-data:
   internship-qdrant-data:
   internship-uploads:
+  internship-dataprotection:
