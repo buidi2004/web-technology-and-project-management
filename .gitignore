@@ -29,6 +29,9 @@ yarn-error.*
 .env.*
 !.env.example
 
+# netlify local link state
+.netlify/
+
 # runtime uploaded test/user files
 backend/src/Internship.Api/App_Data/uploads/
 *.local
