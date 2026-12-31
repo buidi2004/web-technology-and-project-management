@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, CheckCircle2, Database, Eye, EyeOff, FileText, Loader2, Pencil, Play, Plus, RefreshCw, Search, SearchCheck, ShieldAlert, Trash2, Upload, X } from 'lucide-react';
+import { BarChart3, CheckCircle2, Database, Eye, EyeOff, FileText, Loader2, Pencil, Play, Plus, RefreshCw, ScanSearch, Search, SearchCheck, ShieldAlert, Trash2, Upload, X } from 'lucide-react';
 import { AppPage, Field, Stat } from '@/components/shared';
 import { DataTable, type Column } from '@/components/blocks/shell';
 import { Badge } from '@/components/ui/badge';
@@ -77,6 +77,9 @@ export function AdminKnowledgePage() {
   const [analytics, setAnalytics] = useState<KbAnalyticsDto | null>(null);
   const [benchmark, setBenchmark] = useState<KbBenchmarkReportDto | null>(null);
   const [benchmarking, setBenchmarking] = useState(false);
+  const [ocrDoc, setOcrDoc] = useState<KbDocument | null>(null);
+  const [ocrText, setOcrText] = useState('');
+  const [ocrBusy, setOcrBusy] = useState(false);
 
   const loadStats = useCallback(async () => {
     try {
@@ -233,6 +236,41 @@ export function AdminKnowledgePage() {
     }
   }
 
+  async function openOcrReview(doc: KbDocument) {
+    setOcrDoc(doc);
+    setOcrText(doc.content ?? '');
+    setOcrBusy(true);
+    try {
+      const existing = await api.extractionForEntity('KbDocument', doc.id);
+      if (existing?.rawText) {
+        setOcrText(existing.rawText);
+      } else {
+        const started = await api.runKbOcr(doc.id);
+        setOcrText(started.rawText ?? doc.content ?? '');
+        notify('Đã khởi tạo tác vụ OCR nền cho tài liệu.', 'info');
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Chưa chạy được OCR cho tài liệu này.', 'destructive');
+    } finally {
+      setOcrBusy(false);
+    }
+  }
+
+  async function approveOcr() {
+    if (!ocrDoc || !ocrText.trim()) return;
+    setOcrBusy(true);
+    try {
+      await api.approveKbOcr(ocrDoc.id, ocrText.trim(), ocrDoc.summary);
+      notify('Đã duyệt nội dung OCR và lập chỉ mục Qdrant!', 'success');
+      setOcrDoc(null);
+      await loadStats();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không duyệt được nội dung OCR.', 'destructive');
+    } finally {
+      setOcrBusy(false);
+    }
+  }
+
   function confirmDelete(doc: KbDocument) {
     if (!window.confirm(`Xóa tài liệu "${doc.title}" khỏi kho tri thức?`)) return;
     void deleteKbDocument(doc.id).then(() => loadStats()).catch(() => undefined);
@@ -328,6 +366,11 @@ export function AdminKnowledgePage() {
           >
             <Pencil /> Sửa
           </Button>
+          {doc.fileUrl && (
+            <Button size="xs" variant="ghost" onClick={() => void openOcrReview(doc)} title="Chạy hoặc duyệt nội dung OCR">
+              <ScanSearch /> OCR
+            </Button>
+          )}
           <Button size="xs" variant="ghost" onClick={() => void toggleKbDocument(doc.id).then(() => loadStats()).catch(() => undefined)}>
             {doc.isActive ? <EyeOff /> : <Eye />}
             {doc.isActive ? 'Ẩn' : 'Hiện'}
@@ -749,6 +792,35 @@ export function AdminKnowledgePage() {
             <Button onClick={() => void handleSave()} disabled={saving}>
               {saving && <Loader2 className="animate-spin" />}
               {uploadFile && !editing?.id ? 'Tải lên & lập chỉ mục' : 'Lưu tài liệu'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!ocrDoc} onOpenChange={(open) => !open && setOcrDoc(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Duyệt nội dung OCR · {ocrDoc?.title}</DialogTitle>
+            <DialogDescription>
+              Chỉnh sửa nếu cần rồi bấm Xác nhận để lập chỉ mục vào Qdrant (P1.3A).
+            </DialogDescription>
+          </DialogHeader>
+          <Field label="Văn bản OCR / Markdown" htmlFor="kb-ocr-text" required>
+            <Textarea
+              id="kb-ocr-text"
+              className="min-h-64 font-mono text-small"
+              value={ocrText}
+              onChange={(e) => setOcrText(e.target.value)}
+              placeholder="Nội dung OCR sẽ hiển thị tại đây..."
+            />
+          </Field>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOcrDoc(null)} disabled={ocrBusy}>
+              Đóng
+            </Button>
+            <Button onClick={() => void approveOcr()} disabled={ocrBusy || !ocrText.trim()}>
+              {ocrBusy && <Loader2 className="animate-spin" />}
+              Xác nhận & lập chỉ mục Qdrant
             </Button>
           </DialogFooter>
         </DialogContent>

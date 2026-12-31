@@ -22,6 +22,7 @@ public static partial class DatabaseExtensions
             {
                 await EnsureMissingTablesAsync(db, logger);
                 await EnsureApplicationSchemaAsync(db, logger);
+                await EnsureExtractionSchemaAsync(db, logger);
                 await EnsureMissingIndexesAsync(db, logger);
                 await EnsureScorePrecisionAsync(db, logger);
             }
@@ -170,6 +171,26 @@ public static partial class DatabaseExtensions
             END
             """);
         logger.LogInformation("Đã kiểm tra schema điều khoản Offer trên bảng Applications");
+    }
+
+    private static async Task EnsureExtractionSchemaAsync(AppDbContext db, ILogger logger)
+    {
+        if (!db.Database.IsSqlServer()) return;
+
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.kb_documents', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH(N'dbo.kb_documents', N'ExtractionMode') IS NULL
+                    ALTER TABLE [dbo].[kb_documents] ADD [ExtractionMode] nvarchar(20) NOT NULL CONSTRAINT DF_kb_docs_ExtractionMode DEFAULT N'Digital';
+                IF COL_LENGTH(N'dbo.kb_documents', N'OcrStatus') IS NULL
+                    ALTER TABLE [dbo].[kb_documents] ADD [OcrStatus] nvarchar(30) NOT NULL CONSTRAINT DF_kb_docs_OcrStatus DEFAULT N'Ready';
+                IF COL_LENGTH(N'dbo.kb_documents', N'OcrPageCount') IS NULL
+                    ALTER TABLE [dbo].[kb_documents] ADD [OcrPageCount] int NOT NULL CONSTRAINT DF_kb_docs_OcrPageCount DEFAULT 0;
+                IF COL_LENGTH(N'dbo.kb_documents', N'LastExtractionJobId') IS NULL
+                    ALTER TABLE [dbo].[kb_documents] ADD [LastExtractionJobId] uniqueidentifier NULL;
+            END
+            """);
+        logger.LogInformation("Đã kiểm tra schema OCR (P1.3A) trên bảng kb_documents");
     }
 
     private static async Task EnsureScorePrecisionAsync(AppDbContext db, ILogger logger)

@@ -32,6 +32,10 @@ yarn-error.*
 # netlify local link state
 .netlify/
 
+# python
+__pycache__/
+*.pyc
+
 # runtime uploaded test/user files
 backend/src/Internship.Api/App_Data/uploads/
 *.local

@@ -10,7 +10,9 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Loader2,
   Printer,
+  ScanSearch,
   Send,
   ShieldCheck,
   Star,
@@ -24,6 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/blocks/shell';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -277,12 +280,16 @@ const emptyRegister = {
 };
 
 export function InternshipRegisterPage() {
-  const { state, session, registerInternship } = useStore();
+  const { state, session, notify, registerInternship } = useStore();
   const [searchParams] = useSearchParams();
   const student = state.students.find((s) => s.id === session?.userId);
   const openPeriods = state.periods.filter((p) => p.status === 'open');
   const myInternships = state.internships.filter((i) => i.studentId === student?.id);
   const [values, setValues] = useState(() => ({ ...emptyRegister, periodId: searchParams.get('dot') ?? '' }));
+  const [ocrConsent, setOcrConsent] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [ocrSummary, setOcrSummary] = useState<string>('');
+  const [ocrWarnings, setOcrWarnings] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [draftId, setDraftId] = useState<string | undefined>(undefined);
 
@@ -337,6 +344,66 @@ export function InternshipRegisterPage() {
   function set<K extends keyof typeof emptyRegister>(key: K, value: (typeof emptyRegister)[K]) {
     setValues((v) => ({ ...v, [key]: value }));
     setErrors((e) => ({ ...e, [key]: '' }));
+  }
+
+  async function scanAcceptanceWithAi() {
+    if (!values.acceptanceFile) {
+      notify('Vui lòng chọn tệp giấy tiếp nhận trước khi quét.', 'warning');
+      return;
+    }
+    if (!ocrConsent) {
+      notify('Vui lòng tích đồng ý xử lý AI/OCR (hoặc bạn có thể tự nhập tay bình thường).', 'warning');
+      return;
+    }
+    setOcrBusy(true);
+    setOcrSummary('Đang tải tệp & khởi tạo tác vụ OCR...');
+    setOcrWarnings([]);
+    try {
+      const uploaded = await api.upload(values.acceptanceFile, 'acceptance');
+      let job = await api.createExtraction({
+        fileId: uploaded.id,
+        taskType: 'AcceptanceLetter',
+        consentGranted: true,
+        entityType: draftId ? 'Internship' : undefined,
+        entityId: draftId,
+      });
+
+      let tries = 0;
+      while ((job.status === 'Pending' || job.status === 'Processing') && tries < 24) {
+        setOcrSummary(tries >= 2 ? 'Đang khởi động GPU AI / đọc giấy tiếp nhận...' : 'Đang quét giấy tiếp nhận...');
+        await new Promise((r) => window.setTimeout(r, 2500));
+        job = await api.getExtraction(job.id);
+        tries += 1;
+      }
+
+      if (job.status === 'Failed') {
+        setOcrSummary('Dịch vụ OCR tạm bận — vui lòng nhập tay bình thường.');
+        notify(job.error ?? 'OCR không thành công, bạn có thể tiếp tục nhập tay.', 'warning');
+        return;
+      }
+
+      if (job.aiJson) {
+        const ai = JSON.parse(job.aiJson) as Record<string, string | null | undefined>;
+        setValues((v) => ({
+          ...v,
+          newCompanyName: ai.companyName || v.newCompanyName,
+          newCompanyTax: ai.companyTaxCode || v.newCompanyTax,
+          newCompanyAddress: ai.workAddress || v.newCompanyAddress,
+          position: ai.positionTitle || v.position,
+          mentorName: ai.mentorName || ai.signerName || v.mentorName,
+          mentorEmail: ai.mentorEmail || v.mentorEmail,
+          mentorPhone: ai.mentorPhone || v.mentorPhone,
+        }));
+      }
+      setOcrWarnings(job.flags.filter((f) => f.severity !== 'green').map((f) => f.message));
+      setOcrSummary(`Đã điền nháp (${job.modelVersion ?? 'AI'}${job.cacheHit ? ' · cache' : ''}). Vui lòng kiểm tra lại trước khi gửi.`);
+      notify('Đã bóc tách nháp từ giấy tiếp nhận. Vui lòng rà soát lại trước khi nộp!', 'success');
+    } catch (err) {
+      setOcrSummary('Không thể quét tự động — vui lòng nhập tay.');
+      notify(err instanceof Error ? err.message : 'Không thể chạy OCR lúc này.', 'destructive');
+    } finally {
+      setOcrBusy(false);
+    }
   }
 
   function validate(submit: boolean) {
@@ -552,6 +619,26 @@ export function InternshipRegisterPage() {
                   >
                     Tải giấy tiếp nhận đã tải lên trước đó
                   </button>
+                )}
+                {values.mode === 'self' && (
+                  <div className="mt-2 grid gap-2 rounded-md border bg-secondary/30 p-2.5">
+                    <label className="flex cursor-pointer items-start gap-2 text-micro text-muted-foreground">
+                      <Checkbox checked={ocrConsent} onCheckedChange={(c) => setOcrConsent(c === true)} />
+                      <span>Tôi đồng ý gửi giấy tiếp nhận để AI/OCR đọc điền nháp (không bắt buộc; hệ thống không lưu ảnh trên cloud GPU).</span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" size="xs" variant="outline" disabled={!values.acceptanceFile || !ocrConsent || ocrBusy} onClick={() => void scanAcceptanceWithAi()}>
+                        {ocrBusy ? <Loader2 className="animate-spin" /> : <ScanSearch />}
+                        Quét & điền nháp (AI)
+                      </Button>
+                      {ocrSummary && <span className="text-micro text-muted-foreground">{ocrSummary}</span>}
+                    </div>
+                    {ocrWarnings.length > 0 && (
+                      <ul className="list-disc pl-4 text-micro text-warning">
+                        {ocrWarnings.map((w, i) => <li key={i}>{w}</li>)}
+                      </ul>
+                    )}
+                  </div>
                 )}
               </Field>
               <Field label="Ghi chú" htmlFor="reg-note" className="sm:col-span-2">
