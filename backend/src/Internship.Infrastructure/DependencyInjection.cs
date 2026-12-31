@@ -63,7 +63,7 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>OCR & Vision P1: chỉ provider thật (modal / gemini) hoặc fail-closed (disabled). Không bao giờ mock ở production.</summary>
+    /// <summary>OCR & Vision P1: chỉ provider thật (modal / gemini / hybrid) hoặc fail-closed (disabled). Không bao giờ mock ở production.</summary>
     private static void AddDocumentExtraction(IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(DocumentExtractionOptions.SectionName);
@@ -75,14 +75,23 @@ public static class DependencyInjection
 
         services.AddSingleton<IPdfTextInspector, PdfTextInspector>();
 
-        if (string.Equals(opts.Provider, "modal", StringComparison.OrdinalIgnoreCase) &&
-            !string.IsNullOrWhiteSpace(opts.ModalEndpoint))
+        var hasModal = !string.IsNullOrWhiteSpace(opts.ModalEndpoint);
+        var hasGemini = !string.IsNullOrWhiteSpace(opts.GeminiApiKey);
+
+        if (string.Equals(opts.Provider, "hybrid", StringComparison.OrdinalIgnoreCase) && (hasModal || hasGemini))
+        {
+            services.AddHttpClient<GeminiVisionDocumentExtractionProvider>(
+                c => c.Timeout = TimeSpan.FromSeconds(Math.Clamp(opts.TimeoutSeconds + 15, 45, 210)));
+            services.AddHttpClient<ModalDocumentExtractionProvider>(
+                c => c.Timeout = TimeSpan.FromSeconds(Math.Clamp(opts.TimeoutSeconds + 15, 45, 330)));
+            services.AddTransient<IDocumentExtractionProvider, HybridDocumentExtractionProvider>();
+        }
+        else if (string.Equals(opts.Provider, "modal", StringComparison.OrdinalIgnoreCase) && hasModal)
         {
             services.AddHttpClient<IDocumentExtractionProvider, ModalDocumentExtractionProvider>(
                 c => c.Timeout = TimeSpan.FromSeconds(Math.Clamp(opts.TimeoutSeconds + 15, 45, 330)));
         }
-        else if (string.Equals(opts.Provider, "gemini", StringComparison.OrdinalIgnoreCase) &&
-                 !string.IsNullOrWhiteSpace(opts.GeminiApiKey))
+        else if (string.Equals(opts.Provider, "gemini", StringComparison.OrdinalIgnoreCase) && hasGemini)
         {
             services.AddHttpClient<IDocumentExtractionProvider, GeminiVisionDocumentExtractionProvider>(
                 c => c.Timeout = TimeSpan.FromSeconds(Math.Clamp(opts.TimeoutSeconds + 15, 45, 210)));
