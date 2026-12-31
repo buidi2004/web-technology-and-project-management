@@ -456,6 +456,15 @@ public sealed class PortalAndFileServiceTests
         company.VerifyStatus = CompanyVerifyStatus.Locked;
         await db.SaveChangesAsync();
         await Assert.ThrowsAsync<ForbiddenException>(() => files.OpenAsync(cv.Id, CancellationToken.None));
+
+        // Admin không được vượt rào tải CV sinh viên ngay cả khi đơn đang xử lý và DN Verified -> chặn 403
+        company.VerifyStatus = CompanyVerifyStatus.Verified;
+        var admin = new User { Email = "admin_cv_guard@dthu.edu.vn", Username = "admin_cv_guard", FullName = "Admin CV", Role = Role.Admin };
+        db.Users.Add(admin);
+        await db.SaveChangesAsync();
+        me.UserId = admin.Id;
+        me.Role = Role.Admin;
+        await Assert.ThrowsAsync<ForbiddenException>(() => files.OpenAsync(cv.Id, CancellationToken.None));
     }
 
     [Theory]

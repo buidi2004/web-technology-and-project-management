@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD Pipeline
 
 on:
   push:
@@ -9,14 +9,59 @@ on:
     branches:
       - main
       - develop
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/internship-api
+
 jobs:
-  backend-test:
-    name: Backend (.NET 10 Build & Test)
+  # =====================================================================
+  # STAGE 0: Entry & Pipeline Context (Root of DAG tree)
+  # =====================================================================
+  changes:
+    name: "0. Prepare & Scope"
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      branch_tag: ${{ steps.meta.outputs.branch_tag }}
+      deploy_enabled: ${{ steps.meta.outputs.deploy_enabled }}
+    steps:
+      - name: Compute pipeline metadata
+        id: meta
+        run: |
+          SHORT_SHA="${GITHUB_SHA::12}"
+          echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            echo "branch_tag=latest" >> "$GITHUB_OUTPUT"
+            if [ "${GITHUB_EVENT_NAME}" = "push" ] || [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+              echo "deploy_enabled=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "${GITHUB_REF}" = "refs/heads/develop" ]; then
+            echo "branch_tag=develop" >> "$GITHUB_OUTPUT"
+            echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "branch_tag=pr-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+            echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Ref=${GITHUB_REF} Event=${GITHUB_EVENT_NAME} SHA=${SHORT_SHA}"
+
+  # =====================================================================
+  # STAGE 1: Parallel Build & Static Quality Checks (5 branches)
+  # =====================================================================
+  backend-build:
+    name: "1A. Backend Build (.NET 10)"
+    needs: [changes]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -28,13 +73,12 @@ jobs:
           global-json-file: backend/global.json
       - name: Restore
         run: dotnet restore Internship.slnx
-      - name: Build
+      - name: Build Release
         run: dotnet build Internship.slnx --configuration Release --no-restore
-      - name: Test
-        run: dotnet test Internship.slnx --configuration Release --no-build --verbosity minimal
 
   frontend-check:
-    name: Frontend (Lint & Vite Build)
+    name: "1B. Frontend (Lint & Build)"
+    needs: [changes]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -54,7 +98,8 @@ jobs:
         run: npm run build
 
   mobile-check:
-    name: Mobile (Expo TypeScript Check)
+    name: "1C. Mobile (Expo TypeScript)"
+    needs: [changes]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,7 +117,8 @@ jobs:
         run: npx tsc --noEmit
 
   contracts-test:
-    name: Smart Contract (Hardhat Test)
+    name: "1D. Smart Contract (Hardhat)"
+    needs: [changes]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -90,7 +136,8 @@ jobs:
         run: npm test
 
   docs-check:
-    name: Docs Integrity
+    name: "1E. Docs & Mermaid Integrity"
+    needs: [changes]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -132,3 +179,281 @@ jobs:
                   assert resolved.exists(), f"Broken link {href} -> {resolved} in {f}"
               print(f"OK: {f} ({len(txt.splitlines())} lines)")
           PY
+
+  # =====================================================================
+  # STAGE 2: Parallel Backend Unit Tests & Docker Build (3 branches)
+  # =====================================================================
+  unit-domain:
+    name: "2A. Unit Test (Domain)"
+    needs: [backend-build]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - name: Run Domain Unit Tests
+        run: dotnet test tests/Internship.Domain.UnitTests/Internship.Domain.UnitTests.csproj -c Release --verbosity minimal
+
+  unit-application:
+    name: "2B. Unit Test (Application)"
+    needs: [backend-build]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - name: Run Application Unit Tests
+        run: dotnet test tests/Internship.Application.UnitTests/Internship.Application.UnitTests.csproj -c Release --verbosity minimal
+
+  docker-backend:
+    name: "2C. Docker Build & Push (GHCR)"
+    needs: [changes, backend-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ needs.changes.outputs.image_tag }}
+            ${{ env.IMAGE_NAME }}:${{ needs.changes.outputs.branch_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # =====================================================================
+  # STAGE 3: Full E2E Integration Gate (converges Stage 2)
+  # =====================================================================
+  e2e-gate:
+    name: "3. E2E Gate (SQL Server + Qdrant + TV2-TV5)"
+    needs: [changes, unit-domain, unit-application, docker-backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Start SQL Server 2022 & Qdrant
+        run: |
+          docker compose up -d sqlserver qdrant
+          for i in $(seq 1 60); do
+            S="$(docker inspect --format '{{.State.Health.Status}}' internship-sqlserver 2>/dev/null || echo starting)"
+            Q="$(docker inspect --format '{{.State.Health.Status}}' internship-qdrant 2>/dev/null || echo starting)"
+            if [ "$S" = "healthy" ] && [ "$Q" = "healthy" ]; then
+              echo "DB_AND_QDRANT_HEALTHY (attempt $i)"
+              break
+            fi
+            sleep 2
+          done
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start API instances (PR uses local build; push uses GHCR image)
+        env:
+          IMAGE_TAG: ${{ needs.changes.outputs.image_tag }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            docker build -t internship-api-ci:test backend
+            API_IMG="internship-api-ci:test"
+          else
+            API_IMG="${IMAGE_NAME}:${IMAGE_TAG}"
+            docker pull "$API_IMG"
+          fi
+
+          start_api() {
+            local name="$1" port="$2" db="$3"
+            docker run -d --name "$name" --network host \
+              -e ASPNETCORE_ENVIRONMENT=Development \
+              -e Urls="http://127.0.0.1:${port}" \
+              -e "ConnectionStrings__Default=Server=127.0.0.1,1433;Database=${db};User Id=sa;Password=Internship@12345;TrustServerCertificate=True;Encrypt=False" \
+              -e Seed__Enabled=true \
+              -e Blockchain__UseSimulation=true \
+              -e Jwt__Key="ci-e2e-jwt-key-0123456789-0123456789-abcdefgh" \
+              "$API_IMG"
+            for i in $(seq 1 60); do
+              curl -sf "http://127.0.0.1:${port}/health" >/dev/null 2>&1 && { echo "$name READY ($i)"; return 0; }
+              sleep 2
+            done
+            docker logs "$name"
+            return 1
+          }
+
+          start_api api-main 5055 Internship
+          start_api api-tv3  5056 Internship_E2E_TV3
+          start_api api-tv4  5057 Internship_E2E_TV4
+      - name: Run TV3 E2E (Recruitment + Offer Terms + CV Guard)
+        run: TV3_API="http://127.0.0.1:5056/api" node backend/tests/e2e/recruitment-tv3.mjs
+      - name: Run TV4 E2E (Real SQL Server)
+        run: BASE="http://127.0.0.1:5057/api" DEMO_DB="Internship_E2E_TV4" python3 backend/tests/e2e/acceptance_tv4.py
+      - name: Run TV2, TV5, Cross-Module & Security E2E
+        run: |
+          for s in acceptance_tv2.py acceptance_tv5.py acceptance_integration_tv2_tv4_tv5.py acceptance_full_tv1_tv2_tv4_tv5.py acceptance_security_edge_cases.py; do
+            echo "=== RUNNING $s ==="
+            BASE="http://127.0.0.1:5055/api" python3 "backend/tests/e2e/$s"
+          done
+      - name: Dump API logs on failure
+        if: failure()
+        run: |
+          for c in api-main api-tv3 api-tv4; do
+            echo "=== LOGS: $c ==="
+            docker logs --tail 100 "$c" || true
+          done
+
+  # =====================================================================
+  # STAGE 4: CI Quality Gate (converges all verification branches)
+  # =====================================================================
+  ci-summary:
+    name: "4. CI Quality Gate"
+    needs: [frontend-check, mobile-check, contracts-test, docs-check, e2e-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write CI gate summary
+        run: |
+          {
+            echo "## CI Quality Gate — PASS"
+            echo ""
+            echo "| Stage | Job | Status |"
+            echo "|---|---|---|"
+            echo "| 1B | Frontend (oxlint + Vite build) | \`${{ needs.frontend-check.result }}\` |"
+            echo "| 1C | Mobile (Expo TypeScript) | \`${{ needs.mobile-check.result }}\` |"
+            echo "| 1D | Smart Contracts (Hardhat) | \`${{ needs.contracts-test.result }}\` |"
+            echo "| 1E | Docs & Mermaid | \`${{ needs.docs-check.result }}\` |"
+            echo "| 3  | E2E Gate (TV2/TV3/TV4/TV5/Security) | \`${{ needs.e2e-gate.result }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # =====================================================================
+  # STAGE 5: CD Deploy Backend to ZCloudViet VPS (main branch only)
+  # =====================================================================
+  deploy-vps:
+    name: "5. Deploy BE to VPS"
+    needs: [changes, docker-backend, ci-summary]
+    if: needs.changes.outputs.deploy_enabled == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: http://${{ secrets.VPS_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate VPS secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          test -n "$VPS_HOST" || { echo "::error::Missing VPS_HOST secret"; exit 1; }
+          test -n "$VPS_USER" || { echo "::error::Missing VPS_USER secret"; exit 1; }
+          test -n "$VPS_SSH_KEY" || { echo "::error::Missing VPS_SSH_KEY secret"; exit 1; }
+      - name: Setup SSH key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          PORT="${VPS_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+      - name: Sync compose & deploy API container
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          TARGET_IMAGE: ${{ env.IMAGE_NAME }}:${{ needs.changes.outputs.image_tag }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          PORT="${VPS_PORT:-22}"
+          scp -P "$PORT" -i ~/.ssh/id_deploy docker-compose.prod.yml "${VPS_USER}@${VPS_HOST}:/opt/internship/docker-compose.prod.yml"
+          ssh -p "$PORT" -i ~/.ssh/id_deploy "${VPS_USER}@${VPS_HOST}" "bash -s" <<EOF
+          set -euo pipefail
+          cd /opt/internship
+          echo '${GHCR_TOKEN}' | docker login ghcr.io -u '${GHCR_USER}' --password-stdin >/dev/null
+          if grep -q '^API_IMAGE=' .env; then
+            sed -i 's|^API_IMAGE=.*|API_IMAGE=${TARGET_IMAGE}|' .env
+          else
+            echo 'API_IMAGE=${TARGET_IMAGE}' >> .env
+          fi
+          docker compose -f docker-compose.prod.yml pull api
+          docker compose -f docker-compose.prod.yml up -d
+          docker logout ghcr.io >/dev/null 2>&1 || true
+          for i in \$(seq 1 60); do
+            if curl -sf http://127.0.0.1:5000/health >/dev/null 2>&1; then
+              echo "VPS_API_HEALTHY (attempt \$i)"
+              break
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:5000/health
+          docker image prune -f >/dev/null || true
+          EOF
+
+  # =====================================================================
+  # STAGE 6: Post-Deploy Live Smoke Verification
+  # =====================================================================
+  smoke-verify:
+    name: "6. Smoke Verify (Live VPS)"
+    needs: [deploy-vps]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check live public endpoints
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          echo "Checking http://${VPS_HOST}/health"
+          HEALTH="$(curl -sf --max-time 15 "http://${VPS_HOST}/health")"
+          echo "Health: $HEALTH"
+          echo "$HEALTH" | grep -q '"status":"ok"'
+          PERIODS_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://${VPS_HOST}/api/public/periods")"
+          JOBS_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://${VPS_HOST}/api/job-posts")"
+          echo "GET /api/public/periods -> ${PERIODS_CODE}"
+          echo "GET /api/job-posts -> ${JOBS_CODE}"
+          test "$PERIODS_CODE" -eq 200
+          test "$JOBS_CODE" -eq 200
+
+  # =====================================================================
+  # STAGE 7: Final Pipeline Summary Report
+  # =====================================================================
+  pipeline-report:
+    name: "7. Pipeline Report"
+    if: always()
+    needs: [changes, ci-summary, deploy-vps, smoke-verify]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish final summary
+        run: |
+          {
+            echo "## CI/CD Pipeline Report"
+            echo ""
+            echo "- **Branch:** \`${GITHUB_REF_NAME}\`"
+            echo "- **Commit:** \`${GITHUB_SHA::12}\`"
+            echo "- **Image:** \`${{ env.IMAGE_NAME }}:${{ needs.changes.outputs.image_tag }}\`"
+            echo "- **CI Gate:** \`${{ needs.ci-summary.result }}\`"
+            echo "- **Deploy VPS:** \`${{ needs.deploy-vps.result }}\`"
+            echo "- **Smoke Verify:** \`${{ needs.smoke-verify.result }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

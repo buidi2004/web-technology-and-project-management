@@ -82,7 +82,7 @@ async function exercise() {
   assert.equal((await request(s1.token, '/companies/' + companyId)).proofDocumentUrl, null);
   await request(s1.token, proofDocumentUrl.slice(4), undefined, 403);
   const member = { fullName: 'Mentor', email: 'm-' + email, password, memberRole: 'Mentor' };
-  await request(hr, '/companies/me/members', member);
+  const mentorMember = await request(hr, '/companies/me/members', member);
   assert.equal((await request(hr, '/companies/me/members')).length, 2);
   const mentor = await login(member.email, password);
   await request(mentor, '/applications/company', undefined, 403);
@@ -91,6 +91,7 @@ async function exercise() {
   const body = { periodId: period.id, title: 'TV3 ' + run, internshipType: period.type, major: 'CNTT', quota: 1,
     workMode: 'Remote', description: 'Xây dựng ứng dụng tuyển dụng thực tập sinh trên .NET 10',
     requirements: 'Biết C# và cơ sở dữ liệu SQL Server', location: 'Đồng Tháp', deadline: period.registerEnd };
+  await request(hr, '/job-posts', { ...body, internshipType: period.type === 'Ttcs' ? 'Tttn' : 'Ttcs' }, 400);
   const post = await request(hr, '/job-posts', body);
   const path = '/job-posts/' + post.id;
   await request(null, path, undefined, 404);
@@ -119,6 +120,7 @@ async function exercise() {
   await request(s2.token, historyPath, undefined, 404);
   await request(mentor, historyPath, undefined, 403);
   await request(admin, s1.cvUrl.slice(4), undefined, 403);
+  await request(mentor, s1.cvUrl.slice(4), undefined, 403);
   const cvResponse = await fetch(base + s1.cvUrl.slice(4), { headers: { Authorization: 'Bearer ' + hr } });
   assert.ok(cvResponse.ok);
   await cvResponse.arrayBuffer();
@@ -137,15 +139,38 @@ async function exercise() {
   assert.equal(past.at(-1).event, 'Declined');
   assert.equal(past.at(-1).reason, 'Trùng lịch');
   assert.equal((await request(hr, '/applications/company?jobPostId=' + others[1].jobPostId))[0].cvUrl, '');
+  const offerTerms = {
+    offerPositionTitle: 'Backend .NET Intern ' + run,
+    offerMentorUserId: mentorMember.userId,
+    offerStartDate: period.startDate,
+    offerEndDate: period.endDate,
+  };
+  const beforeStartUtc = new Date(Date.parse(period.startDate) - 86400000).toISOString();
+  const shiftedOffsetStart = period.startDate.slice(0, 10) + 'T00:00:00+07:00';
   for (const x of [a, b]) {
     await decide(x, 'UnderReview');
     await decide(x, 'Interview', { interviewAt: new Date(Date.now() + 3600000), interviewLocation: 'Cao Lãnh' });
-    const offer = await decide(x, 'Offered');
+    if (x === a) {
+      await request(hr, '/applications/' + x.id + '/decision', { status: 'Offered', ...offerTerms, offerPositionTitle: '   ' }, 400);
+      await request(hr, '/applications/' + x.id + '/decision', { status: 'Offered', ...offerTerms, offerMentorUserId: randomUUID() }, 400);
+      await request(hr, '/applications/' + x.id + '/decision', { status: 'Offered', ...offerTerms, offerEndDate: null }, 400);
+      await request(hr, '/applications/' + x.id + '/decision', { status: 'Offered', ...offerTerms, offerStartDate: period.endDate, offerEndDate: period.startDate }, 400);
+      await request(hr, '/applications/' + x.id + '/decision', { status: 'Offered', ...offerTerms, offerStartDate: beforeStartUtc }, 400);
+      await request(hr, '/applications/' + x.id + '/decision', { status: 'Offered', ...offerTerms, offerStartDate: shiftedOffsetStart }, 400);
+    }
+    const offer = await decide(x, 'Offered', offerTerms);
+    assert.equal(offer.offerPositionTitle, offerTerms.offerPositionTitle);
+    assert.equal(offer.offerMentorUserId, mentorMember.userId);
+    assert.equal(offer.offerMentorName, member.fullName);
+    assert.ok(offer.offerStartDate && offer.offerEndDate);
     assert.ok(Math.abs(Date.parse(offer.offerExpiresAt) - Date.now() - 72 * 3600000) < 30000);
   }
+  const s1Offer = (await request(s1.token, '/applications/mine')).find(x => x.id === a.id);
+  assert.equal(s1Offer.offerPositionTitle, offerTerms.offerPositionTitle);
+  assert.equal(s1Offer.offerMentorName, member.fullName);
   assert.equal((await request(hr, '/applications/company?status=Offered&skill=React&jobPostId=' + post.id)).length, 2);
   assert.equal((await request(hr, '/dashboard/company')).pendingOffers, 2);
-  console.log('PASS BR-05/25 simultaneous fifth and sixth submissions, resubmit, interview, decline, 72h');
+  console.log('PASS BR-05/25 simultaneous fifth and sixth submissions, resubmit, interview, decline, 72h, NTD-07 offer terms');
 
   const accept = (sv, x) => request(sv.token, '/applications/' + x.id + '/accept', {}, [200, 409]);
   const results = await Promise.all([accept(s1, a), accept(s2, b)]);
@@ -160,6 +185,9 @@ async function exercise() {
     const record = await request(admin, '/internships/' + id);
     assert.equal(record.source, 'SystemOffer');
     assert.equal(record.status, 'Pending');
+    assert.equal(record.positionTitle, offerTerms.offerPositionTitle);
+    assert.equal(record.mentorName, member.fullName);
+    assert.equal(record.mentorEmail, member.email);
     await request(admin, '/internships/' + id + '/' + action, { note: 'TV3', reason: 'TV3' });
     const reopened = await mine();
     assert.equal(reopened.acceptedCount, 0);

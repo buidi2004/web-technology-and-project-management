@@ -447,6 +447,12 @@ public sealed class RecruitmentTests : IDisposable
             new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern", mentor.UserId, period.EndDate, period.StartDate), default));
         await Assert.ThrowsAsync<BadRequestException>(() => apps.DecideAsync(app.Id,
             new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern", mentor.UserId, period.StartDate.AddDays(-5), period.EndDate), default));
+        await Assert.ThrowsAsync<BadRequestException>(() => apps.DecideAsync(app.Id,
+            new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern", mentor.UserId, period.StartDate, null), default));
+        // Mốc +07:00 đầu ngày StartDate quy đổi UTC sang ngày hôm trước -> bị chặn
+        var offsetStart = new DateTimeOffset(DateTime.SpecifyKind(period.StartDate.Date, DateTimeKind.Unspecified), TimeSpan.FromHours(7)).LocalDateTime;
+        await Assert.ThrowsAsync<BadRequestException>(() => apps.DecideAsync(app.Id,
+            new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern", mentor.UserId, offsetStart, period.EndDate), default));
 
         var offer = await apps.DecideAsync(app.Id,
             new(ApplicationStatus.Offered, null, null, null, null, "Backend Intern - .NET", mentor.UserId, period.StartDate, period.EndDate), default);
@@ -455,6 +461,15 @@ public sealed class RecruitmentTests : IDisposable
         Assert.Equal("Nguyễn Mentor", offer.OfferMentorName);
         Assert.Equal(period.StartDate, offer.OfferStartDate);
         Assert.Equal(period.EndDate, offer.OfferEndDate);
+
+        // Nếu Mentor bị khóa sau khi gửi Offer -> chặn chấp nhận (409)
+        var mentorUser = await db.Users.SingleAsync(u => u.Id == mentor.UserId);
+        mentorUser.Status = UserStatus.Locked;
+        await db.SaveChangesAsync();
+        As(sv.User);
+        await Assert.ThrowsAsync<ConflictException>(() => apps.AcceptOfferAsync(app.Id, default));
+        mentorUser.Status = UserStatus.Active;
+        await db.SaveChangesAsync();
 
         As(sv.User);
         var internshipId = await apps.AcceptOfferAsync(app.Id, default);

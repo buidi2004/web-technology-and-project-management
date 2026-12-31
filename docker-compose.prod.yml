@@ -1,0 +1,63 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: internship-sqlserver
+    platform: linux/amd64
+    restart: unless-stopped
+    mem_limit: 2g
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+      MSSQL_PID: "Developer"
+      MSSQL_MEMORY_LIMIT_MB: "1536"
+    volumes:
+      - internship-sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    container_name: internship-qdrant
+    restart: unless-stopped
+    mem_limit: 512m
+    volumes:
+      - internship-qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && printf \"GET /readyz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    image: ${API_IMAGE:-ghcr.io/buidi2004/internship-api:latest}
+    container_name: internship-api
+    restart: unless-stopped
+    mem_limit: 1g
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Production}"
+      Urls: "http://0.0.0.0:5000"
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=Internship;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False"
+      Jwt__Key: "${JWT_KEY}"
+      Seed__Enabled: "${SEED_ENABLED:-true}"
+      Blockchain__UseSimulation: "${BLOCKCHAIN_SIM:-true}"
+      Rag__VectorStore__Provider: "qdrant"
+      Rag__VectorStore__Endpoint: "http://qdrant:6333"
+    volumes:
+      - internship-uploads:/app/App_Data
+
+volumes:
+  internship-sqlserver-data:
+  internship-qdrant-data:
+  internship-uploads:

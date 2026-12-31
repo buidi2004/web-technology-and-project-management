@@ -24,6 +24,9 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
     private static readonly ApplicationStatus[] Active =
         [ApplicationStatus.Sent, ApplicationStatus.UnderReview, ApplicationStatus.Interview, ApplicationStatus.Offered];
 
+    private static DateTime NormalizeUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
     /// <summary>Chiếu thẳng ra DTO trong SQL để danh sách không phải nạp cả entity + navigation.</summary>
     private static Expression<Func<JobApplication, ApplicationDto>> Projection(bool forCompany) => a => new ApplicationDto(
         a.Id, a.JobPostId, a.JobPost.Title, a.JobPost.Company.Name, a.StudentId, a.Student.User.FullName,
@@ -190,8 +193,8 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
                 {
                     var mentor = await db.CompanyMembers.Include(m => m.User).FirstOrDefaultAsync(m =>
                         m.UserId == mentorId && m.CompanyId == a.JobPost.CompanyId &&
-                        m.MemberRole == CompanyMemberRole.Mentor, ct);
-                    if (mentor is null) throw new BadRequestException("Mentor phải thuộc doanh nghiệp này");
+                        m.MemberRole == CompanyMemberRole.Mentor && m.User.Status == UserStatus.Active, ct);
+                    if (mentor is null) throw new BadRequestException("Mentor phải thuộc doanh nghiệp này và đang hoạt động");
                     a.OfferMentorUserId = mentor.UserId;
                     a.OfferMentorName = mentor.User.FullName;
                 }
@@ -204,12 +207,16 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
                 {
                     if (r.OfferStartDate is not { } offerStart || r.OfferEndDate is not { } offerEnd)
                         throw new BadRequestException("Cần nhập đủ ngày bắt đầu và kết thúc trong Offer");
-                    Guard.Require(offerStart <= offerEnd, "Ngày kết thúc phải từ ngày bắt đầu trở đi");
-                    Guard.Require(offerStart.Date >= period.StartDate.Date &&
-                        offerEnd.Date <= period.EndDate.Date,
+                    var offerStartUtc = NormalizeUtc(offerStart);
+                    var offerEndUtc = NormalizeUtc(offerEnd);
+                    var periodStartUtc = NormalizeUtc(period.StartDate);
+                    var periodEndUtc = NormalizeUtc(period.EndDate);
+                    Guard.Require(offerStartUtc <= offerEndUtc, "Ngày kết thúc phải từ ngày bắt đầu trở đi");
+                    Guard.Require(offerStartUtc.Date >= periodStartUtc.Date &&
+                        offerEndUtc.Date <= periodEndUtc.Date,
                         "Thời gian Offer phải nằm trong thời gian của đợt thực tập");
-                    a.OfferStartDate = offerStart.ToUniversalTime();
-                    a.OfferEndDate = offerEnd.ToUniversalTime();
+                    a.OfferStartDate = offerStartUtc;
+                    a.OfferEndDate = offerEndUtc;
                 }
                 else
                 {
@@ -288,6 +295,16 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
         if (existing is not null && (existing.Source == InternshipSource.SystemOffer || existing.Status is not (InternshipStatus.Draft or InternshipStatus.NeedsRevision)))
             throw new ConflictException("Bạn đã có đăng ký thực tập hiệu lực trong đợt này (BR-01)");
 
+        var c = post.Company;
+        User? activeMentor = null;
+        if (a.OfferMentorUserId is { } mentorId)
+        {
+            activeMentor = (await db.CompanyMembers.Include(m => m.User).FirstOrDefaultAsync(m =>
+                m.UserId == mentorId && m.CompanyId == c.Id &&
+                m.MemberRole == CompanyMemberRole.Mentor && m.User.Status == UserStatus.Active, ct))?.User
+                ?? throw new ConflictException("Mentor trong Offer không còn hoạt động hoặc không còn thuộc doanh nghiệp này");
+        }
+
         try
         {
             post.AcceptedCount++;
@@ -304,7 +321,6 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
                 RecordHistory(other, "AutoWithdrawn", "Sinh viên đã nhận đề nghị thực tập khác");
             }
 
-            var c = post.Company;
             var i = existing ?? new InternshipEntity { PeriodId = period.Id, StudentId = sid };
             i.CompanyId = c.Id; i.ApplicationId = a.Id; i.Source = InternshipSource.SystemOffer;
             i.CompanyName = c.Name; i.CompanyTaxCode = c.TaxCode; i.WorkAddress = post.Location;
@@ -313,13 +329,10 @@ public sealed class ApplicationService(IAppDbContext db, ICurrentUserService me,
             i.MentorName = a.OfferMentorName ?? c.RepresentativeName;
             i.StartDate = a.OfferStartDate ?? period.StartDate;
             i.EndDate = a.OfferEndDate ?? period.EndDate;
-            if (a.OfferMentorUserId is { } mentorId)
+            if (activeMentor is not null)
             {
-                var mentor = await db.CompanyMembers.Include(m => m.User).FirstOrDefaultAsync(m =>
-                    m.UserId == mentorId && m.CompanyId == c.Id && m.MemberRole == CompanyMemberRole.Mentor, ct);
-                if (mentor is null) throw new ConflictException("Mentor trong Offer không còn thuộc doanh nghiệp này");
-                i.MentorEmail = mentor.User.Email;
-                i.MentorPhone = mentor.User.Phone;
+                i.MentorEmail = activeMentor.Email;
+                i.MentorPhone = activeMentor.Phone;
             }
             else
             {

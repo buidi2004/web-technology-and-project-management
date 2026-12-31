@@ -102,7 +102,8 @@ public sealed class FileService(IAppDbContext db, ICurrentUserService me, IFileS
     {
         var a = Guard.Found(await db.Attachments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct), "Tệp");
         var uid = me.GetRequiredUserId();
-        if (me.Role != Role.Admin && a.UploadedByUserId != uid &&
+        var isCv = a.Category.Equals("cv", StringComparison.OrdinalIgnoreCase);
+        if (a.UploadedByUserId != uid && (isCv || me.Role != Role.Admin) &&
             !await CanReadLinkedFileAsync(a.Category, $"/api/files/{id}", a.UploadedByUserId, uid, ct))
             throw new ForbiddenException("Bạn không có quyền tải tệp này");
         var contentType = string.IsNullOrWhiteSpace(a.ContentType) || a.ContentType == "application/octet-stream"
