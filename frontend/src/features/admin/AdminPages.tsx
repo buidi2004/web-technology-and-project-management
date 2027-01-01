@@ -1586,7 +1586,14 @@ export function AdminCertificatesPage() {
             {c.txHash}
           </a>
         ) : (
-          <span className="block max-w-40 truncate font-mono text-micro text-muted-foreground" title={c.txHash}>{c.txHash || '—'}</span>
+          <div className="min-w-0">
+            <span className="block max-w-44 truncate font-mono text-micro text-muted-foreground" title={c.txHash}>{c.txHash || '—'}</span>
+            {c.contractAddress && (
+              <span className="block max-w-44 truncate font-mono text-micro text-muted-foreground/80" title={c.contractAddress}>
+                SC: {c.contractAddress.slice(0, 10)}…{c.contractAddress.slice(-6)}{c.chainId ? ` (${c.chainId})` : ''}
+              </span>
+            )}
+          </div>
         ),
     },
     {
@@ -1635,7 +1642,13 @@ export function AdminCertificatesPage() {
         <CardHeader className="items-center justify-between">
           <CardTitle>Quyền phát hành chứng nhận</CardTitle>
           <div className="flex items-center gap-2">
-            <Badge variant="outline">Polygon Amoy (testnet)</Badge>
+            <Badge variant="outline">
+              {state.certificates[0]?.chainId === 80002
+                ? 'Polygon Amoy (80002)'
+                : state.certificates[0]?.chainId === 31337
+                  ? 'Hardhat EVM (31337)'
+                  : 'EVM Blockchain'}
+            </Badge>
             <Button size="sm" variant="outline" onClick={() => setOpenGrant(true)}>
               <Plus /> Cấp quyền ví
             </Button>
@@ -1652,7 +1665,7 @@ export function AdminCertificatesPage() {
                 <span className="flex items-center gap-1.5 text-body font-semibold">
                   <Wallet className="size-4 text-primary" /> {issuer.label}
                 </span>
-                <span className="block truncate font-mono text-small text-muted-foreground" title={issuer.walletAddress}>{issuer.walletAddress}</span>
+                <span className="block break-all font-mono text-micro text-muted-foreground" title={issuer.walletAddress}>{issuer.walletAddress}</span>
                 <span className="text-small text-muted-foreground">Cấp ngày {formatDate(issuer.grantedAt)}</span>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <Badge variant={issuer.isActive ? 'success' : 'secondary'} dot>{issuer.isActive ? 'Đang hoạt động' : 'Đã thu hồi'}</Badge>
@@ -1684,7 +1697,13 @@ export function AdminCertificatesPage() {
             <Button size="sm" variant="outline" disabled={queueBusy} onClick={() => void processQueue()}>
               <RefreshCw className={queueBusy ? 'animate-spin' : undefined} /> Xử lý hàng đợi{queuedCount > 0 ? ` (${queuedCount})` : ''}
             </Button>
-            <Badge variant="outline">Polygon Amoy (testnet)</Badge>
+            <Badge variant="outline">
+              {state.certificates[0]?.chainId === 80002
+                ? 'Polygon Amoy (80002)'
+                : state.certificates[0]?.chainId === 31337
+                  ? 'Hardhat EVM (31337)'
+                  : 'EVM Blockchain'}
+            </Badge>
           </div>
         </CardHeader>
         <DataTable
