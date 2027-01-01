@@ -136,7 +136,8 @@ function StudentDashboard() {
     todos.push({ title: 'Chỉnh sửa đề cương', detail: outline.comment ?? 'Giảng viên yêu cầu bổ sung.', to: '/app/bao-cao', tone: 'warning' });
   }
   if (passedCert) {
-    todos.push({ title: 'Chứng nhận số đã sẵn sàng', detail: `${passedCert.recordId} · ${formatDate(passedCert.issuedAt)}`, to: '/app/chung-nhan-cua-toi', tone: 'success' });
+    const shortId = passedCert.recordId.length > 20 ? `${passedCert.recordId.slice(0, 10)}…${passedCert.recordId.slice(-6)}` : passedCert.recordId;
+    todos.push({ title: 'Chứng nhận số đã sẵn sàng', detail: `${shortId} · ${formatDate(passedCert.issuedAt)}`, to: '/app/chung-nhan-cua-toi', tone: 'success' });
   }
   if (todos.length === 0) {
     todos.push({ title: 'Mọi việc đang đúng tiến độ', detail: 'Theo dõi thông báo để không bỏ lỡ hạn nộp.', to: '/app/nhat-ky', tone: 'success' });
@@ -192,7 +193,7 @@ function StudentDashboard() {
                   <div><dt className="text-small text-muted-foreground">Thời gian</dt><dd className="m-0 font-medium">{formatDate(current.startDate)} – {formatDate(current.endDate)}</dd></div>
                   <div><dt className="text-small text-muted-foreground">Giảng viên hướng dẫn</dt><dd className="m-0 font-medium">{lecturer?.name ?? 'Chưa phân công'}</dd></div>
                   <div><dt className="text-small text-muted-foreground">Mentor tại doanh nghiệp</dt><dd className="m-0 font-medium">{current.mentorName || '—'}</dd></div>
-                  <div><dt className="text-small text-muted-foreground">Đợt thực tập</dt><dd className="m-0 font-medium">{period?.code ?? '—'}</dd></div>
+                  <div><dt className="text-small text-muted-foreground">Đợt thực tập</dt><dd className="m-0 font-medium">{period?.name ?? period?.type ?? '—'}</dd></div>
                 </dl>
                 <ProgressLine
                   value={weeksNeeded ? (approvedLogs / weeksNeeded) * 100 : 0}
@@ -229,7 +230,7 @@ function StudentDashboard() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-semibold">{todo.title}</span>
-                  <span className="block text-small text-muted-foreground">{todo.detail}</span>
+                  <span className="block break-words text-small text-muted-foreground">{todo.detail}</span>
                 </span>
                 <ArrowRight className="mt-0.5 size-4 flex-none text-muted-foreground" />
               </Link>
@@ -503,20 +504,24 @@ function EmployerDashboard() {
             <Badge variant="warning">{data.pipeline.sent} chờ xem</Badge>
           </CardHeader>
           <CardContent className="grid gap-2">
-            {data.applications.filter((a) => ['sent', 'review'].includes(a.status)).slice(0, 5).map((app) => {
-              const student = state.students.find((s) => s.id === app.studentId);
-              const job = state.jobs.find((j) => j.id === app.jobPostId);
-              return (
-                <div key={app.id} className="flex items-center gap-2.5 rounded-lg border px-3 py-2">
-                  <span className="grid size-8 flex-none place-items-center rounded-md bg-secondary text-small font-bold text-primary">{student?.name.slice(0, 2)}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-body font-semibold">{student?.name}</div>
-                    <div className="truncate text-small text-muted-foreground">{job?.title}</div>
+            {data.applications.filter((a) => ['sent', 'review'].includes(a.status)).length === 0 ? (
+              <p className="m-0 text-body text-muted-foreground">Chưa có đơn mới chờ xem xét.</p>
+            ) : (
+              data.applications.filter((a) => ['sent', 'review'].includes(a.status)).slice(0, 5).map((app) => {
+                const student = state.students.find((s) => s.id === app.studentId);
+                const job = state.jobs.find((j) => j.id === app.jobPostId);
+                return (
+                  <div key={app.id} className="flex items-center gap-2.5 rounded-lg border px-3 py-2">
+                    <span className="grid size-8 flex-none place-items-center rounded-md bg-secondary text-small font-bold text-primary">{student?.name.slice(0, 2)}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-body font-semibold">{student?.name}</div>
+                      <div className="truncate text-small text-muted-foreground">{job?.title}</div>
+                    </div>
+                    <ApplicationStatusBadge status={app.status} />
                   </div>
-                  <ApplicationStatusBadge status={app.status} />
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </CardContent>
         </Card>
       </div>
@@ -580,7 +585,7 @@ function EmployerDashboard() {
                 <span className="grid size-8 flex-none place-items-center rounded-md bg-accent text-primary [&_svg]:size-4">{todo.icon}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-semibold">{todo.title}</span>
-                  <span className="block text-small text-muted-foreground">{todo.detail}</span>
+                  <span className="block break-words text-small text-muted-foreground">{todo.detail}</span>
                 </span>
                 <ArrowRight className="size-4 flex-none text-muted-foreground" />
               </Link>
