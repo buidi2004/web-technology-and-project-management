@@ -437,6 +437,10 @@ export const api = {
     return request<PagedApiResult>(`/companies${params}`);
   },
 
+  company(id: string): Promise<unknown> {
+    return request(`/companies/${encodeURIComponent(id)}`);
+  },
+
   myCompany(): Promise<unknown> {
     return request('/companies/me');
   },
@@ -907,6 +911,10 @@ export const api = {
     return request<KbDocumentDto[]>('/admin/kb/documents');
   },
 
+  kbDocument(id: string): Promise<KbDocumentDto> {
+    return request<KbDocumentDto>(`/admin/kb/documents/${encodeURIComponent(id)}`);
+  },
+
   createKbDocument(body: KbDocumentInput): Promise<KbDocumentDto> {
     return request<KbDocumentDto>('/admin/kb/documents', { method: 'POST', body: JSON.stringify(body) });
   },
@@ -977,6 +985,14 @@ export const api = {
 
   extractCompanyProof(companyId: string): Promise<{ jobId: string }> {
     return request<{ jobId: string }>(`/admin/companies/${companyId}/extract-proof`, { method: 'POST' });
+  },
+
+  extractionStats(): Promise<Record<string, unknown>> {
+    return request<Record<string, unknown>>('/extractions/stats');
+  },
+
+  submitExtractionFinal(id: string, body: unknown): Promise<unknown> {
+    return request(`/extractions/${encodeURIComponent(id)}/final`, { method: 'POST', body: JSON.stringify(body) });
   },
 
   runKbOcr(documentId: string): Promise<ExtractionJobDto> {

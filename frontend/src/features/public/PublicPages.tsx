@@ -30,7 +30,7 @@ import { CertificateStatusBadge } from '@/components/StatusBadge';
 import { HomeMiddleSections } from '@/features/public/HomeMiddleSections';
 import { useStore } from '@/data/store';
 import type { Company } from '@/data/types';
-import { formatDate, typeLabels } from '@/lib/format';
+import { formatDate, formatDateTime, typeLabels } from '@/lib/format';
 
 export function HomePage() {
   const { session } = useStore();
@@ -354,6 +354,12 @@ export function VerifyPage() {
                 <InfoRow label="Đợt / Loại thực tập" value={result.periodName ?? (result.internshipType ? typeLabels[result.internshipType] : '—')} />
                 <InfoRow label="Đơn vị tiếp nhận" value={result.companyName ?? '—'} />
                 <InfoRow label="Ngày cấp" value={formatDate(result.certificate.issuedAt)} />
+                {result.certificate.revokedAt && (
+                  <InfoRow label="Ngày thu hồi" value={<span className="text-destructive">{formatDateTime(result.certificate.revokedAt)}</span>} />
+                )}
+                {result.kind === 'revoked' && result.certificate.reason && (
+                  <InfoRow className="sm:col-span-2" label="Lý do thu hồi" value={<span className="text-destructive">{result.certificate.reason}</span>} />
+                )}
                 <InfoRow label="Mã băm SHA-256" value={<span className="font-mono text-micro break-all">{result.certificate.dataHash}</span>} />
                 <InfoRow
                   label="Giao dịch"
@@ -494,9 +500,9 @@ export function CompanyRegisterPage() {
 
     const company: Omit<Company, 'id' | 'status' | 'logoText' | 'shortName'> = {
       ...values,
-      size: values.size || 'Chưa cung cấp',
+      size: values.size || '',
       website: values.website || '',
-      description: values.description || 'Doanh nghiệp chưa cập nhật mô tả.',
+      description: values.description || '',
     };
     setSending(true);
     try {

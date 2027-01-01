@@ -100,6 +100,11 @@ export interface Period {
   minLogPercent?: number;
   maxStudentsPerLecturer?: number;
   maxReviewStudents?: number;
+  maxApplicationsPerStudent?: number;
+  offerExpiryDays?: number;
+  changeCompanyWindowWeeks?: number;
+  evaluationOpenBeforeEndDays?: number;
+  passScore?: number;
   weights?: {
     company: number;
     process: number;

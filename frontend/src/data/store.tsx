@@ -285,6 +285,11 @@ function mapPeriod(period: Record<string, unknown>): Period {
     maxWeeks: cfg?.maxDurationWeeks != null ? Number(cfg.maxDurationWeeks) : undefined,
     minLogPercent: cfg?.minLogPercent != null ? Number(cfg.minLogPercent) : undefined,
     maxStudentsPerLecturer: cfg?.maxStudentsPerLecturer != null ? Number(cfg.maxStudentsPerLecturer) : undefined,
+    maxApplicationsPerStudent: cfg?.maxApplicationsPerStudent != null ? Number(cfg.maxApplicationsPerStudent) : undefined,
+    offerExpiryDays: cfg?.offerExpiryDays != null ? Number(cfg.offerExpiryDays) : undefined,
+    changeCompanyWindowWeeks: cfg?.changeCompanyWindowWeeks != null ? Number(cfg.changeCompanyWindowWeeks) : undefined,
+    evaluationOpenBeforeEndDays: cfg?.evaluationOpenBeforeEndDays != null ? Number(cfg.evaluationOpenBeforeEndDays) : undefined,
+    passScore: cfg?.passScore != null ? Number(cfg.passScore) : undefined,
     weights: {
       company: Number((cw * 100).toFixed(8)),
       process: Number((pw * 100).toFixed(8)),
@@ -322,6 +327,11 @@ function periodRequest(input: Omit<Period, 'id' | 'status'>) {
       minLogPercent: input.minLogPercent ?? 80,
       maxStudentsPerLecturer: input.maxStudentsPerLecturer ?? 15,
       maxReviewStudents: input.maxReviewStudents ?? 15,
+      ...(input.maxApplicationsPerStudent != null ? { maxApplicationsPerStudent: input.maxApplicationsPerStudent } : {}),
+      ...(input.offerExpiryDays != null ? { offerExpiryDays: input.offerExpiryDays } : {}),
+      ...(input.changeCompanyWindowWeeks != null ? { changeCompanyWindowWeeks: input.changeCompanyWindowWeeks } : {}),
+      ...(input.evaluationOpenBeforeEndDays != null ? { evaluationOpenBeforeEndDays: input.evaluationOpenBeforeEndDays } : {}),
+      ...(input.passScore != null ? { passScore: input.passScore } : {}),
       companyWeight: weights.company / 100,
       processWeight: weights.process / 100,
       reportWeight: weights.report / 100,
@@ -645,8 +655,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           };
         }),
       }));
-    }).catch(() => {
-      // Notification API unavailable; keep the current cache until the next refresh.
+    }).catch((err: unknown) => {
+      console.warn('[notifications] Auto-refresh failed:', err);
     });
     return () => { mounted = false; };
   }, [session]);
@@ -743,8 +753,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         gallery: mappedGallery,
         portalStats: mappedStats ?? prev.portalStats,
       }));
-    } catch {
-      // ignore initial public network error
+    } catch (err) {
+      console.warn('[hydratePublic] Failed to load public portal data:', err);
     }
   }, []);
 
@@ -813,9 +823,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Hydrate logs, reports, evaluations, meetings for visible internships (skip calls not possible for status, cap concurrency at 6)
+      // Hydrate logs, reports, evaluations, meetings for visible internships (prioritize active/grading/pending, cap concurrency at 6)
+      const hydratedTargets = mappedInternships.slice(0, 60);
+      if (mappedInternships.length > 60) {
+        console.warn(`[loadSessionData] Hydrating details for first 60/${mappedInternships.length} internships.`);
+      }
       const detailLists = await mapWithConcurrency(
-        mappedInternships.slice(0, 40),
+        hydratedTargets,
         6,
         async (i) => {
           const skipAll = i.status === 'draft' || i.status === 'rejected';
@@ -928,13 +942,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       let adminKb: KbDocument[] | null = null;
 
       if (role === 'student') {
-        const mineApps = (await api.applications().catch(() => [])) as Array<Record<string, unknown>>;
+        const mineApps = (await track('đơn ứng tuyển', api.applications(), [])) as Array<Record<string, unknown>>;
         mappedApps = mineApps.map(mapApplication);
       } else if (role === 'employer') {
         const [coApps, myJobs, myCo] = await Promise.all([
-          recruiter ? api.companyApplications().catch(() => []) : [],
-          recruiter ? api.myJobPosts().catch(() => []) : [],
-          api.myCompany().catch(() => null),
+          recruiter ? track('đơn ứng tuyển DN', api.companyApplications(), []) : [],
+          recruiter ? track('tin tuyển dụng DN', api.myJobPosts(), []) : [],
+          track('hồ sơ doanh nghiệp', api.myCompany(), null),
         ]);
         mappedApps = (coApps as Array<Record<string, unknown>>).map(mapApplication);
         for (const a of coApps as Array<Record<string, unknown>>) {
@@ -952,13 +966,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (myCo) extraCompanies = [mapCompany(myCo as Record<string, unknown>)];
       } else if (role === 'admin') {
         const [coRes, pendingJobs, lects, usersRes, newsRes, galRes, kbRes] = await Promise.all([
-          api.companies('?pageSize=500').catch(() => ({ items: [] })),
-          api.pendingJobPosts().catch(() => []),
-          api.adminLecturers().catch(() => []),
-          loadAdminUsers().catch(() => ({ items: [] })),
-          api.adminNews().catch(() => null),
-          api.adminGallery().catch(() => null),
-          api.kbDocuments().catch(() => null),
+          track('doanh nghiệp', api.companies('?pageSize=500'), { items: [] }),
+          track('tin chờ duyệt', api.pendingJobPosts(), []),
+          track('giảng viên', api.adminLecturers(), []),
+          track('người dùng', loadAdminUsers(), { items: [] }),
+          track('tin tức cổng', api.adminNews(), null),
+          track('thư viện ảnh', api.adminGallery(), null),
+          track('kho tri thức', api.kbDocuments(), null),
         ]);
         if (Array.isArray(kbRes)) adminKb = kbRes.map(mapKbDocument);
         extraCompanies = (coRes.items as Array<Record<string, unknown>>).map(mapCompany);
@@ -1581,7 +1595,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await runMutation(async () => {
         await api.companyRegister({
           name: input.name,
-          email: input.contactEmail,
           proofDocumentUrl: input.proof ? (await api.upload(input.proof, 'company')).url : undefined,
           taxCode: input.taxCode,
           address: input.address,
