@@ -966,7 +966,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (myCo) extraCompanies = [mapCompany(myCo as Record<string, unknown>)];
       } else if (role === 'admin') {
         const [coRes, pendingJobs, lects, usersRes, newsRes, galRes, kbRes] = await Promise.all([
-          track('doanh nghiệp', api.companies('?pageSize=500'), { items: [] }),
+          track('doanh nghiệp', api.companies('?pageSize=500'), { items: [], total: 0, page: 1, pageSize: 500 }),
           track('tin chờ duyệt', api.pendingJobPosts(), []),
           track('giảng viên', api.adminLecturers(), []),
           track('người dùng', loadAdminUsers(), { items: [] }),
