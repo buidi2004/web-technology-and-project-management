@@ -1711,6 +1711,20 @@ export function StudentPeriodsPage() {
 export function MyCertificatesPage() {
   const { state, notify } = useStore();
   const { student } = useMyInternship();
+  const [certReady, setCertReady] = useState(state.certificates.length > 0);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .certificates()
+      .catch(() => undefined)
+      .finally(() => {
+        if (alive) setCertReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // BR-18: file chứng nhận chứa thông tin cá nhân, chỉ SHA-256 của file nằm trên chuỗi. SV tải file gốc để gửi bên xác minh.
   async function downloadCertificate(id: string) {
@@ -1741,7 +1755,20 @@ export function MyCertificatesPage() {
 
   return (
     <AppPage title="Chứng nhận số" description="Chứng nhận thực tập có mã xác thực và mã băm ghi trên blockchain">
-      {certificates.length === 0 && (
+      {!certReady && certificates.length === 0 && (
+        <Card>
+          <CardContent className="grid gap-3 py-8">
+            <div className="h-5 w-48 animate-pulse rounded bg-muted" />
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="h-4 animate-pulse rounded bg-muted" />
+              <div className="h-4 animate-pulse rounded bg-muted" />
+              <div className="h-4 animate-pulse rounded bg-muted" />
+              <div className="h-4 animate-pulse rounded bg-muted" />
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      {certReady && certificates.length === 0 && (
         <Card>
           <EmptyState title="Chưa có chứng nhận" description="Chứng nhận được cấp sau khi điểm thực tập được công bố." />
         </Card>
@@ -1786,6 +1813,18 @@ export function MyCertificatesPage() {
                     )
                   }
                 />
+                {cert.contractAddress && (
+                  <InfoRow
+                    className="sm:col-span-2"
+                    label="Hợp đồng thông minh"
+                    value={
+                      <span className="font-mono text-micro break-all">
+                        {cert.contractAddress}
+                        {cert.chainId ? ` (${cert.chainId === 31337 ? 'Hardhat EVM' : cert.chainId === 80002 ? 'Polygon Amoy' : 'EVM'} · ChainId ${cert.chainId})` : ''}
+                      </span>
+                    }
+                  />
+                )}
                 {cert.reason && (
                   <InfoRow
                     className="sm:col-span-2"

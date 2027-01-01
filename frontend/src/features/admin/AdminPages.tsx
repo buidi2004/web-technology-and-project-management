@@ -1586,7 +1586,14 @@ export function AdminCertificatesPage() {
             {c.txHash}
           </a>
         ) : (
-          <span className="block max-w-40 truncate font-mono text-micro text-muted-foreground" title={c.txHash}>{c.txHash || '—'}</span>
+          <div className="min-w-0">
+            <span className="block max-w-44 truncate font-mono text-micro text-muted-foreground" title={c.txHash}>{c.txHash || '—'}</span>
+            {c.contractAddress && (
+              <span className="block max-w-44 truncate font-mono text-micro text-muted-foreground/80" title={c.contractAddress}>
+                SC: {c.contractAddress.slice(0, 10)}…{c.contractAddress.slice(-6)}{c.chainId ? ` (${c.chainId})` : ''}
+              </span>
+            )}
+          </div>
         ),
     },
     {
@@ -1635,7 +1642,13 @@ export function AdminCertificatesPage() {
         <CardHeader className="items-center justify-between">
           <CardTitle>Quyền phát hành chứng nhận</CardTitle>
           <div className="flex items-center gap-2">
-            <Badge variant="outline">Polygon Amoy (testnet)</Badge>
+            <Badge variant="outline">
+              {state.certificates[0]?.chainId === 80002
+                ? 'Polygon Amoy (80002)'
+                : state.certificates[0]?.chainId === 31337
+                  ? 'Hardhat EVM (31337)'
+                  : 'EVM Blockchain'}
+            </Badge>
             <Button size="sm" variant="outline" onClick={() => setOpenGrant(true)}>
               <Plus /> Cấp quyền ví
             </Button>
@@ -1652,7 +1665,7 @@ export function AdminCertificatesPage() {
                 <span className="flex items-center gap-1.5 text-body font-semibold">
                   <Wallet className="size-4 text-primary" /> {issuer.label}
                 </span>
-                <span className="block truncate font-mono text-small text-muted-foreground" title={issuer.walletAddress}>{issuer.walletAddress}</span>
+                <span className="block break-all font-mono text-micro text-muted-foreground" title={issuer.walletAddress}>{issuer.walletAddress}</span>
                 <span className="text-small text-muted-foreground">Cấp ngày {formatDate(issuer.grantedAt)}</span>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <Badge variant={issuer.isActive ? 'success' : 'secondary'} dot>{issuer.isActive ? 'Đang hoạt động' : 'Đã thu hồi'}</Badge>
@@ -1684,7 +1697,13 @@ export function AdminCertificatesPage() {
             <Button size="sm" variant="outline" disabled={queueBusy} onClick={() => void processQueue()}>
               <RefreshCw className={queueBusy ? 'animate-spin' : undefined} /> Xử lý hàng đợi{queuedCount > 0 ? ` (${queuedCount})` : ''}
             </Button>
-            <Badge variant="outline">Polygon Amoy (testnet)</Badge>
+            <Badge variant="outline">
+              {state.certificates[0]?.chainId === 80002
+                ? 'Polygon Amoy (80002)'
+                : state.certificates[0]?.chainId === 31337
+                  ? 'Hardhat EVM (31337)'
+                  : 'EVM Blockchain'}
+            </Badge>
           </div>
         </CardHeader>
         <DataTable
@@ -2153,21 +2172,89 @@ export function AdminStatsPage() {
         <Card>
           <CardHeader className="items-center justify-between">
             <CardTitle>Thống kê OCR / trích xuất giấy tờ</CardTitle>
-            <Badge variant="outline">Modal GPU</Badge>
+            <Badge variant="outline">
+              {String(ocrStats?.activeProvider ?? '') === 'modal'
+                ? 'Modal GPU'
+                : String(ocrStats?.activeProvider ?? '') === 'gemini'
+                  ? 'Gemini Vision'
+                  : 'OCR'}
+            </Badge>
           </CardHeader>
-          <CardContent className="grid gap-2">
+          <CardContent className="grid gap-3">
             {ocrStats ? (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {Object.entries(ocrStats)
-                  .filter(([, v]) => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')
-                  .slice(0, 9)
-                  .map(([k, v]) => (
-                    <div key={k} className="rounded-lg border px-3 py-2">
-                      <div className="truncate text-micro text-muted-foreground">{k}</div>
-                      <div className="text-body font-semibold tabular-nums">{String(v)}</div>
+              <>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Tổng lượt quét</div>
+                    <div className="text-body font-semibold tabular-nums">{Number(ocrStats.totalJobs ?? 0)}</div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Đang chờ</div>
+                    <div className="text-body font-semibold tabular-nums">{Number(ocrStats.pendingJobs ?? 0)}</div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Thất bại</div>
+                    <div className={`text-body font-semibold tabular-nums ${Number(ocrStats.failedJobs ?? 0) > 0 ? 'text-destructive' : ''}`}>
+                      {Number(ocrStats.failedJobs ?? 0)}
                     </div>
-                  ))}
-              </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Độ trễ trung bình</div>
+                    <div className="text-body font-semibold tabular-nums">
+                      {ocrStats.avgLatencyMs != null && Number(ocrStats.avgLatencyMs) > 0
+                        ? `${(Number(ocrStats.avgLatencyMs) / 1000).toFixed(1)} giây`
+                        : '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Trúng bộ nhớ đệm</div>
+                    <div className="text-body font-semibold tabular-nums">{Number(ocrStats.cacheHits ?? 0)}</div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Nhà cung cấp</div>
+                    <div className="text-body font-semibold">
+                      {String(ocrStats.activeProvider ?? '') === 'modal'
+                        ? 'Modal GPU (L4/T4)'
+                        : String(ocrStats.activeProvider ?? '') === 'gemini'
+                          ? 'Gemini Vision'
+                          : String(ocrStats.activeProvider ?? 'Đang tắt')}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Mô hình</div>
+                    <div className="truncate font-mono text-small font-semibold" title={String(ocrStats.activeModelVersion ?? '')}>
+                      {String(ocrStats.activeModelVersion ?? '—')}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Đồng ý xử lý DL</div>
+                    <div className="text-body font-semibold">{ocrStats.consentRequired ? 'Bắt buộc' : 'Không bắt buộc'}</div>
+                  </div>
+                </div>
+                {Array.isArray(ocrStats.byTask) && ocrStats.byTask.length > 0 && (
+                  <div className="grid gap-1.5 border-t pt-2.5">
+                    {(ocrStats.byTask as Array<Record<string, unknown>>).map((row) => {
+                      const task = String(row.taskType ?? '');
+                      const label =
+                        task === 'BusinessLicense'
+                          ? 'Giấy phép kinh doanh (DN)'
+                          : task === 'AcceptanceLetter'
+                            ? 'Giấy tiếp nhận thực tập (SV)'
+                            : task === 'KbOcr'
+                              ? 'OCR Kho tri thức'
+                              : task;
+                      return (
+                        <div key={task} className="flex flex-wrap items-center justify-between gap-2 text-small">
+                          <span className="font-medium">{label}</span>
+                          <span className="text-muted-foreground tabular-nums">
+                            {Number(row.total ?? 0)} lượt · {Number(row.needsReview ?? 0)} cần rà soát · {Number(row.failed ?? 0)} lỗi
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             ) : (
               <p className="m-0 text-body text-muted-foreground">Chưa có dữ liệu thống kê OCR.</p>
             )}

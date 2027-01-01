@@ -244,7 +244,7 @@ export function VerifyPage() {
         <h1 className="m-0 mt-4 text-[clamp(1.6rem,3vw,2.25rem)] font-extrabold tracking-tight">Xác minh chứng nhận thực tập</h1>
         <p className="mx-auto mt-2 mb-0 max-w-2xl text-body leading-relaxed text-muted-foreground">
           Nhập mã chứng nhận trên file PDF hoặc quét mã QR. Hệ thống đối chiếu mã băm với bản ghi trên blockchain
-          Polygon Amoy (testnet) do Trường Đại học Đồng Tháp phát hành.
+          hợp đồng thông minh EVM do Trường Đại học Đồng Tháp phát hành.
         </p>
       </div>
 
@@ -393,7 +393,10 @@ export function VerifyPage() {
                           {result.contractAddress} (Polygon Amoy · ChainId 80002)
                         </a>
                       ) : (
-                        <span className="font-mono text-micro break-all">{result.contractAddress}</span>
+                        <span className="font-mono text-micro break-all">
+                          {result.contractAddress}
+                          {result.chainId ? ` (${result.chainId === 31337 ? 'Hardhat EVM' : 'EVM'} · ChainId ${result.chainId})` : ''}
+                        </span>
                       )
                     }
                   />
@@ -441,7 +444,7 @@ export function VerifyPage() {
           <CardHeader><CardTitle>Lưu ý khi xác minh</CardTitle></CardHeader>
           <CardContent className="grid gap-2 text-body text-muted-foreground">
             <p className="m-0 flex items-start gap-2"><Lock className="mt-0.5 size-4 flex-none text-primary" /> Chỉ dùng địa chỉ hợp đồng chính thức do Trường công bố.</p>
-            <p className="m-0 flex items-start gap-2"><Upload className="mt-0.5 size-4 flex-none text-primary" /> Hệ thống băm SHA-256 tệp gốc và đối chiếu trực tiếp với mã băm trên hợp đồng thông minh Polygon Amoy, không lưu nội dung file xác minh.</p>
+            <p className="m-0 flex items-start gap-2"><Upload className="mt-0.5 size-4 flex-none text-primary" /> Hệ thống băm SHA-256 tệp gốc và đối chiếu trực tiếp với mã băm trên hợp đồng thông minh, không lưu nội dung file xác minh.</p>
             <p className="m-0 flex items-start gap-2"><CircleHelp className="mt-0.5 size-4 flex-none text-primary" /> Cần hỗ trợ? Liên hệ Phòng Đào tạo hoặc Khoa quản lý thực tập.</p>
             <Button variant="outline" className="mt-1" asChild>
               <Link to="/dang-nhap">Tôi là sinh viên, xem chứng nhận của tôi <ArrowRight /></Link>
