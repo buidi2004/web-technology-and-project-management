@@ -5,7 +5,7 @@ public sealed class DocumentExtractionOptions
 {
     public const string SectionName = "DocumentExtraction";
 
-    /// <summary>"disabled" (mặc định fail-closed, không mock), "modal" (GPU L4 zero-retention), "gemini" (Gemini Vision API) hoặc "hybrid" (kết hợp Gemini + Modal kèm fallback tự động).</summary>
+    /// <summary>"disabled" (mặc định fail-closed, không mock), "modal" (GPU L4 zero-retention) hoặc "gemini" (Gemini Vision API).</summary>
     public string Provider { get; set; } = "disabled";
     /// <summary>URL endpoint đồng bộ trên Modal (gọi từ BackgroundService, không mất state khi scale-to-zero).</summary>
     public string ModalEndpoint { get; set; } = "";
