@@ -5,6 +5,13 @@ on:
     branches:
       - main
       - develop
+      - "feat/**"
+      - "feature/**"
+      - "fix/**"
+      - "chore/**"
+      - "docs/**"
+      - "test/**"
+      - "hotfix/**"
   pull_request:
     branches:
       - main
@@ -16,16 +23,18 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
   packages: write
+  pull-requests: write
 
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/internship-api
+  FRONTEND_URL: https://dthu-internship.netlify.app
 
 jobs:
   # =====================================================================
-  # STAGE 0: Entry & Pipeline Context (Root of DAG tree)
+  # STAGE 0: Entry & Pipeline Context (Root of DAG Tree)
   # =====================================================================
   changes:
     name: "0. Prepare & Scope"
@@ -33,31 +42,67 @@ jobs:
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
       branch_tag: ${{ steps.meta.outputs.branch_tag }}
+      push_ghcr: ${{ steps.meta.outputs.push_ghcr }}
       deploy_enabled: ${{ steps.meta.outputs.deploy_enabled }}
+      is_sub_branch: ${{ steps.meta.outputs.is_sub_branch }}
+      is_develop_push: ${{ steps.meta.outputs.is_develop_push }}
+      is_pr_to_develop: ${{ steps.meta.outputs.is_pr_to_develop }}
+      is_backsync: ${{ steps.meta.outputs.is_backsync }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Compute pipeline metadata
         id: meta
         run: |
           SHORT_SHA="${GITHUB_SHA::12}"
           echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          COMMIT_MSG="$(git log -1 --pretty=%B || true)"
+          IS_BACKSYNC="false"
+          if echo "$COMMIT_MSG" | grep -q '\[back-sync\]'; then
+            IS_BACKSYNC="true"
+          fi
+          echo "is_backsync=${IS_BACKSYNC}" >> "$GITHUB_OUTPUT"
+
+          PUSH_GHCR="false"
+          DEPLOY_ENABLED="false"
+          IS_SUB_BRANCH="false"
+          IS_DEVELOP_PUSH="false"
+          IS_PR_TO_DEVELOP="false"
+
           if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
             echo "branch_tag=latest" >> "$GITHUB_OUTPUT"
             if [ "${GITHUB_EVENT_NAME}" = "push" ] || [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-              echo "deploy_enabled=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
+              PUSH_GHCR="true"
+              DEPLOY_ENABLED="true"
             fi
           elif [ "${GITHUB_REF}" = "refs/heads/develop" ]; then
             echo "branch_tag=develop" >> "$GITHUB_OUTPUT"
-            echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
-          else
+            if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+              PUSH_GHCR="true"
+              IS_DEVELOP_PUSH="true"
+            fi
+          elif [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
             echo "branch_tag=pr-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
-            echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
+            if [ "${GITHUB_BASE_REF}" = "develop" ]; then
+              IS_PR_TO_DEVELOP="true"
+            fi
+          else
+            echo "branch_tag=branch-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+            if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+              IS_SUB_BRANCH="true"
+            fi
           fi
-          echo "Ref=${GITHUB_REF} Event=${GITHUB_EVENT_NAME} SHA=${SHORT_SHA}"
+
+          echo "push_ghcr=${PUSH_GHCR}" >> "$GITHUB_OUTPUT"
+          echo "deploy_enabled=${DEPLOY_ENABLED}" >> "$GITHUB_OUTPUT"
+          echo "is_sub_branch=${IS_SUB_BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "is_develop_push=${IS_DEVELOP_PUSH}" >> "$GITHUB_OUTPUT"
+          echo "is_pr_to_develop=${IS_PR_TO_DEVELOP}" >> "$GITHUB_OUTPUT"
+          echo "Ref=${GITHUB_REF} Event=${GITHUB_EVENT_NAME} Base=${GITHUB_BASE_REF:-n/a} SHA=${SHORT_SHA} BackSync=${IS_BACKSYNC}"
 
   # =====================================================================
-  # STAGE 1: Parallel Build & Static Quality Checks (5 branches)
+  # STAGE 1: Parallel Build & Static Quality Fan-Out (6 branches)
   # =====================================================================
   backend-build:
     name: "1A. Backend Build (.NET 10)"
@@ -135,6 +180,23 @@ jobs:
       - name: Compile & Test
         run: npm test
 
+  ai-worker-check:
+    name: "1E. AI Worker (Python OCR)"
+    needs: [changes]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Syntax check (py_compile)
+        run: python3 -m py_compile *.py
+      - name: Run OCR logic unit tests
+        run: python3 -m unittest test_worker_logic.py -v
+
   docs-check:
     name: "Docs Integrity"
     needs: [changes]
@@ -181,7 +243,7 @@ jobs:
           PY
 
   # =====================================================================
-  # STAGE 2: Parallel Backend Unit Tests & Docker Build (3 branches)
+  # STAGE 2: Deep Quality, Security & Container Build (4 parallel branches)
   # =====================================================================
   unit-domain:
     name: "2A. Unit Test (Domain)"
@@ -213,15 +275,70 @@ jobs:
       - name: Run Application Unit Tests
         run: dotnet test tests/Internship.Application.UnitTests/Internship.Application.UnitTests.csproj -c Release --verbosity minimal
 
+  security-scan:
+    name: "2C. Security & Zero-Mock Scan"
+    needs: [changes, backend-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Zero-Mock in production backend
+        run: |
+          MOCKS="$(find backend/src -iname '*mock*.cs' -o -iname '*fake*.cs' || true)"
+          if [ -n "$MOCKS" ]; then
+            echo "::error::Mock/Fake classes found in production code:"
+            echo "$MOCKS"
+            exit 1
+          fi
+          echo "OK: 0 Mock/Fake source files in backend/src"
+      - name: Secret & private key scan
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, sys
+          patterns = [
+              ("Private Key PEM", re.compile(r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----")),
+              ("Google AI Key", re.compile(r"AIza[0-9A-Za-z\-_]{35}")),
+              ("Modal Token Secret", re.compile(r"\b(as|ws)-[A-Za-z0-9]{20,}\b")),
+              ("GitHub PAT", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
+              ("OpenAI Key", re.compile(r"\bsk-[A-Za-z0-9]{32,}\b")),
+          ]
+          files = subprocess.check_output(["git", "ls-files"]).decode().splitlines()
+          hits = []
+          for path in files:
+              if path.endswith((".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".pdf", ".woff2", ".dll", ".exe", ".lock")):
+                  continue
+              try:
+                  with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                      txt = f.read()
+              except OSError:
+                  continue
+              for label, pat in patterns:
+                  if pat.search(txt):
+                      hits.append((path, label))
+          if hits:
+              for p, lbl in hits:
+                  print(f"::error file={p}::Potential leaked secret ({lbl})")
+              sys.exit(1)
+          print(f"OK: scanned {len(files)} tracked files, 0 secret leaks")
+          PY
+      - name: Verify appsettings PrivateKey is empty
+        run: |
+          python3 - <<'PY'
+          import json
+          cfg = json.load(open("backend/src/Internship.Api/appsettings.json", encoding="utf-8"))
+          pk = cfg.get("Blockchain", {}).get("PrivateKey", "")
+          assert pk == "", "Blockchain:PrivateKey must be empty in appsettings.json"
+          print("OK: Blockchain:PrivateKey is empty")
+          PY
+
   docker-backend:
-    name: "2C. Docker Build & Push (GHCR)"
+    name: "2D. Docker Build & Push (GHCR)"
     needs: [changes, backend-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
+        if: needs.changes.outputs.push_ghcr == 'true'
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -233,7 +350,7 @@ jobs:
           context: backend
           file: backend/Dockerfile
           platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' }}
+          push: ${{ needs.changes.outputs.push_ghcr == 'true' }}
           tags: |
             ${{ env.IMAGE_NAME }}:${{ needs.changes.outputs.image_tag }}
             ${{ env.IMAGE_NAME }}:${{ needs.changes.outputs.branch_tag }}
@@ -241,10 +358,10 @@ jobs:
           cache-to: type=gha,mode=max
 
   # =====================================================================
-  # STAGE 3: Full E2E Integration Gate (converges Stage 2)
+  # STAGE 3: Parallel E2E Integration Matrix (3 parallel branches)
   # =====================================================================
-  e2e-gate:
-    name: "Backend (.NET 10 Build & Test)"
+  e2e-tv3:
+    name: "3A. E2E Recruitment (TV3)"
     needs: [changes, unit-domain, unit-application, docker-backend]
     runs-on: ubuntu-latest
     steps:
@@ -259,30 +376,77 @@ jobs:
             S="$(docker inspect --format '{{.State.Health.Status}}' internship-sqlserver 2>/dev/null || echo starting)"
             Q="$(docker inspect --format '{{.State.Health.Status}}' internship-qdrant 2>/dev/null || echo starting)"
             if [ "$S" = "healthy" ] && [ "$Q" = "healthy" ]; then
-              echo "DB_AND_QDRANT_HEALTHY (attempt $i)"
+              echo "DB_AND_QDRANT_HEALTHY ($i)"
               break
             fi
             sleep 2
           done
-      - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Start API instances (PR uses local build; push uses GHCR image)
+      - name: Start API container
         env:
           IMAGE_TAG: ${{ needs.changes.outputs.image_tag }}
+          PUSH_GHCR: ${{ needs.changes.outputs.push_ghcr }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            docker build -t internship-api-ci:test backend
-            API_IMG="internship-api-ci:test"
-          else
+          if [ "$PUSH_GHCR" = "true" ]; then
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin >/dev/null
             API_IMG="${IMAGE_NAME}:${IMAGE_TAG}"
             docker pull "$API_IMG"
+          else
+            docker build -t internship-api-ci:test backend
+            API_IMG="internship-api-ci:test"
           fi
+          docker run -d --name api-tv3 --network host \
+            -e ASPNETCORE_ENVIRONMENT=Development \
+            -e Urls="http://127.0.0.1:5056" \
+            -e "ConnectionStrings__Default=Server=127.0.0.1,1433;Database=Internship_E2E_TV3;User Id=sa;Password=Internship@12345;TrustServerCertificate=True;Encrypt=False" \
+            -e Seed__Enabled=true \
+            -e Blockchain__UseSimulation=true \
+            -e Jwt__Key="ci-e2e-jwt-key-0123456789-0123456789-abcdefgh" \
+            "$API_IMG"
+          for i in $(seq 1 60); do
+            curl -sf "http://127.0.0.1:5056/health" >/dev/null 2>&1 && { echo "api-tv3 READY ($i)"; exit 0; }
+            sleep 2
+          done
+          docker logs api-tv3
+          exit 1
+      - name: Run TV3 E2E (Recruitment + Offer Terms + CV Guard)
+        run: TV3_API="http://127.0.0.1:5056/api" node backend/tests/e2e/recruitment-tv3.mjs
+      - name: Dump API logs on failure
+        if: failure()
+        run: docker logs --tail 100 api-tv3 || true
 
+  e2e-tv2-tv4-tv5:
+    name: "3B. E2E Core Workflows (TV2/4/5)"
+    needs: [changes, unit-domain, unit-application, docker-backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start SQL Server 2022 & Qdrant
+        run: |
+          docker compose up -d sqlserver qdrant
+          for i in $(seq 1 60); do
+            S="$(docker inspect --format '{{.State.Health.Status}}' internship-sqlserver 2>/dev/null || echo starting)"
+            Q="$(docker inspect --format '{{.State.Health.Status}}' internship-qdrant 2>/dev/null || echo starting)"
+            if [ "$S" = "healthy" ] && [ "$Q" = "healthy" ]; then
+              echo "DB_AND_QDRANT_HEALTHY ($i)"
+              break
+            fi
+            sleep 2
+          done
+      - name: Start API containers
+        env:
+          IMAGE_TAG: ${{ needs.changes.outputs.image_tag }}
+          PUSH_GHCR: ${{ needs.changes.outputs.push_ghcr }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$PUSH_GHCR" = "true" ]; then
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin >/dev/null
+            API_IMG="${IMAGE_NAME}:${IMAGE_TAG}"
+            docker pull "$API_IMG"
+          else
+            docker build -t internship-api-ci:test backend
+            API_IMG="internship-api-ci:test"
+          fi
           start_api() {
             local name="$1" port="$2" db="$3"
             docker run -d --name "$name" --network host \
@@ -300,55 +464,193 @@ jobs:
             docker logs "$name"
             return 1
           }
-
           start_api api-main 5055 Internship
-          start_api api-tv3  5056 Internship_E2E_TV3
           start_api api-tv4  5057 Internship_E2E_TV4
-      - name: Run TV3 E2E (Recruitment + Offer Terms + CV Guard)
-        run: TV3_API="http://127.0.0.1:5056/api" node backend/tests/e2e/recruitment-tv3.mjs
       - name: Run TV4 E2E (Real SQL Server)
         run: BASE="http://127.0.0.1:5057/api" DEMO_DB="Internship_E2E_TV4" python3 backend/tests/e2e/acceptance_tv4.py
-      - name: Run TV2, TV5, Cross-Module & Security E2E
+      - name: Run TV2, TV5 & Full-Flow E2E
         run: |
-          for s in acceptance_tv2.py acceptance_tv5.py acceptance_integration_tv2_tv4_tv5.py acceptance_full_tv1_tv2_tv4_tv5.py acceptance_security_edge_cases.py; do
+          BASE="http://127.0.0.1:5055/api" python3 backend/tests/e2e/acceptance_tv2.py
+          BASE="http://127.0.0.1:5055/api" python3 backend/tests/e2e/acceptance_tv5.py
+          BASE="http://127.0.0.1:5055/api" python3 backend/tests/e2e/acceptance_full_tv1_tv2_tv4_tv5.py
+      - name: Dump API logs on failure
+        if: failure()
+        run: |
+          docker logs --tail 100 api-main || true
+          docker logs --tail 100 api-tv4 || true
+
+  e2e-security:
+    name: "3C. E2E Cross-Module & Security"
+    needs: [changes, unit-domain, unit-application, docker-backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start SQL Server 2022 & Qdrant
+        run: |
+          docker compose up -d sqlserver qdrant
+          for i in $(seq 1 60); do
+            S="$(docker inspect --format '{{.State.Health.Status}}' internship-sqlserver 2>/dev/null || echo starting)"
+            Q="$(docker inspect --format '{{.State.Health.Status}}' internship-qdrant 2>/dev/null || echo starting)"
+            if [ "$S" = "healthy" ] && [ "$Q" = "healthy" ]; then
+              echo "DB_AND_QDRANT_HEALTHY ($i)"
+              break
+            fi
+            sleep 2
+          done
+      - name: Start API container
+        env:
+          IMAGE_TAG: ${{ needs.changes.outputs.image_tag }}
+          PUSH_GHCR: ${{ needs.changes.outputs.push_ghcr }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$PUSH_GHCR" = "true" ]; then
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin >/dev/null
+            API_IMG="${IMAGE_NAME}:${IMAGE_TAG}"
+            docker pull "$API_IMG"
+          else
+            docker build -t internship-api-ci:test backend
+            API_IMG="internship-api-ci:test"
+          fi
+          docker run -d --name api-sec --network host \
+            -e ASPNETCORE_ENVIRONMENT=Development \
+            -e Urls="http://127.0.0.1:5055" \
+            -e "ConnectionStrings__Default=Server=127.0.0.1,1433;Database=Internship;User Id=sa;Password=Internship@12345;TrustServerCertificate=True;Encrypt=False" \
+            -e Seed__Enabled=true \
+            -e Blockchain__UseSimulation=true \
+            -e Jwt__Key="ci-e2e-jwt-key-0123456789-0123456789-abcdefgh" \
+            "$API_IMG"
+          for i in $(seq 1 60); do
+            curl -sf "http://127.0.0.1:5055/health" >/dev/null 2>&1 && { echo "api-sec READY ($i)"; exit 0; }
+            sleep 2
+          done
+          docker logs api-sec
+          exit 1
+      - name: Run Integration & Security Regression E2E
+        run: |
+          for s in acceptance_integration_tv2_tv4_tv5.py acceptance_security_edge_cases.py; do
             echo "=== RUNNING $s ==="
             BASE="http://127.0.0.1:5055/api" python3 "backend/tests/e2e/$s"
           done
       - name: Dump API logs on failure
         if: failure()
-        run: |
-          for c in api-main api-tv3 api-tv4; do
-            echo "=== LOGS: $c ==="
-            docker logs --tail 100 "$c" || true
-          done
+        run: docker logs --tail 100 api-sec || true
 
   # =====================================================================
-  # STAGE 4: CI Quality Gate (converges all verification branches)
+  # STAGE 4: Required Backend Check Convergence (exact branch protection name)
+  # =====================================================================
+  backend-gate:
+    name: "Backend (.NET 10 Build & Test)"
+    needs: [unit-domain, unit-application, security-scan, docker-backend, e2e-tv3, e2e-tv2-tv4-tv5, e2e-security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm all backend, security & E2E checks passed
+        run: |
+          echo "All backend unit tests, zero-mock/secret scans, Docker build, and parallel E2E suites PASSED."
+
+  # =====================================================================
+  # STAGE 5: Unified CI Quality Gate
   # =====================================================================
   ci-summary:
-    name: "4. CI Quality Gate"
-    needs: [frontend-check, mobile-check, contracts-test, docs-check, e2e-gate]
+    name: "5. CI Quality Gate"
+    needs: [frontend-check, mobile-check, contracts-test, ai-worker-check, docs-check, backend-gate]
     runs-on: ubuntu-latest
     steps:
       - name: Write CI gate summary
         run: |
           {
-            echo "## CI Quality Gate — PASS"
+            echo "## 5. CI Quality Gate — PASS"
             echo ""
-            echo "| Stage | Job | Status |"
+            echo "| Branch | Check | Result |"
             echo "|---|---|---|"
             echo "| 1B | Frontend (oxlint + Vite build) | \`${{ needs.frontend-check.result }}\` |"
             echo "| 1C | Mobile (Expo TypeScript) | \`${{ needs.mobile-check.result }}\` |"
             echo "| 1D | Smart Contracts (Hardhat) | \`${{ needs.contracts-test.result }}\` |"
-            echo "| 1E | Docs & Mermaid | \`${{ needs.docs-check.result }}\` |"
-            echo "| 3  | E2E Gate (TV2/TV3/TV4/TV5/Security) | \`${{ needs.e2e-gate.result }}\` |"
+            echo "| 1E | AI Worker (Python OCR) | \`${{ needs.ai-worker-check.result }}\` |"
+            echo "| 1F | Docs & Mermaid | \`${{ needs.docs-check.result }}\` |"
+            echo "| 4  | Backend + Security + Parallel E2E | \`${{ needs.backend-gate.result }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # =====================================================================
-  # STAGE 5: CD Deploy Backend to ZCloudViet VPS (main branch only)
+  # STAGE 6: Automated Branch Promotion (feature/* -> develop -> main)
+  # =====================================================================
+  auto-merge-develop:
+    name: "6A. Auto-Merge → develop"
+    needs: [changes, ci-summary]
+    if: >-
+      (needs.changes.outputs.is_pr_to_develop == 'true' || needs.changes.outputs.is_sub_branch == 'true')
+      && needs.changes.outputs.is_backsync == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Auto-merge sub-branch into develop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IS_PR: ${{ needs.changes.outputs.is_pr_to_develop }}
+          HEAD_BRANCH: ${{ github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "$IS_PR" = "true" ] && [ -n "$PR_NUMBER" ]; then
+            echo "Merging PR #${PR_NUMBER} into develop..."
+            gh pr merge "$PR_NUMBER" --merge --auto || gh pr merge "$PR_NUMBER" --merge
+          else
+            EXISTING="$(gh pr list --state open --base develop --head "$HEAD_BRANCH" --json number --jq '.[0].number // empty')"
+            if [ -n "$EXISTING" ]; then
+              echo "Merging existing PR #${EXISTING} (${HEAD_BRANCH} -> develop)..."
+              gh pr merge "$EXISTING" --merge --auto || gh pr merge "$EXISTING" --merge
+            else
+              echo "Opening & merging PR (${HEAD_BRANCH} -> develop)..."
+              URL="$(gh pr create --base develop --head "$HEAD_BRANCH" --title "ci: auto-merge ${HEAD_BRANCH} into develop" --body "Auto-opened after CI Quality Gate PASS for \`${HEAD_BRANCH}\` (\`${GITHUB_SHA::12}\`).")"
+              echo "Created: $URL"
+              gh pr merge "$URL" --merge --auto || gh pr merge "$URL" --merge
+            fi
+          fi
+
+  auto-pr-main:
+    name: "6B. Auto-PR develop → main"
+    needs: [changes, ci-summary]
+    if: >-
+      needs.changes.outputs.is_develop_push == 'true'
+      && needs.changes.outputs.is_backsync == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Ensure PR develop → main exists with auto-merge enabled
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          AHEAD="$(git rev-list --count origin/main..origin/develop || echo 0)"
+          if [ "$AHEAD" -eq 0 ]; then
+            echo "develop is already in sync with main (0 commits ahead)."
+            exit 0
+          fi
+          echo "develop is ${AHEAD} commit(s) ahead of main."
+          EXISTING="$(gh pr list --state open --base main --head develop --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            echo "Reusing open PR #${EXISTING} (develop -> main)."
+            PR_REF="$EXISTING"
+          else
+            PR_REF="$(gh pr create --base main --head develop --title "chore(sync): auto-sync develop → main (${GITHUB_SHA::7})" --body "Automated promotion opened by CI/CD Pipeline after **5. CI Quality Gate** PASS on \`develop\` (\`${GITHUB_SHA::12}\`). Auto-merge waits for all 4 required checks on \`main\`.")"
+            echo "Created PR: $PR_REF"
+          fi
+          gh pr merge "$PR_REF" --auto --merge || echo "::notice::Could not enable auto-merge (waiting for required checks or manual review)."
+
+  # =====================================================================
+  # STAGE 7: CD Deploy Backend to ZCloudViet VPS (main branch only)
   # =====================================================================
   deploy-vps:
-    name: "5. Deploy BE to VPS"
+    name: "7. Deploy BE to VPS"
     needs: [changes, docker-backend, ci-summary]
     if: needs.changes.outputs.deploy_enabled == 'true'
     runs-on: ubuntu-latest
@@ -412,47 +714,89 @@ jobs:
           EOF
 
   # =====================================================================
-  # STAGE 6: Post-Deploy Live Smoke Verification
+  # STAGE 8: Post-Deploy Live Smoke Verification (VPS + Netlify FE)
   # =====================================================================
   smoke-verify:
-    name: "6. Smoke Verify (Live VPS)"
+    name: "8. Smoke Verify (Live VPS & FE)"
     needs: [deploy-vps]
     runs-on: ubuntu-latest
     steps:
-      - name: Check live public endpoints
+      - name: Check live VPS & Netlify HTTPS endpoints
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
         run: |
           set -euo pipefail
-          echo "Checking http://${VPS_HOST}/health"
+          echo "Checking VPS http://${VPS_HOST}/health"
           HEALTH="$(curl -sf --max-time 15 "http://${VPS_HOST}/health")"
           echo "Health: $HEALTH"
           echo "$HEALTH" | grep -q '"status":"ok"'
-          PERIODS_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://${VPS_HOST}/api/public/periods")"
-          JOBS_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://${VPS_HOST}/api/job-posts")"
-          echo "GET /api/public/periods -> ${PERIODS_CODE}"
-          echo "GET /api/job-posts -> ${JOBS_CODE}"
-          test "$PERIODS_CODE" -eq 200
-          test "$JOBS_CODE" -eq 200
+          for ep in /api/public/periods /api/job-posts /api/public/portal; do
+            CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://${VPS_HOST}${ep}")"
+            echo "VPS GET ${ep} -> ${CODE}"
+            test "$CODE" -eq 200
+          done
+          FE_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${FRONTEND_URL}/")"
+          FE_PROXY_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${FRONTEND_URL}/api/public/periods")"
+          echo "FE GET / -> ${FE_CODE}"
+          echo "FE Proxy GET /api/public/periods -> ${FE_PROXY_CODE}"
+          test "$FE_CODE" -eq 200
+          test "$FE_PROXY_CODE" -eq 200
 
   # =====================================================================
-  # STAGE 7: Final Pipeline Summary Report
+  # STAGE 9: Automated Back-Sync (main -> develop)
+  # =====================================================================
+  sync-main-to-develop:
+    name: "9. Sync main → develop"
+    needs: [changes, smoke-verify]
+    if: needs.changes.outputs.deploy_enabled == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: develop
+      - name: Fast-forward / merge main back into develop
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main develop
+          BEHIND="$(git rev-list --count origin/develop..origin/main || echo 0)"
+          if [ "$BEHIND" -eq 0 ]; then
+            echo "develop already contains all commits from main."
+            exit 0
+          fi
+          echo "Back-syncing ${BEHIND} commit(s) from main into develop..."
+          git checkout develop
+          git merge --no-edit -m "chore(sync): back-sync main (${GITHUB_SHA::7}) into develop [back-sync]" origin/main
+          git push origin develop
+
+  # =====================================================================
+  # STAGE 10: Final Pipeline Summary Report
   # =====================================================================
   pipeline-report:
-    name: "7. Pipeline Report"
+    name: "10. Pipeline Report"
     if: always()
-    needs: [changes, ci-summary, deploy-vps, smoke-verify]
+    needs: [changes, ci-summary, auto-merge-develop, auto-pr-main, deploy-vps, smoke-verify, sync-main-to-develop]
     runs-on: ubuntu-latest
     steps:
       - name: Publish final summary
         run: |
           {
-            echo "## CI/CD Pipeline Report"
+            echo "## 10. CI/CD Pipeline Report"
             echo ""
-            echo "- **Branch:** \`${GITHUB_REF_NAME}\`"
-            echo "- **Commit:** \`${GITHUB_SHA::12}\`"
-            echo "- **Image:** \`${{ env.IMAGE_NAME }}:${{ needs.changes.outputs.image_tag }}\`"
-            echo "- **CI Gate:** \`${{ needs.ci-summary.result }}\`"
-            echo "- **Deploy VPS:** \`${{ needs.deploy-vps.result }}\`"
-            echo "- **Smoke Verify:** \`${{ needs.smoke-verify.result }}\`"
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| **Branch** | \`${GITHUB_REF_NAME}\` |"
+            echo "| **Commit** | \`${GITHUB_SHA::12}\` |"
+            echo "| **Image** | \`${{ env.IMAGE_NAME }}:${{ needs.changes.outputs.image_tag }}\` |"
+            echo "| **Frontend URL** | ${FRONTEND_URL} |"
+            echo "| **5. CI Quality Gate** | \`${{ needs.ci-summary.result }}\` |"
+            echo "| **6A. Auto-Merge → develop** | \`${{ needs.auto-merge-develop.result }}\` |"
+            echo "| **6B. Auto-PR develop → main** | \`${{ needs.auto-pr-main.result }}\` |"
+            echo "| **7. Deploy BE to VPS** | \`${{ needs.deploy-vps.result }}\` |"
+            echo "| **8. Smoke Verify (VPS & FE)** | \`${{ needs.smoke-verify.result }}\` |"
+            echo "| **9. Sync main → develop** | \`${{ needs.sync-main-to-develop.result }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"

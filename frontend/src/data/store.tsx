@@ -285,6 +285,11 @@ function mapPeriod(period: Record<string, unknown>): Period {
     maxWeeks: cfg?.maxDurationWeeks != null ? Number(cfg.maxDurationWeeks) : undefined,
     minLogPercent: cfg?.minLogPercent != null ? Number(cfg.minLogPercent) : undefined,
     maxStudentsPerLecturer: cfg?.maxStudentsPerLecturer != null ? Number(cfg.maxStudentsPerLecturer) : undefined,
+    maxApplicationsPerStudent: cfg?.maxApplicationsPerStudent != null ? Number(cfg.maxApplicationsPerStudent) : undefined,
+    offerExpiryDays: cfg?.offerExpiryDays != null ? Number(cfg.offerExpiryDays) : undefined,
+    changeCompanyWindowWeeks: cfg?.changeCompanyWindowWeeks != null ? Number(cfg.changeCompanyWindowWeeks) : undefined,
+    evaluationOpenBeforeEndDays: cfg?.evaluationOpenBeforeEndDays != null ? Number(cfg.evaluationOpenBeforeEndDays) : undefined,
+    passScore: cfg?.passScore != null ? Number(cfg.passScore) : undefined,
     weights: {
       company: Number((cw * 100).toFixed(8)),
       process: Number((pw * 100).toFixed(8)),
@@ -322,6 +327,11 @@ function periodRequest(input: Omit<Period, 'id' | 'status'>) {
       minLogPercent: input.minLogPercent ?? 80,
       maxStudentsPerLecturer: input.maxStudentsPerLecturer ?? 15,
       maxReviewStudents: input.maxReviewStudents ?? 15,
+      ...(input.maxApplicationsPerStudent != null ? { maxApplicationsPerStudent: input.maxApplicationsPerStudent } : {}),
+      ...(input.offerExpiryDays != null ? { offerExpiryDays: input.offerExpiryDays } : {}),
+      ...(input.changeCompanyWindowWeeks != null ? { changeCompanyWindowWeeks: input.changeCompanyWindowWeeks } : {}),
+      ...(input.evaluationOpenBeforeEndDays != null ? { evaluationOpenBeforeEndDays: input.evaluationOpenBeforeEndDays } : {}),
+      ...(input.passScore != null ? { passScore: input.passScore } : {}),
       companyWeight: weights.company / 100,
       processWeight: weights.process / 100,
       reportWeight: weights.report / 100,
@@ -355,15 +365,19 @@ function mapApplication(a: Record<string, unknown>): Application {
     companyName: String(a.companyName ?? ''),
     interviewAt: a.interviewAt ? String(a.interviewAt) : undefined,
     interviewLocation: a.interviewLocation ? String(a.interviewLocation) : undefined,
+    interviewNote: a.interviewNote ? String(a.interviewNote) : undefined,
+    rejectionReason: a.rejectionReason ? String(a.rejectionReason) : undefined,
+    studentName: a.studentName ? String(a.studentName) : undefined,
+    studentCode: a.studentCode ? String(a.studentCode) : undefined,
+    major: a.major ? String(a.major) : undefined,
+    credits: a.credits != null ? Number(a.credits) : undefined,
+    skills: a.skills ? String(a.skills).split(',').map((s) => s.trim()).filter(Boolean) : undefined,
     cvName: a.cvUrl ? String(a.cvUrl).split('/').pop() ?? 'CV.pdf' : 'CV.pdf',
     coverLetter: String(a.coverLetter ?? ''),
     status,
     appliedAt: String(a.createdAt ?? new Date().toISOString()),
     updatedAt,
-    offerExpiresAt:
-      status === 'offer'
-        ? String(a.offerExpiresAt ?? new Date(new Date(updatedAt).getTime() + 72 * 60 * 60 * 1000).toISOString())
-        : undefined,
+    offerExpiresAt: status === 'offer' && a.offerExpiresAt ? String(a.offerExpiresAt) : undefined,
     note: a.rejectionReason ? String(a.rejectionReason) : a.interviewNote ? String(a.interviewNote) : a.decisionReason ? String(a.decisionReason) : undefined,
     offerPositionTitle: a.offerPositionTitle ? String(a.offerPositionTitle) : undefined,
     offerMentorUserId: a.offerMentorUserId ? String(a.offerMentorUserId) : undefined,
@@ -395,13 +409,21 @@ function mapInternship(i: Record<string, unknown>): Internship {
     code: String(i.id).slice(0, 8).toUpperCase(),
     studentId: String(i.studentId),
     periodId: String(i.periodId),
+    periodName: i.periodName ? String(i.periodName) : undefined,
+    type: i.type ? (String(i.type).toUpperCase() as InternshipType) : undefined,
     companyId: i.companyId ? String(i.companyId) : undefined,
     companyName: i.companyName ? String(i.companyName) : undefined,
     companyTaxCode: i.companyTaxCode ? String(i.companyTaxCode) : undefined,
     workAddress: i.workAddress ? String(i.workAddress) : undefined,
     acceptanceLetterUrl: i.acceptanceLetterUrl ? String(i.acceptanceLetterUrl) : undefined,
     lecturerId: i.lecturerId ? String(i.lecturerId) : undefined,
+    lecturerName: i.lecturerName ? String(i.lecturerName) : undefined,
     reviewerId: i.reviewerId ? String(i.reviewerId) : undefined,
+    reviewerName: i.reviewerName ? String(i.reviewerName) : undefined,
+    studentClassName: i.studentClassName ? String(i.studentClassName) : undefined,
+    totalWeeks: i.totalWeeks != null ? Number(i.totalWeeks) : undefined,
+    createdAt: i.createdAt ? String(i.createdAt) : undefined,
+    reviewNote: i.reviewNote ? String(i.reviewNote) : undefined,
     source: src.includes('offer') || src.includes('app') ? 'application' : src.includes('faculty') || src.includes('school') ? 'assigned' : 'self',
     position: String(i.positionTitle ?? ''),
     mentorName: String(i.mentorName ?? ''),
@@ -477,6 +499,9 @@ function mapReport(r: Record<string, unknown>): Report {
     type: String(r.type ?? 'Proposal').toLowerCase() === 'finalreport' ? 'final' : 'outline',
     fileName: String(r.fileName ?? 'bao-cao.pdf'),
     fileUrl: r.fileUrl ? String(r.fileUrl) : undefined,
+    fileSizeBytes: r.fileSizeBytes != null ? Number(r.fileSizeBytes) : undefined,
+    fileSha256: r.fileSha256 ? String(r.fileSha256) : undefined,
+    isLocked: r.isLocked != null ? Boolean(r.isLocked) : undefined,
     version: Number(r.version ?? 1),
     submittedAt: String(r.createdAt ?? r.submittedAt ?? new Date().toISOString()),
     status: statusMap[st] ?? 'pending',
@@ -507,6 +532,7 @@ function mapEvaluation(e: Record<string, unknown>): Evaluation {
     score: Number(e.score ?? e.totalScore ?? 0),
     comment: String(e.comment ?? ''),
     signedFileUrl: e.signedFileUrl ? String(e.signedFileUrl) : undefined,
+    isDraft: e.isDraft != null ? Boolean(e.isDraft) : undefined,
     locked: Boolean(e.isLocked),
     submittedAt: String(e.submittedAt ?? e.updatedAt ?? e.createdAt ?? new Date().toISOString()),
   };
@@ -541,6 +567,8 @@ function mapCertificate(c: Record<string, unknown>): Certificate {
     retryCount: c.retryCount != null ? Number(c.retryCount) : undefined,
     replacedBy: c.replacedById ? String(c.replacedById) : undefined,
     issuedAt: String(c.confirmedAt ?? c.createdAt ?? new Date().toISOString()),
+    revokedAt: c.revokedAt ? String(c.revokedAt) : undefined,
+    fileUrl: c.fileUrl ? String(c.fileUrl) : undefined,
     reason: c.revokeReason ? String(c.revokeReason) : undefined,
     verifyUrl: c.verifyUrl ? String(c.verifyUrl) : undefined,
   };
@@ -556,14 +584,20 @@ function finalScoreOf(state: AppState, internship: Internship): number | undefin
   const period = state.periods.find((p) => p.id === internship.periodId);
   if (!company) return undefined;
 
+  const w = period?.weights;
+  const cw = (w?.company ?? (period?.type === 'TTTN' ? 30 : 40)) / 100;
+  const pw = (w?.process ?? (period?.type === 'TTTN' ? 0 : 20)) / 100;
+  const rw = (w?.report ?? (period?.type === 'TTTN' ? 30 : 40)) / 100;
+  const rvw = (w?.reviewer ?? (period?.type === 'TTTN' ? 40 : 0)) / 100;
+
   if (period?.type === 'TTTN') {
     if (reviewer && report) {
-      return Math.round((company.score * 0.3 + report.score * 0.3 + reviewer.score * 0.4) * 10) / 10;
+      return Math.round((company.score * cw + report.score * rw + reviewer.score * rvw) * 10) / 10;
     }
     return undefined;
   }
   if (process && report) {
-    return Math.round((company.score * 0.4 + process.score * 0.2 + report.score * 0.4) * 10) / 10;
+    return Math.round((company.score * cw + process.score * pw + report.score * rw) * 10) / 10;
   }
   return undefined;
 }
@@ -579,6 +613,19 @@ async function loadJobSummary(admin = false) {
     result.items.push(...next.items);
   }
   return result.items as Record<string, unknown>[];
+}
+
+async function loadAllInternships() {
+  const pageSize = 200;
+  const first = await api.internships(`?pageSize=${pageSize}`);
+  const items = [...first.items];
+  const pages = Math.ceil(first.total / pageSize);
+  for (let page = 2; page <= pages; page++) {
+    const next = await api.internships(`?pageSize=${pageSize}&page=${page}`);
+    if (!next.items.length) break;
+    items.push(...next.items);
+  }
+  return { items, total: first.total, page: 1, pageSize };
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -608,8 +655,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           };
         }),
       }));
-    }).catch(() => {
-      // Notification API unavailable; keep the current cache until the next refresh.
+    }).catch((err: unknown) => {
+      console.warn('[notifications] Auto-refresh failed:', err);
     });
     return () => { mounted = false; };
   }, [session]);
@@ -687,11 +734,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const rawStats = portalRes.stats;
       const mappedStats: PortalStats | undefined = rawStats
         ? {
-            verifiedCompanies: Number(rawStats.verifiedCompanies ?? mappedCompanies.length),
-            openJobs: Number(rawStats.openJobs ?? mappedJobs.length),
+            verifiedCompanies: Number(rawStats.verifiedCompanies ?? 0),
+            openJobs: Number(rawStats.openJobs ?? 0),
             activeInternships: Number(rawStats.activeInternships ?? 0),
             completedInternships: Number(rawStats.completedInternships ?? 0),
-            onTrackRatePercent: Number(rawStats.onTrackRatePercent ?? 100),
+            onTrackRatePercent: Number(rawStats.onTrackRatePercent ?? 0),
             kbDocumentCount: Number(rawStats.kbDocumentCount ?? 0),
           }
         : undefined;
@@ -706,8 +753,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         gallery: mappedGallery,
         portalStats: mappedStats ?? prev.portalStats,
       }));
-    } catch {
-      // ignore initial public network error
+    } catch (err) {
+      console.warn('[hydratePublic] Failed to load public portal data:', err);
     }
   }, []);
 
@@ -716,6 +763,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (role?: Role, uid?: string, memberRole?: string, verification?: string) => {
       const recruiter = memberRole !== 'Mentor' && verification === 'Verified';
       if (!role || !uid || !getAccessToken()) return;
+
+      const loadErrors: string[] = [];
+      const track = <T,>(label: string, p: Promise<T>, fallback: T): Promise<T> =>
+        p.catch((err: unknown) => {
+          console.warn(`[loadSessionData] ${label} failed:`, err);
+          loadErrors.push(label);
+          return fallback;
+        });
 
       const [
         internRes,
@@ -728,18 +783,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         laggingRes,
         pendingLogsRes,
       ] = await Promise.all([
-        api.internships('?pageSize=200').catch(() => ({ items: [], total: 0, page: 1, pageSize: 200 })),
-        api.notifications(false, 50).catch(() => ({ items: [], unread: 0 })),
-        api.certificates().catch(() => []),
-        role !== 'employer' ? api.changeRequests().catch(() => []) : Promise.resolve([]),
-        api.periods().catch(() => []),
-        loadJobSummary(role === 'admin').catch(() => []),
-        role === 'admin' ? api.issuers().catch(() => []) : Promise.resolve([]),
+        track('hồ sơ thực tập', loadAllInternships(), { items: [], total: 0, page: 1, pageSize: 200 }),
+        track('thông báo', api.notifications(false, 50), { items: [], unread: 0 }),
+        track('chứng nhận', api.certificates(), []),
+        role !== 'employer' ? track('yêu cầu đổi/hủy', api.changeRequests(), []) : Promise.resolve([]),
+        track('đợt thực tập', api.periods(), []),
+        track('tin tuyển dụng', loadJobSummary(role === 'admin'), []),
+        role === 'admin' ? track('ví cấp phát', api.issuers(), []) : Promise.resolve([]),
         role === 'lecturer' || role === 'admin'
-          ? api.laggingStudents().catch(() => [] as LaggingStudentItem[])
+          ? track('cảnh báo chậm tiến độ', api.laggingStudents(), [] as LaggingStudentItem[])
           : Promise.resolve([] as LaggingStudentItem[]),
-        role === 'lecturer' ? api.pendingLogs().catch(() => []) : Promise.resolve([]),
+        role === 'lecturer' ? track('nhật ký chờ duyệt', api.pendingLogs(), []) : Promise.resolve([]),
       ]);
+      if (loadErrors.length > 0) {
+        notify(`Không tải được một số dữ liệu từ máy chủ: ${loadErrors.slice(0, 3).join(', ')}${loadErrors.length > 3 ? ` (+${loadErrors.length - 3})` : ''}.`, 'destructive');
+      }
 
       const rawInternships = internRes.items as Array<Record<string, unknown>>;
       const mappedInternships = rawInternships.map(mapInternship);
@@ -765,9 +823,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Hydrate logs, reports, evaluations, meetings for visible internships (skip calls not possible for status, cap concurrency at 6)
+      // Hydrate logs, reports, evaluations, meetings for visible internships (prioritize active/grading/pending, cap concurrency at 6)
+      const hydratedTargets = mappedInternships.slice(0, 60);
+      if (mappedInternships.length > 60) {
+        console.warn(`[loadSessionData] Hydrating details for first 60/${mappedInternships.length} internships.`);
+      }
       const detailLists = await mapWithConcurrency(
-        mappedInternships.slice(0, 40),
+        hydratedTargets,
         6,
         async (i) => {
           const skipAll = i.status === 'draft' || i.status === 'rejected';
@@ -880,13 +942,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       let adminKb: KbDocument[] | null = null;
 
       if (role === 'student') {
-        const mineApps = (await api.applications().catch(() => [])) as Array<Record<string, unknown>>;
+        const mineApps = (await track('đơn ứng tuyển', api.applications(), [])) as Array<Record<string, unknown>>;
         mappedApps = mineApps.map(mapApplication);
       } else if (role === 'employer') {
         const [coApps, myJobs, myCo] = await Promise.all([
-          recruiter ? api.companyApplications().catch(() => []) : [],
-          recruiter ? api.myJobPosts().catch(() => []) : [],
-          api.myCompany().catch(() => null),
+          recruiter ? track('đơn ứng tuyển DN', api.companyApplications(), []) : [],
+          recruiter ? track('tin tuyển dụng DN', api.myJobPosts(), []) : [],
+          track('hồ sơ doanh nghiệp', api.myCompany(), null),
         ]);
         mappedApps = (coApps as Array<Record<string, unknown>>).map(mapApplication);
         for (const a of coApps as Array<Record<string, unknown>>) {
@@ -904,13 +966,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (myCo) extraCompanies = [mapCompany(myCo as Record<string, unknown>)];
       } else if (role === 'admin') {
         const [coRes, pendingJobs, lects, usersRes, newsRes, galRes, kbRes] = await Promise.all([
-          api.companies('?pageSize=500').catch(() => ({ items: [] })),
-          api.pendingJobPosts().catch(() => []),
-          api.adminLecturers().catch(() => []),
-          loadAdminUsers().catch(() => ({ items: [] })),
-          api.adminNews().catch(() => null),
-          api.adminGallery().catch(() => null),
-          api.kbDocuments().catch(() => null),
+          track('doanh nghiệp', api.companies('?pageSize=500'), { items: [], total: 0, page: 1, pageSize: 500 }),
+          track('tin chờ duyệt', api.pendingJobPosts(), []),
+          track('giảng viên', api.adminLecturers(), []),
+          track('người dùng', loadAdminUsers(), { items: [] }),
+          track('tin tức cổng', api.adminNews(), null),
+          track('thư viện ảnh', api.adminGallery(), null),
+          track('kho tri thức', api.kbDocuments(), null),
         ]);
         if (Array.isArray(kbRes)) adminKb = kbRes.map(mapKbDocument);
         extraCompanies = (coRes.items as Array<Record<string, unknown>>).map(mapCompany);
@@ -1053,7 +1115,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [],
+    [notify],
   );
 
   const refreshAll = useCallback(
@@ -1533,7 +1595,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await runMutation(async () => {
         await api.companyRegister({
           name: input.name,
-          email: input.contactEmail,
           proofDocumentUrl: input.proof ? (await api.upload(input.proof, 'company')).url : undefined,
           taxCode: input.taxCode,
           address: input.address,

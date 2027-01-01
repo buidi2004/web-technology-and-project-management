@@ -30,7 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useStore } from '@/data/store';
 import type { AdminStatsDto, Certificate, Company, Internship, Issuer, JobPost, Period } from '@/data/types';
 import { api } from '@/lib/api';
-import { formatDate, formatScore, roleLabels } from '@/lib/format';
+import { formatDate, formatDateTime, formatScore, roleLabels } from '@/lib/format';
 import { criteriaTemplates } from '@/lib/rubric';
 import { gradeLabel } from '@/features/student/StudentPages';
 
@@ -55,6 +55,11 @@ const emptyPeriod = {
   minLogPercent: 80,
   maxStudentsPerLecturer: 15,
   maxReviewStudents: 15,
+  maxApplicationsPerStudent: 5,
+  offerExpiryDays: 3,
+  changeCompanyWindowWeeks: 2,
+  evaluationOpenBeforeEndDays: 7,
+  passScore: 5,
   weightCompany: 40,
   weightProcess: 20,
   weightReport: 40,
@@ -181,6 +186,11 @@ export function AdminPeriodsPage() {
                 minLogPercent: p.minLogPercent ?? 80,
                 maxStudentsPerLecturer: p.maxStudentsPerLecturer ?? 15,
                 maxReviewStudents: p.maxReviewStudents ?? 15,
+                maxApplicationsPerStudent: p.maxApplicationsPerStudent ?? 5,
+                offerExpiryDays: p.offerExpiryDays ?? 3,
+                changeCompanyWindowWeeks: p.changeCompanyWindowWeeks ?? 2,
+                evaluationOpenBeforeEndDays: p.evaluationOpenBeforeEndDays ?? 7,
+                passScore: p.passScore ?? 5,
                 weightCompany: p.weights?.company ?? (p.type === 'TTTN' ? 30 : 40),
                 weightProcess: p.weights?.process ?? (p.type === 'TTTN' ? 0 : 20),
                 weightReport: p.weights?.report ?? (p.type === 'TTTN' ? 30 : 40),
@@ -277,6 +287,21 @@ export function AdminPeriodsPage() {
             </Field>
             <Field label="Trần SV / GVPB" htmlFor="per-max-pb">
               <Input id="per-max-pb" type="number" min={1} value={values.maxReviewStudents} onChange={(e) => set('maxReviewStudents', Number(e.target.value))} />
+            </Field>
+            <Field label="Đơn ứng tuyển tối đa / SV" htmlFor="per-max-app">
+              <Input id="per-max-app" type="number" min={1} value={values.maxApplicationsPerStudent} onChange={(e) => set('maxApplicationsPerStudent', Number(e.target.value))} />
+            </Field>
+            <Field label="Hạn phản hồi Offer (ngày)" htmlFor="per-offer-days">
+              <Input id="per-offer-days" type="number" min={1} value={values.offerExpiryDays} onChange={(e) => set('offerExpiryDays', Number(e.target.value))} />
+            </Field>
+            <Field label="Cửa sổ đổi DN (tuần)" htmlFor="per-change-wk">
+              <Input id="per-change-wk" type="number" min={0} value={values.changeCompanyWindowWeeks} onChange={(e) => set('changeCompanyWindowWeeks', Number(e.target.value))} />
+            </Field>
+            <Field label="Mở phiếu DN trước kết thúc (ngày)" htmlFor="per-eval-days">
+              <Input id="per-eval-days" type="number" min={0} value={values.evaluationOpenBeforeEndDays} onChange={(e) => set('evaluationOpenBeforeEndDays', Number(e.target.value))} />
+            </Field>
+            <Field label="Điểm đạt tối thiểu" htmlFor="per-pass-score">
+              <Input id="per-pass-score" type="number" min={0} max={10} step="0.1" value={values.passScore} onChange={(e) => set('passScore', Number(e.target.value))} />
             </Field>
             <div className="grid grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-4">
               <Field label="% DN" htmlFor="w-co">
@@ -863,8 +888,12 @@ export function AdminCompaniesPage() {
               entityId={ocrCompany.id}
               canTrigger
               onTrigger={async () => {
-                await api.extractCompanyProof(ocrCompany.id);
-                notify('Đã kích hoạt job OCR đối chiếu GPKD.', 'info');
+                try {
+                  await api.extractCompanyProof(ocrCompany.id);
+                  notify('Đã kích hoạt job OCR đối chiếu GPKD.', 'info');
+                } catch (err) {
+                  notify(err instanceof Error ? err.message : 'Không thể kích hoạt job OCR đối chiếu GPKD.', 'destructive');
+                }
               }}
             />
           )}
@@ -1863,17 +1892,32 @@ export function AdminCertificatesPage() {
 /* ------------------------------------------------------------------ */
 
 export function AdminStatsPage() {
-  const { state } = useStore();
+  const { state, notify } = useStore();
   const [periodId, setPeriodId] = useState('');
   const [remoteStats, setRemoteStats] = useState<AdminStatsDto | null>(null);
+  const [failedEmails, setFailedEmails] = useState<Array<{ id: string; notificationId: string; email: string; title: string; attemptCount: number; lastAttemptAt: string | null }>>([]);
+  const [ocrStats, setOcrStats] = useState<Record<string, unknown> | null>(null);
+  const [retryingEmailId, setRetryingEmailId] = useState<string | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
   const [statsError, setStatsError] = useState('');
 
   const loadStats = useCallback(async (pid: string) => {
     setLoadingStats(true);
     try {
-      const res = (await api.adminStats(pid || undefined)) as AdminStatsDto;
+      const [res, emailsRes, extRes] = await Promise.all([
+        api.adminStats(pid || undefined) as Promise<AdminStatsDto>,
+        api.failedEmailDeliveries(20).catch((err: unknown) => {
+          console.warn('[AdminStatsPage] failedEmailDeliveries error:', err);
+          return [];
+        }),
+        api.extractionStats().catch((err: unknown) => {
+          console.warn('[AdminStatsPage] extractionStats error:', err);
+          return null;
+        }),
+      ]);
       setRemoteStats(res);
+      setFailedEmails(emailsRes);
+      setOcrStats(extRes);
       setStatsError('');
     } catch {
       setRemoteStats(null);
@@ -2035,20 +2079,101 @@ export function AdminStatsPage() {
       <Card>
         <CardHeader><CardTitle>Doanh nghiệp tiếp nhận nhiều nhất</CardTitle></CardHeader>
         <CardContent className="grid gap-2">
-          {byCompany.map(({ company, count, jobs }) => (
-            <div key={company.id} className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
-              <span className="grid size-8 flex-none place-items-center rounded-md bg-accent text-small font-bold text-primary">{company.logoText}</span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-body font-semibold">{company.name}</div>
-                <div className="text-small text-muted-foreground">{company.field}</div>
-              </div>
-              <Badge variant="outline">{jobs} tin</Badge>
-              <Badge variant="info">{count} thực tập sinh</Badge>
-              <CompanyStatusBadge status={company.status} />
-            </div>
-          ))}
+          {remoteStats?.topCompanies?.length
+            ? remoteStats.topCompanies.map((item) => (
+                <div key={item.key} className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
+                  <span className="grid size-8 flex-none place-items-center rounded-md bg-accent text-small font-bold text-primary">
+                    {item.key.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-body font-semibold">{item.key}</div>
+                  </div>
+                  <Badge variant="info">{item.count} thực tập sinh</Badge>
+                </div>
+              ))
+            : byCompany.map(({ company, count, jobs }) => (
+                <div key={company.id} className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
+                  <span className="grid size-8 flex-none place-items-center rounded-md bg-accent text-small font-bold text-primary">{company.logoText}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-body font-semibold">{company.name}</div>
+                    <div className="text-small text-muted-foreground">{company.field}</div>
+                  </div>
+                  <Badge variant="outline">{jobs} tin</Badge>
+                  <Badge variant="info">{count} thực tập sinh</Badge>
+                  <CompanyStatusBadge status={company.status} />
+                </div>
+              ))}
         </CardContent>
       </Card>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="items-center justify-between">
+            <CardTitle>Email thông báo gửi thất bại</CardTitle>
+            <Badge variant={failedEmails.length > 0 ? 'destructive' : 'success'}>{failedEmails.length}</Badge>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {failedEmails.length === 0 ? (
+              <p className="m-0 text-body text-muted-foreground">Không có email nào gửi thất bại.</p>
+            ) : (
+              failedEmails.map((em) => (
+                <div key={em.id} className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-body font-semibold">{em.title}</div>
+                    <div className="truncate text-small text-muted-foreground">
+                      {em.email} · {em.attemptCount} lần thử{em.lastAttemptAt ? ` · ${formatDateTime(em.lastAttemptAt)}` : ''}
+                    </div>
+                  </div>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={retryingEmailId === em.id}
+                    onClick={() => {
+                      setRetryingEmailId(em.id);
+                      void api
+                        .retryFailedEmailDelivery(em.id)
+                        .then(() => {
+                          notify('Đã đưa email vào hàng đợi gửi lại.', 'success');
+                          return loadStats(periodId);
+                        })
+                        .catch((err: unknown) => {
+                          notify(err instanceof Error ? err.message : 'Không thể gửi lại email.', 'destructive');
+                        })
+                        .finally(() => setRetryingEmailId(null));
+                    }}
+                  >
+                    {retryingEmailId === em.id ? 'Đang gửi…' : 'Thử lại'}
+                  </Button>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="items-center justify-between">
+            <CardTitle>Thống kê OCR / trích xuất giấy tờ</CardTitle>
+            <Badge variant="outline">Modal GPU</Badge>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {ocrStats ? (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {Object.entries(ocrStats)
+                  .filter(([, v]) => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')
+                  .slice(0, 9)
+                  .map(([k, v]) => (
+                    <div key={k} className="rounded-lg border px-3 py-2">
+                      <div className="truncate text-micro text-muted-foreground">{k}</div>
+                      <div className="text-body font-semibold tabular-nums">{String(v)}</div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <p className="m-0 text-body text-muted-foreground">Chưa có dữ liệu thống kê OCR.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </AppPage>
   );
 }

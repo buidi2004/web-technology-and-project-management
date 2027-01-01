@@ -86,10 +86,10 @@ export function AdminKnowledgePage() {
       const [stats, report] = await Promise.all([api.kbStats(), api.kbAnalytics()]);
       setKbStats(stats);
       setAnalytics(report);
-    } catch {
-      // Giữ trạng thái hiện tại nếu chưa tải được thống kê.
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Không tải được thống kê kho tri thức.', 'destructive');
     }
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,13 +100,15 @@ export function AdminKnowledgePage() {
           setAnalytics(report);
         }
       })
-      .catch(() => {
-        // Giữ trạng thái hiện tại nếu chưa tải được thống kê.
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          notify(err instanceof Error ? err.message : 'Không tải được thống kê kho tri thức.', 'destructive');
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [state.kbDocuments.length]);
+  }, [state.kbDocuments.length, notify]);
 
   async function runBenchmark() {
     setBenchmarking(true);
