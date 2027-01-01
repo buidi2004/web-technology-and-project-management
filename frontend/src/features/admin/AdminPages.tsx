@@ -2172,21 +2172,89 @@ export function AdminStatsPage() {
         <Card>
           <CardHeader className="items-center justify-between">
             <CardTitle>Thống kê OCR / trích xuất giấy tờ</CardTitle>
-            <Badge variant="outline">Modal GPU</Badge>
+            <Badge variant="outline">
+              {String(ocrStats?.activeProvider ?? '') === 'modal'
+                ? 'Modal GPU'
+                : String(ocrStats?.activeProvider ?? '') === 'gemini'
+                  ? 'Gemini Vision'
+                  : 'OCR'}
+            </Badge>
           </CardHeader>
-          <CardContent className="grid gap-2">
+          <CardContent className="grid gap-3">
             {ocrStats ? (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {Object.entries(ocrStats)
-                  .filter(([, v]) => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')
-                  .slice(0, 9)
-                  .map(([k, v]) => (
-                    <div key={k} className="rounded-lg border px-3 py-2">
-                      <div className="truncate text-micro text-muted-foreground">{k}</div>
-                      <div className="text-body font-semibold tabular-nums">{String(v)}</div>
+              <>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Tổng lượt quét</div>
+                    <div className="text-body font-semibold tabular-nums">{Number(ocrStats.totalJobs ?? 0)}</div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Đang chờ</div>
+                    <div className="text-body font-semibold tabular-nums">{Number(ocrStats.pendingJobs ?? 0)}</div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Thất bại</div>
+                    <div className={`text-body font-semibold tabular-nums ${Number(ocrStats.failedJobs ?? 0) > 0 ? 'text-destructive' : ''}`}>
+                      {Number(ocrStats.failedJobs ?? 0)}
                     </div>
-                  ))}
-              </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Độ trễ trung bình</div>
+                    <div className="text-body font-semibold tabular-nums">
+                      {ocrStats.avgLatencyMs != null && Number(ocrStats.avgLatencyMs) > 0
+                        ? `${(Number(ocrStats.avgLatencyMs) / 1000).toFixed(1)} giây`
+                        : '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Trúng bộ nhớ đệm</div>
+                    <div className="text-body font-semibold tabular-nums">{Number(ocrStats.cacheHits ?? 0)}</div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Nhà cung cấp</div>
+                    <div className="text-body font-semibold">
+                      {String(ocrStats.activeProvider ?? '') === 'modal'
+                        ? 'Modal GPU (L4/T4)'
+                        : String(ocrStats.activeProvider ?? '') === 'gemini'
+                          ? 'Gemini Vision'
+                          : String(ocrStats.activeProvider ?? 'Đang tắt')}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Mô hình</div>
+                    <div className="truncate font-mono text-small font-semibold" title={String(ocrStats.activeModelVersion ?? '')}>
+                      {String(ocrStats.activeModelVersion ?? '—')}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border px-3 py-2">
+                    <div className="text-micro text-muted-foreground">Đồng ý xử lý DL</div>
+                    <div className="text-body font-semibold">{ocrStats.consentRequired ? 'Bắt buộc' : 'Không bắt buộc'}</div>
+                  </div>
+                </div>
+                {Array.isArray(ocrStats.byTask) && ocrStats.byTask.length > 0 && (
+                  <div className="grid gap-1.5 border-t pt-2.5">
+                    {(ocrStats.byTask as Array<Record<string, unknown>>).map((row) => {
+                      const task = String(row.taskType ?? '');
+                      const label =
+                        task === 'BusinessLicense'
+                          ? 'Giấy phép kinh doanh (DN)'
+                          : task === 'AcceptanceLetter'
+                            ? 'Giấy tiếp nhận thực tập (SV)'
+                            : task === 'KbOcr'
+                              ? 'OCR Kho tri thức'
+                              : task;
+                      return (
+                        <div key={task} className="flex flex-wrap items-center justify-between gap-2 text-small">
+                          <span className="font-medium">{label}</span>
+                          <span className="text-muted-foreground tabular-nums">
+                            {Number(row.total ?? 0)} lượt · {Number(row.needsReview ?? 0)} cần rà soát · {Number(row.failed ?? 0)} lỗi
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             ) : (
               <p className="m-0 text-body text-muted-foreground">Chưa có dữ liệu thống kê OCR.</p>
             )}
