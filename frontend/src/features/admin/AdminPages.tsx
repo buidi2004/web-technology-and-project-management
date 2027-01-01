@@ -30,7 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useStore } from '@/data/store';
 import type { AdminStatsDto, Certificate, Company, Internship, Issuer, JobPost, Period } from '@/data/types';
 import { api } from '@/lib/api';
-import { formatDate, formatScore, roleLabels } from '@/lib/format';
+import { formatDate, formatDateTime, formatScore, roleLabels } from '@/lib/format';
 import { criteriaTemplates } from '@/lib/rubric';
 import { gradeLabel } from '@/features/student/StudentPages';
 
