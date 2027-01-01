@@ -600,7 +600,7 @@ function AdminDashboard() {
     const pendingCompanies = state.companies.filter((c) => c.status === 'pending');
     const pendingPosts = state.jobs.filter((j) => j.status === 'pending');
     const toGrade = state.internships.filter((i) => i.status === 'grading');
-    const toPublish = state.internships.filter((i) => i.status === 'grading' && i.finalScore !== undefined && !i.published);
+    const toPublish = state.internships.filter((i) => i.scoreLocked && !i.published);
     const failedTx = state.certificates.filter((c) => c.status === 'failed' || c.status === 'queued');
     const openPeriods = state.periods.filter((p) => p.status === 'open');
     const total = state.internships.filter((i) => !['draft', 'cancelled'].includes(i.status));
