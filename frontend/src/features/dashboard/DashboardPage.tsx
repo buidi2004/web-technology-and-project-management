@@ -633,7 +633,7 @@ function AdminDashboard() {
         <Stat label="Tin chờ duyệt" value={data.pendingPosts.length} unit="tin" description="Đăng bởi doanh nghiệp" />
         <Stat label="Chờ công bố điểm" value={data.toPublish.length} unit="SV" description={`${data.toGrade.length} đang chấm`} />
         <Stat label="Giao dịch blockchain" value={data.failedTx.length} unit="bản ghi" description="Lỗi hoặc đang chờ" />
-        <Stat label="Đợt đang mở" value={data.openPeriods.length} unit="đợt" description={data.openPeriods[0]?.code} />
+        <Stat label="Đợt đang mở" value={data.openPeriods.length} unit="đợt" description={data.openPeriods.map((p) => p.type).join(' · ') || undefined} />
       </section>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
