@@ -185,6 +185,7 @@ if modal is not None:
         .apt_install("poppler-utils", "libgl1", "libglib2.0-0")
         .pip_install(
             "torch>=2.5.0",
+            "torchvision>=0.20.0",
             "transformers>=4.51.0",
             "accelerate>=1.4.0",
             "pillow>=11.0.0",
@@ -198,7 +199,7 @@ if modal is not None:
     app = modal.App("dthu-internship-ocr-p1")
 
     @app.cls(
-        gpu="L4",
+        gpu=["L4", "T4"],
         image=image,
         volumes={"/weights": weights_volume},
         min_containers=0,
@@ -210,29 +211,27 @@ if modal is not None:
         @modal.enter()
         def load_model(self) -> None:
             import torch
-            from transformers import AutoProcessor
+            from transformers import AutoModelForImageTextToText, AutoProcessor
 
+            t0 = time.perf_counter()
             self.torch = torch
             self.model_id = MODEL_ID
             self.is_senocr = "senocr" in self.model_id.lower() or "paddleocr" in self.model_id.lower()
+            cap = torch.cuda.get_device_capability(0) if torch.cuda.is_available() else (0, 0)
+            gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+            dtype = torch.bfloat16 if cap[0] >= 8 else torch.float16
+            print(f"[ocr-worker] loading {self.model_id} on {gpu_name} (dtype={dtype})", flush=True)
             self.processor = AutoProcessor.from_pretrained(self.model_id)
-
-            if self.is_senocr:
-                from transformers import AutoModelForImageTextToText
-
-                self.model = AutoModelForImageTextToText.from_pretrained(
-                    self.model_id,
-                    torch_dtype=torch.bfloat16,
-                    device_map="auto",
-                ).eval()
-            else:
-                from transformers import AutoModelForVision2Seq
-
-                self.model = AutoModelForVision2Seq.from_pretrained(
-                    self.model_id,
-                    torch_dtype=torch.bfloat16,
-                    device_map="auto",
-                ).eval()
+            self.model = AutoModelForImageTextToText.from_pretrained(
+                self.model_id,
+                dtype=dtype,
+                device_map="auto",
+            ).eval()
+            try:
+                weights_volume.commit()
+            except Exception as exc:
+                print(f"[ocr-worker] volume commit skipped: {type(exc).__name__}", flush=True)
+            print(f"[ocr-worker] model ready in {time.perf_counter() - t0:.1f}s", flush=True)
 
         def _render_images(self, file_name: str, file_bytes: bytes, target_pages: list[int]) -> tuple[list[Any], int]:
             from PIL import Image, ImageOps
@@ -264,24 +263,33 @@ if modal is not None:
             return [img], 1
 
         def _infer_single(self, image: Any | None, prompt: str, max_new_tokens: int = 1024) -> str:
+            t0 = time.perf_counter()
             content: list[dict[str, Any]] = []
             if image is not None:
                 content.append({"type": "image", "image": image})
             content.append({"type": "text", "text": prompt})
             messages = [{"role": "user", "content": content}]
 
-            inputs = self.processor.apply_chat_template(
-                messages,
-                add_generation_prompt=True,
-                tokenize=True,
-                return_dict=True,
-                return_tensors="pt",
-            ).to(self.model.device)
+            template_kwargs: dict[str, Any] = {
+                "add_generation_prompt": True,
+                "tokenize": True,
+                "return_dict": True,
+                "return_tensors": "pt",
+            }
+            if not self.is_senocr:
+                template_kwargs["enable_thinking"] = False
+            try:
+                inputs = self.processor.apply_chat_template(messages, **template_kwargs).to(self.model.device)
+            except TypeError:
+                template_kwargs.pop("enable_thinking", None)
+                inputs = self.processor.apply_chat_template(messages, **template_kwargs).to(self.model.device)
 
             with self.torch.inference_mode():
                 output_ids = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
             gen_ids = output_ids[0][inputs["input_ids"].shape[-1] :]
-            return self.processor.decode(gen_ids, skip_special_tokens=True).strip()
+            text = self.processor.decode(gen_ids, skip_special_tokens=True).strip()
+            print(f"[ocr-worker] infer done: tokens={gen_ids.shape[-1]} elapsed={time.perf_counter()-t0:.1f}s", flush=True)
+            return text
 
         @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
         def extract(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -306,7 +314,7 @@ if modal is not None:
                     # Nếu đã có lớp text tốt và không có trang cần OCR, chạy text-only (nhanh hơn ảnh)
                     if existing_text and len(existing_text.strip()) >= 120 and not self.is_senocr:
                         prompt = build_prompt(task_type, existing_text)
-                        output = self._infer_single(None, prompt, max_new_tokens=768)
+                        output = self._infer_single(None, prompt, max_new_tokens=384)
                         raw_text = existing_text
                         structured = extract_json_object(output, expected_keys)
                         total_pages = max(1, len(target_pages) or 1)

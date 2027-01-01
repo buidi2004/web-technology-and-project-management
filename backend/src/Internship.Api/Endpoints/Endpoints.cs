@@ -97,7 +97,7 @@ public static class EndpointRegistration
         });
         admin.MapGet("/lecturers", async (Internship.Application.Abstractions.IAppDbContext db, CancellationToken ct) =>
             await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-                db.Lecturers.Select(l => new { l.UserId, l.LecturerCode, l.User.FullName, l.Department, l.Specialization, l.MaxStudents }), ct));
+                db.Lecturers.Select(l => new { l.UserId, l.LecturerCode, l.User.FullName, l.User.Email, l.Department, l.Specialization, l.AvatarUrl, l.MaxStudents }), ct));
         admin.MapGet("/news", (PortalService s, CancellationToken ct) => s.ListNewsAsync(ct));
         admin.MapPost("/news", (PortalNewsRequest r, PortalService s, CancellationToken ct) => s.CreateNewsAsync(r, ct));
         admin.MapPut("/news/{id:guid}", (Guid id, PortalNewsRequest r, PortalService s, CancellationToken ct) => s.UpdateNewsAsync(id, r, ct));

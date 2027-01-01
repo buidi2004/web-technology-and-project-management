@@ -919,8 +919,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           id: String(l.userId),
           code: String(l.lecturerCode ?? ''),
           name: String(l.fullName ?? ''),
-          email: '',
+          email: l.email ? String(l.email) : '',
           department: String(l.department ?? ''),
+          specialization: l.specialization ? String(l.specialization) : undefined,
+          avatarUrl: l.avatarUrl ? String(l.avatarUrl) : undefined,
           maxStudents: Number(l.maxStudents ?? 10),
         }));
         mappedUsers = (usersRes.items as Array<Record<string, unknown>>).map((u) => ({
@@ -1006,7 +1008,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return {
           ...prev,
           students: mergedStudents,
-          lecturers: extraLecturers.length ? extraLecturers : prev.lecturers,
+          lecturers: extraLecturers.length
+            ? extraLecturers.map((el) => {
+                const prevLect = prev.lecturers.find((pl) => pl.id === el.id || (el.code && pl.code === el.code));
+                return {
+                  ...prevLect,
+                  ...el,
+                  email: el.email || prevLect?.email || '',
+                  specialization: el.specialization ?? prevLect?.specialization,
+                  avatarUrl: el.avatarUrl ?? prevLect?.avatarUrl,
+                };
+              })
+            : prev.lecturers,
           companies: mergedCompanies,
           periods: (periodsRes as Array<Record<string, unknown>>).length
             ? (periodsRes as Array<Record<string, unknown>>).map(mapPeriod)

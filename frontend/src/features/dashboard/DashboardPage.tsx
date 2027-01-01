@@ -600,7 +600,7 @@ function AdminDashboard() {
     const pendingCompanies = state.companies.filter((c) => c.status === 'pending');
     const pendingPosts = state.jobs.filter((j) => j.status === 'pending');
     const toGrade = state.internships.filter((i) => i.status === 'grading');
-    const toPublish = state.internships.filter((i) => i.status === 'grading' && i.finalScore !== undefined && !i.published);
+    const toPublish = state.internships.filter((i) => i.scoreLocked && !i.published);
     const failedTx = state.certificates.filter((c) => c.status === 'failed' || c.status === 'queued');
     const openPeriods = state.periods.filter((p) => p.status === 'open');
     const total = state.internships.filter((i) => !['draft', 'cancelled'].includes(i.status));
@@ -633,7 +633,7 @@ function AdminDashboard() {
         <Stat label="Tin chờ duyệt" value={data.pendingPosts.length} unit="tin" description="Đăng bởi doanh nghiệp" />
         <Stat label="Chờ công bố điểm" value={data.toPublish.length} unit="SV" description={`${data.toGrade.length} đang chấm`} />
         <Stat label="Giao dịch blockchain" value={data.failedTx.length} unit="bản ghi" description="Lỗi hoặc đang chờ" />
-        <Stat label="Đợt đang mở" value={data.openPeriods.length} unit="đợt" description={data.openPeriods[0]?.code} />
+        <Stat label="Đợt đang mở" value={data.openPeriods.length} unit="đợt" description={data.openPeriods.map((p) => p.type).join(' · ') || undefined} />
       </section>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
