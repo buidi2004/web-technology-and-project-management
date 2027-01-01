@@ -149,6 +149,13 @@ export interface Application {
   offerExpiresAt?: string;
   interviewAt?: string;
   interviewLocation?: string;
+  interviewNote?: string;
+  rejectionReason?: string;
+  studentName?: string;
+  studentCode?: string;
+  major?: string;
+  credits?: number;
+  skills?: string[];
   note?: string;
   offerPositionTitle?: string;
   offerMentorUserId?: string;
@@ -169,6 +176,8 @@ export interface Internship {
   code: string;
   studentId: string;
   periodId: string;
+  periodName?: string;
+  type?: InternshipType;
   companyId?: string;
   companyName?: string;
   companyTaxCode?: string;
@@ -176,7 +185,13 @@ export interface Internship {
   acceptanceLetterUrl?: string;
   jobPostId?: string;
   lecturerId?: string;
+  lecturerName?: string;
   reviewerId?: string;
+  reviewerName?: string;
+  studentClassName?: string;
+  totalWeeks?: number;
+  createdAt?: string;
+  reviewNote?: string;
   mentorName: string;
   mentorEmail: string;
   mentorPhone: string;
@@ -242,6 +257,9 @@ export interface Report {
   type: 'outline' | 'final';
   fileName: string;
   fileUrl?: string;
+  fileSizeBytes?: number;
+  fileSha256?: string;
+  isLocked?: boolean;
   version: number;
   submittedAt: string;
   status: ReportStatus;
@@ -262,6 +280,7 @@ export interface Evaluation {
   score: number;
   comment: string;
   signedFileUrl?: string;
+  isDraft?: boolean;
   locked: boolean;
   submittedAt: string;
 }
@@ -295,6 +314,8 @@ export interface Certificate {
   replacedBy?: string;
   replaces?: string;
   reason?: string;
+  fileUrl?: string;
+  revokedAt?: string;
   verifyUrl?: string;
 }
 

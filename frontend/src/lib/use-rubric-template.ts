@@ -30,8 +30,8 @@ export function useRubricTemplate(role: RubricApiRole, fallback: Criterion[]): C
         templateCache.set(role, mapped);
         if (alive) setLoaded((prev) => ({ ...prev, [role]: mapped }));
       })
-      .catch(() => {
-        // Giữ template tĩnh khi API không khả dụng.
+      .catch((err: unknown) => {
+        console.warn(`[useRubricTemplate] Không tải được rubric chuẩn cho ${role}, tạm dùng mẫu cục bộ.`, err);
       });
     return () => {
       alive = false;

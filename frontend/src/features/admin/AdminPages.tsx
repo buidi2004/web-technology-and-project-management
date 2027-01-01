@@ -863,8 +863,12 @@ export function AdminCompaniesPage() {
               entityId={ocrCompany.id}
               canTrigger
               onTrigger={async () => {
-                await api.extractCompanyProof(ocrCompany.id);
-                notify('Đã kích hoạt job OCR đối chiếu GPKD.', 'info');
+                try {
+                  await api.extractCompanyProof(ocrCompany.id);
+                  notify('Đã kích hoạt job OCR đối chiếu GPKD.', 'info');
+                } catch (err) {
+                  notify(err instanceof Error ? err.message : 'Không thể kích hoạt job OCR đối chiếu GPKD.', 'destructive');
+                }
               }}
             />
           )}

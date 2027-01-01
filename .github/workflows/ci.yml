@@ -468,10 +468,11 @@ jobs:
           start_api api-tv4  5057 Internship_E2E_TV4
       - name: Run TV4 E2E (Real SQL Server)
         run: BASE="http://127.0.0.1:5057/api" DEMO_DB="Internship_E2E_TV4" python3 backend/tests/e2e/acceptance_tv4.py
-      - name: Run TV2 & TV5 E2E
+      - name: Run TV2, TV5 & Full-Flow E2E
         run: |
           BASE="http://127.0.0.1:5055/api" python3 backend/tests/e2e/acceptance_tv2.py
           BASE="http://127.0.0.1:5055/api" python3 backend/tests/e2e/acceptance_tv5.py
+          BASE="http://127.0.0.1:5055/api" python3 backend/tests/e2e/acceptance_full_tv1_tv2_tv4_tv5.py
       - name: Dump API logs on failure
         if: failure()
         run: |
@@ -524,9 +525,9 @@ jobs:
           done
           docker logs api-sec
           exit 1
-      - name: Run Integration, Full-Flow & Security Regression E2E
+      - name: Run Integration & Security Regression E2E
         run: |
-          for s in acceptance_integration_tv2_tv4_tv5.py acceptance_full_tv1_tv2_tv4_tv5.py acceptance_security_edge_cases.py; do
+          for s in acceptance_integration_tv2_tv4_tv5.py acceptance_security_edge_cases.py; do
             echo "=== RUNNING $s ==="
             BASE="http://127.0.0.1:5055/api" python3 "backend/tests/e2e/$s"
           done

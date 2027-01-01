@@ -365,8 +365,10 @@ export function EmployerCandidatesPage() {
   useEffect(() => {
     void api.companyMembers()
       .then((list) => setMentors((list as typeof mentors).filter((member) => member.memberRole.toLowerCase() === 'mentor')))
-      .catch(() => undefined);
-  }, []);
+      .catch((err: unknown) => {
+        notify(err instanceof Error ? err.message : 'Không tải được danh sách mentor doanh nghiệp.', 'destructive');
+      });
+  }, [notify]);
 
   const matches = applications.filter(app => {
     const student = state.students.find(s => s.id === app.studentId);
@@ -568,7 +570,7 @@ export function EmployerCandidatesPage() {
 /* ------------------------------------------------------------------ */
 
 export function EmployerInternsPage() {
-  const { state, confirmMentorLog, assignMentor } = useStore();
+  const { state, confirmMentorLog, assignMentor, notify } = useStore();
   const { internships } = useCompany();
   const [selected, setSelected] = useState<Internship | null>(null);
   const [mentorNotes, setMentorNotes] = useState<Record<string, string>>({});
@@ -579,8 +581,10 @@ export function EmployerInternsPage() {
     void api
       .companyMembers()
       .then((list) => setMembers(list as typeof members))
-      .catch(() => undefined);
-  }, []);
+      .catch((err: unknown) => {
+        notify(err instanceof Error ? err.message : 'Không tải được danh sách thành viên doanh nghiệp.', 'destructive');
+      });
+  }, [notify]);
 
   const active = internships.filter((i) => !['draft', 'pending', 'rejected', 'cancelled', 'revision'].includes(i.status));
 
@@ -971,8 +975,10 @@ export function EmployerProfilePage() {
     void api
       .companyMembers()
       .then((list) => setMembers(list as typeof members))
-      .catch(() => undefined);
-  }, []);
+      .catch((err: unknown) => {
+        notify(err instanceof Error ? err.message : 'Không tải được danh sách thành viên doanh nghiệp.', 'destructive');
+      });
+  }, [notify]);
 
   if (!company) return null;
 

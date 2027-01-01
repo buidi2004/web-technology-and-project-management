@@ -46,6 +46,17 @@ interface LecturerDashboardSummary {
   toReview: number;
 }
 
+interface CompanyDashboardSummary {
+  posts: number;
+  openPosts: number;
+  byStatus: Record<string, number>;
+  pendingOffers: number;
+  applications: number;
+  accepted: number;
+  acceptRate: number;
+  activeInterns: number;
+}
+
 function useStudentData() {
   const { state, session } = useStore();
   return useMemo(() => {
@@ -444,21 +455,39 @@ function LecturerDashboard() {
 
 function EmployerDashboard() {
   const { state, session } = useStore();
+  const [remote, setRemote] = useState<CompanyDashboardSummary | null>(null);
   const company = state.companies.find((c) => c.id === session?.userId);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .dashboard('company')
+      .then((res) => {
+        if (alive && res && typeof res === 'object') setRemote(res as CompanyDashboardSummary);
+      })
+      .catch(() => {
+        // Giữ dữ liệu tính từ store khi API chưa sẵn sàng.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const data = useMemo(() => {
     const jobs = state.jobs.filter((j) => j.companyId === company?.id);
     const jobIds = jobs.map((j) => j.id);
     const applications = state.applications.filter((a) => jobIds.includes(a.jobPostId));
     const interns = state.internships.filter((i) => i.companyId === company?.id && ['active', 'grading', 'approved'].includes(i.status));
     const due = interns.filter((i) => !state.evaluations.some((e) => e.internshipId === i.id && e.evaluatorRole === 'company' && e.locked));
+    const byStatus = remote?.byStatus ?? {};
     const pipeline = {
-      sent: applications.filter((a) => a.status === 'sent').length,
-      review: applications.filter((a) => a.status === 'review').length,
-      interview: applications.filter((a) => a.status === 'interview').length,
-      offer: applications.filter((a) => a.status === 'offer').length,
+      sent: Number(byStatus.Sent ?? applications.filter((a) => a.status === 'sent').length),
+      review: Number(byStatus.UnderReview ?? applications.filter((a) => a.status === 'review').length),
+      interview: Number(byStatus.Interview ?? applications.filter((a) => a.status === 'interview').length),
+      offer: Number(remote?.pendingOffers ?? byStatus.Offered ?? applications.filter((a) => a.status === 'offer').length),
     };
     return { jobs, applications, interns, due, pipeline };
-  }, [state, company?.id]);
+  }, [state, company?.id, remote]);
 
   if (!company) return null;
 
@@ -470,9 +499,9 @@ function EmployerDashboard() {
       actions={<Button size="toolbar" asChild><Link to="/app/tin-tuyen-dung"><Megaphone /> Quản lý tin</Link></Button>}
     >
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Tin đang tuyển" value={data.jobs.filter((j) => j.status === 'open').length} unit="tin" description={`${data.jobs.length} tin tổng cộng`} />
-        <Stat label="Đơn ứng tuyển" value={data.applications.length} unit="đơn" description={`${data.pipeline.sent} đơn mới chờ xem`} />
-        <Stat label="Thực tập sinh" value={data.interns.length} unit="SV" description={`${data.interns.filter((i) => i.status === 'active').length} đang thực tập`} />
+        <Stat label="Tin đang tuyển" value={remote?.openPosts ?? data.jobs.filter((j) => j.status === 'open').length} unit="tin" description={`${remote?.posts ?? data.jobs.length} tin tổng cộng`} />
+        <Stat label="Đơn ứng tuyển" value={remote?.applications ?? data.applications.length} unit="đơn" description={remote ? `${remote.accepted} đã nhận (${remote.acceptRate}%)` : `${data.pipeline.sent} đơn mới chờ xem`} />
+        <Stat label="Thực tập sinh" value={remote?.activeInterns ?? data.interns.filter((i) => i.status === 'active').length} unit="SV" description={`${data.interns.length} đang theo dõi`} />
         <Stat label="Cần đánh giá" value={data.due.length} unit="SV" description="Hạn chấm trước khi kết thúc 7 ngày" highlight />
       </section>
 

@@ -36,26 +36,26 @@ export function mapJob(job: Record<string, unknown>): JobPost {
 }
 
 export function mapCompany(c: Record<string, unknown>): Company {
-  const name = String(c.name ?? 'Doanh nghiệp');
-  const rep = String(c.representativeName || 'Bộ phận Tuyển dụng Nhân sự');
+  const name = String(c.name ?? '');
+  const rep = String(c.representativeName ?? '');
   return {
     id: String(c.id),
     name,
     shortName: name.replace(/^Công ty\s+(TNHH|Cổ phần)\s+/i, '').slice(0, 24) || name,
-    taxCode: String(c.taxCode || 'Đang cập nhật'),
-    address: String(c.address || 'Việt Nam'),
-    field: String(c.industry || 'Đa ngành nghề'),
-    size: String(c.companySize || 'Doanh nghiệp đối tác ĐH Đồng Tháp'),
+    taxCode: String(c.taxCode ?? ''),
+    address: String(c.address ?? ''),
+    field: String(c.industry ?? ''),
+    size: String(c.companySize ?? ''),
     website: String(c.website ?? ''),
-    description: String(c.description || `${name} — Doanh nghiệp đối tác tiếp nhận sinh viên thực tập Trường Đại học Đồng Tháp.`),
+    description: String(c.description ?? ''),
     representative: rep,
-    contactName: rep,
+    contactName: String(c.contactName ?? rep),
     contactEmail: String(c.contactEmail ?? ''),
     contactPhone: String(c.contactPhone ?? ''),
     proofDocumentUrl: c.proofDocumentUrl ? String(c.proofDocumentUrl) : undefined,
     note: c.verifyNote ? String(c.verifyNote) : undefined,
     status: String(c.verifyStatus ?? 'Verified').toLowerCase() as Company['status'],
-    logoText: name.slice(0, 2).toUpperCase(),
+    logoText: (name || 'DN').slice(0, 2).toUpperCase(),
     logoUrl: c.logoUrl ? String(c.logoUrl) : undefined,
   };
 }
