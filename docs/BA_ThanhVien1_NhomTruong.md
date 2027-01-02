@@ -2,7 +2,8 @@
 ## Phân hệ Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình
 
 > Tài liệu này hợp nhất toàn bộ đặc tả nghiệp vụ và kỹ thuật của **Thành viên 1 (Nhóm trưởng)** gồm phần việc **Blockchain & RAG Chatbot** và **Phân hệ Thực tập & Theo dõi quá trình**, đối chiếu trực tiếp với [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5) và mã nguồn đã hoàn thiện.  
-> **Trạng thái nghiệm thu:** ✅ **Đã hoàn thành 100%** (cơ cấu nhóm **5 thành viên** hiện hành: **TV1 Nhóm trưởng** ✅ Đã xong, cùng **TV2**, **TV3**, **TV4**, **TV5**).
+> **Trạng thái nghiệm thu:** ✅ **Đã hoàn thành 100%** (cơ cấu nhóm **5 thành viên** hiện hành: **TV1 Nhóm trưởng — Bùi Dĩ** ✅ Đã xong, cùng **TV2**, **TV3**, **TV4**, **TV5**).  
+> **Bổ sung live production (02/01/2027):** xem **Phần C** — cập nhật đầy đủ **OCR Modal GPU (`OCR_PROVIDER=modal`)**, **RAG Chatbot live VPS (`Gemini + Qdrant 105 vector`)**, **Blockchain Hardhat EVM thật (`chainId: 31337`, `BLOCKCHAIN_SIM=false`, `15` bản ghi on-chain)**, **CI/CD 11 tầng / 22 job**, bảo mật/hiệu năng và vá lỗi audit BE↔FE.
 
 ---
 
@@ -13,7 +14,7 @@
 | **Bảng CSDL sở hữu** | `BLOCKCHAIN_RECORDS`, `blockchain_issuers`, `kb_documents`, `kb_chunks`, `chat_sessions`, `chat_messages` (6 bảng) | `Internships`, `WeeklyLogs`, `Reports`, `ChangeRequests`, `Meetings`, `CompanyFeedbacks` (6 bảng) | **12 bảng dữ liệu** + Smart Contract `InternshipRegistry.sol` |
 | **API Endpoints (`Endpoints.cs`)** | **30 API** (`14` Blockchain/Verify + `16` Chat/KB) | **30 API** (`13` Internships + `2` ChangeRequests + `13` Tracking + `2` AutoAssign/Unregistered) | **60/60 API** đã kết nối & đồng bộ FE–BE |
 | **Màn hình Frontend** | `/xac-minh`, `/verify`, `/app/chung-nhan`, `/app/chung-nhan-cua-toi`, `/app/tri-thuc-chatbot`, `ChatbotWidget` (5 vai trò) | **12 màn hình** (SV: `3`, GV: `5`, NTD: `1`, Giáo vụ: `3`) | **17 màn hình & widget chuyên biệt** |
-| **Kiểm chứng chất lượng** | `34/34` Hardhat, RAG Benchmark `20/20` (100%), Qdrant HNSW `36` tài liệu / `104` vector, `5/5` nhóm E2E TV1 | `20/20` SQL Server E2E ([acceptance_tv4.py](../backend/tests/e2e/acceptance_tv4.py)), Playwright 4 vai trò `0` lỗi | **106/106** unit test Backend (`9` Domain + `97` App), `0` lỗi build/lint, Playwright **5 vai trò** `0` console error / `0` HTTP `>= 400` |
+| **Kiểm chứng chất lượng** | `34/34` Hardhat, RAG Benchmark `20/20` (100%), Qdrant HNSW `36` tài liệu / `104` vector (live VPS `02/01/2027`: `105` vector), `5/5` nhóm E2E TV1 | `20/20` SQL Server E2E ([acceptance_tv4.py](../backend/tests/e2e/acceptance_tv4.py)), Playwright 4 vai trò `0` lỗi | **106/106** unit test Backend (mốc 16/12; cập nhật 02/01/2027: **234/234** Release), `0` lỗi build/lint, Playwright **5 vai trò** `0` console error / `0` HTTP `>= 400` |
 
 ---
 
@@ -25,7 +26,7 @@
 |---|---|
 | **Vai trò** | Nhóm trưởng (điều phối, review PR) & phụ trách trực tiếp **Blockchain + RAG Chatbot** |
 | **Bảng CSDL sở hữu** | `BLOCKCHAIN_RECORDS`, `blockchain_issuers`, `kb_documents`, `kb_chunks`, `chat_sessions`, `chat_messages` |
-| **Smart Contract** | `backend/contracts/InternshipRegistry.sol` (Polygon Amoy Testnet, `ChainId = 80002`, `GasLimit = 250,000`) |
+| **Smart Contract** | `backend/contracts/InternshipRegistry.sol` — mốc 16/12: Polygon Amoy Testnet (`ChainId = 80002`, `GasLimit = 250,000`); **live production 02/01/2027:** Hardhat EVM nội bộ VPS (`ChainId = 31337`, `0x5FbDB2315678afecb367f032d93F642f64180aa3`, `BLOCKCHAIN_SIM=false`) — xem **Phần C.9** |
 | **Thành phần Backend** | `BlockchainService`, `BlockchainWorker`, `IBlockchainGateway`, `PolygonAmoyBlockchainGateway`, `SimulatedBlockchainGateway`, `RagChatService`, `KnowledgeBaseService`, `GeminiChatProvider`, `GeminiEmbeddingProvider`, `QdrantVectorStore`, `KnowledgeRetriever`, `ChatBusinessContext`, `QueryExpander` |
 | **Màn hình Frontend** | Trang xác minh công khai (`/xac-minh` & `/verify`), màn hình cấp/thu hồi chứng nhận & quản lý ví phát hành (`/app/chung-nhan`, Giáo vụ), tải/chia sẻ QR chứng nhận (`/app/chung-nhan-cua-toi`, SV), `ChatbotWidget` (5 vai trò + chế độ mở rộng + trích dẫn bấm được + gợi ý nối tiếp + copy/retry + responsive mobile), quản trị kho tri thức & Benchmark 20 kịch bản (`/app/tri-thuc-chatbot`, Giáo vụ), và thẻ giới thiệu RAG (`36 tài liệu chính thức · Qdrant HNSW` trên `HomeMiddleSections`) |
 
@@ -562,3 +563,96 @@ erDiagram
 - [x] **Hoàn thiện đồng bộ `BR-22`, `BR-26` & luồng `BR-13` 2 cấp:** Bổ sung `ReleaseJobQuotaIfOfferAsync` cho cả `RejectAsync` và `CancelAsync` (kèm kiểm tra hạn tin `Deadline`), thêm `PeriodConfig.MaxReviewStudents` (`BR-26`), chuẩn hóa `PayloadJson` (`BR-13`) + fallback theo dõi trạng thái cho InMemory test, và nối trọn vẹn UI 2 cấp Sinh viên → GVHD → Giáo vụ (`types.ts`, `api.ts`, `store.tsx`, `StudentPages.tsx`, `LecturerPages.tsx`, `AdminRequestsPage.tsx`).
 - [x] **Bộ Unit Test TDD chuyên sâu cho Nhóm trưởng (Thực tập & Theo dõi):** Đã triển khai theo quy trình Red → Green trên `ScoringCalculatorTrackingTests.cs` (**9/9** domain test), `InternshipServiceTests.cs` (**17/17** test) và `TrackingServiceTests.cs` (**10/10** test) — cùng **2/2** kịch bản liên thông trong `InternshipEndToEndWorkflowTests.cs` (**38/38** test chuyên biệt Thực tập & Theo dõi trong tổng **106/106** unit test backend pass, `0` warning build, Frontend `tsc -b` + `vite build` + `oxlint` 0 error).
 - [x] **Diễn tập E2E liên thông với TV2, TV3, TV5 & Live API + Playwright đa vai trò:** Đã kiểm thử khép kín luồng `Mở đợt (TV2) → Offer (TV3) → Thực tập/Nhật ký/Báo cáo (Nhóm trưởng) → Chấm & Khóa điểm (TV5) → Chứng nhận Blockchain (Nhóm trưởng)`, kiểm chứng trực tiếp **20/20** kịch bản E2E ghi/đọc thật ([acceptance_tv4.py](../backend/tests/e2e/acceptance_tv4.py)) + **26/26** ca Live API RBAC + **105/105** lượt benchmark sau tối ưu trên SQL Server (`avg = 3,28 ms`, `P50 = 3,08 ms`, `P95 = 5,84 ms`), **12/12** màn hình trình duyệt thật qua Playwright MCP (`Admin`, `Lecturer`, `Student`, `CompanyMember`) và hoàn tất toàn bộ hạng mục tối ưu & vá lỗi. Chi tiết xem [Báo cáo Thành viên 1 (Nhóm trưởng)](BaoCao_ThanhVien1_NhomTruong.md).
+
+---
+
+## Phần C — Bổ sung sau nghiệm thu theo lịch sử commit (16/12/2026 → 02/01/2027)
+
+> **Bổ sung ngày 02/01/2027** theo yêu cầu đối chiếu lịch sử commit của Thành viên 1 (tác giả git `buidi` / `Dĩ Bùi`). Phần A–B giữ nguyên nội dung nghiệm thu 16/12/2026; Phần C ghi nhận các hạng mục TV1 đã triển khai sau mốc đó (bao gồm cả các PR tích hợp liên module do TV1 đứng tên).
+
+### C.1. Bảng đối chiếu commit → hạng mục bổ sung
+
+| Nhóm | Commit tiêu biểu | Nội dung đã triển khai | Tài liệu / nguồn |
+|---|---|---|---|
+| **C.2 OCR P1 Zero-Mock** | `f3cd610`, `d2bcda1`, `647d1f4`, `7150498`, `0780b28` | Phân hệ OCR & trích xuất tài liệu (giấy tiếp nhận, GPKD, PDF scan cho KB), provider `disabled`/`modal`/`gemini`, worker nền, UI đối chiếu & thống kê | [BaoCao_P1_OCR_Vision_TV1.md](BaoCao_P1_OCR_Vision_TV1.md) |
+| **C.3 Đối chiếu BE ↔ FE** | `5e8306c`, `d666d8c`, `4d8636a`, `df034a1`, `fbfb8f0`, `0780b28`, `1e32dc8`, `69613cb`, `68a21dc`, `25759f2`, `f684bd8` | Vá các lỗi audit BE↔FE (email outbox, OCR stats, PeriodConfig, topCompanies, company dashboard, verify revoked, báo lỗi tải dữ liệu), bỏ dữ liệu giả, sửa dashboard/certificate | [loi-md-59.md](loi-md-59.md) |
+| **C.4 Bảo mật & biên** | `dc4f368` | Bộ E2E `SEC-01..SEC-14` (SQLi/XSS, upload, JWT, IDOR, đồng thời, CORS…) — `14/14 PASS` | [BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md](BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md) |
+| **C.5 Hiệu năng & chịu tải** | `b6a6f36` | `PublicPortalCache` cache byte JSON, gộp `UseRateLimiter`, `BadHttpRequestException → 400`, đo 5.000 request (`P95 710 → 357 ms`) | [BaoCao_HieuNang_Va_ChiuTai_5000Req.md](BaoCao_HieuNang_Va_ChiuTai_5000Req.md) |
+| **C.6 CI/CD & deploy** | `647e144`, `2f70cc2`, `46758e2`, `2efe914`, `fd24ad0`, `533b958`, `a07b127`, `5e8306c` | Pipeline GitHub Actions 11 tầng/22 job (build đa nền tảng, security/zero-mock scan, E2E matrix, GHCR, deploy VPS, smoke, auto PR/merge, back-sync), Dockerfile, `docker-compose.prod.yml`, `netlify.toml` | `.github/workflows/ci.yml`, `docker-compose.prod.yml`, `netlify.toml` |
+| **C.7 Tích hợp TV2–TV5** | `38bcca6`, `f1ed3c8`, `32c74e2`, `e42b6aa`, `3dc102e`, `467a802`, `01f26f6`, `268a094`, `4fa38f0`, `18e209b` | Hỗ trợ/tích hợp và vá lỗi liên module cho TV2/TV3/TV4/TV5, bổ sung E2E thật (TV2 `8/8`, TV5 `15/15`, TV2-TV4-TV5 `5/5`, TV1-TV2-TV4-TV5 `5/5`) | Báo cáo từng TV + `backend/tests/e2e/` |
+| **C.9 Live Production (OCR Modal GPU, RAG Gemini, Hardhat EVM `31337`)** | `fbfb8f0`, `0780b28`, PR #11 (`836c2b2`) | Vận hành thật trên VPS `180.93.154.231` + Netlify `https://dthu-internship.netlify.app`: `OCR_PROVIDER=modal` (`qwen3.5-4b-bf16`), RAG Chatbot `gemini-3.5-flash-lite` + Qdrant `105` vector, Hardhat EVM `31337` (`15` bản ghi on-chain thật) | Xem mục **C.9** bên dưới |
+
+### C.2. Phân hệ OCR & Trích xuất tài liệu — P1 Zero-Mock
+
+| Hạng mục | Chi tiết |
+|---|---|
+| **Bảng CSDL mới** | `document_extraction_jobs` (`DocumentExtractionJob`: `TaskType`, `FileId`, `FileHash`, `OwnerUserId`, `EntityType/EntityId`, `ConsentGranted/ConsentAtUtc`, `Status`, `RawText`, `AiJson`, `FinalJson`, `FlagsJson`, `ModelVersion`, `PromptVersion`, `LatencyMs`, `PageCount`, `OcrPageCount`, `AttemptCount`, `Error`, `CacheHit`, `CompletedAt`) + 4 composite index; `kb_documents` bổ sung `ExtractionMode`, `OcrStatus` |
+| **Enum mới** | `ExtractionTaskType` (`AcceptanceLetter`, `BusinessLicense`, `KbOcr`), `ExtractionJobStatus` (`Pending`, `Processing`, `Succeeded`, `NeedsReview`, `Failed`, `SkippedConsent`) |
+| **Backend** | `DocumentExtractionService`, `ExtractionValidator`, `DocumentExtractionWorker`, `PdfTextInspector` (PdfPig cho PDF digital); provider thật hoặc fail-closed: `DisabledDocumentExtractionProvider` (mặc định, không mock), `ModalDocumentExtractionProvider` (GPU L4 zero-retention), `GeminiVisionDocumentExtractionProvider`; `DocumentExtractionOptions` (`Provider`, `TimeoutSeconds=180`, `MaxRetries=2`, `MaxActiveJobsPerUser=3`, `MaxDocumentBytes=5MB`, `MaxKbBytes=20MB`, `MaxPdfPages=30`, `ConsentRequired=true`) |
+| **API Endpoints (8 API mới, tổng sở hữu TV1: 68 API)** | `POST /api/extractions`; `GET /api/extractions/stats` (Admin); `GET /api/extractions/{id}`; `GET /api/extractions/entity/{entityType}/{entityId}`; `POST /api/extractions/{id}/final`; `POST /api/admin/companies/{id}/extract-proof` (Admin); `POST /api/admin/kb/documents/{id}/ocr` (Admin); `POST /api/admin/kb/documents/{id}/approve-ocr` (Admin) |
+| **Frontend** | `ExtractionComparisonPanel.tsx` (đối chiếu giá trị khai báo vs AI + cờ cảnh báo); `AdminPages.tsx` (dialog OCR GPKD doanh nghiệp, thẻ "Thống kê OCR / trích xuất giấy tờ" theo provider + `byTask`); `AdminKnowledgePage.tsx` (chạy OCR & duyệt nội dung OCR vào Qdrant); `StudentPages.tsx` (opt-in consent + OCR điền nháp giấy tiếp nhận, vẫn nhập tay nếu từ chối); `api.ts` (`createExtraction`, `getExtraction`, `extractionForEntity`, `extractionStats`, `submitExtractionFinal`, `extractCompanyProof`, `approveKbOcr`) |
+| **AI Worker** | `ai-worker/modal_worker.py` (worker GPU L4, fallback L4→T4, fp16/bf16), `benchmark_models.py`, `test_worker_logic.py` (`6/6 PASS`) |
+| **Kiểm thử** | `12` unit test OCR mới (`DocumentExtractionServiceTests` `7`, `ExtractionValidatorTests` `5`) → tổng **`234/234`** unit test backend; `acceptance_p1_ocr.py` **`11/11 PASS`**; quét `0` mock trong `src/`; `0` rò rỉ PII trong log |
+| **Ghi chú lịch sử** | Commit `d2bcda1` (hybrid Gemini + Modal tự fallback) đã được revert ở `7150498`; bản chốt chỉ hỗ trợ `disabled` / `modal` / `gemini`; `647d1f4` chỉnh worker Modal (torchvision, L4→T4, fp16/bf16, commit volume) |
+
+### C.3. Đối chiếu BE ↔ FE & vá lỗi audit (02/01/2027)
+
+| Nhóm lỗi audit (theo `docs/loi-md-59.md`) | Hạng mục đã bổ sung trên FE |
+|---|---|
+| **A — Endpoint BE chưa có UI** | `GET /api/admin/email-outbox/failed` + `POST .../{id}/retry` → thẻ "Email thông báo gửi thất bại" + nút Thử lại (`AdminStatsPage`); `GET /api/dashboard/company` → nối `EmployerDashboard`; `GET /api/companies/{id}`, `GET /api/admin/kb/documents/{id}`, `GET /api/extractions/stats`, `POST /api/extractions/{id}/final` → bổ sung method trong `api.ts` |
+| **B — Field BE bị cắt / hiển thị sai** | Hiển thị `PeriodConfig` (`maxApplicationsPerStudent`, `offerExpiryDays`, `changeCompanyWindowWeeks`, `evaluationOpenBeforeEndDays`, `passScore`) trong form đợt & `mapPeriod`; render `AdminStatsDto.topCompanies`; hiển thị `revokedAt`/`revokeReason` ở trang verify; giữ metadata giảng viên cho admin; hiện loại đợt (TTCS/TTTN) trên dashboard |
+| **B — Dữ liệu bịa / fallback** | Bỏ fallback giả trong `recruitment.ts` (size/taxCode/address/field/description), bỏ bịa `offerExpiresAt = updatedAt + 72h`, bỏ default portal stats khi BE thiếu |
+| **C — Lỗi bị nuốt** | Báo lỗi khi tải dữ liệu (`loadSessionData`/`hydratePublic`), `companyMembers`, thống kê KB, `use-rubric-template` fallback có cảnh báo, polling notifications, bọc try/catch `extractCompanyProof` |
+| **Khác** | Nhãn EVM chainId động; hiển thị `contractAddress` trên chứng nhận admin/student; loading skeleton; sửa đếm điểm khóa chưa công bố trên dashboard admin; nhãn đợt SV, wrap hash chứng nhận, empty state NTD; mặc định light theme; `daysLeft()` dùng giờ thực thay mốc cứng |
+| **Sản phẩm audit** | `docs/loi-md-59.md` (commit kèm repo); các bản xuất `docs/loi-md-59.docx`, `docs/loi-md-59.pptx` lưu cục bộ (xuất 02/01/2027) |
+
+### C.4. Kiểm thử bảo mật, biên dữ liệu & chống IDOR
+
+- Bộ `acceptance_security_edge_cases.py` (**`14/14 PASS`**): `SEC-01` SQLi/XSS, `SEC-02` biên đầu vào/pagination, `SEC-03` upload, `SEC-04` JWT, `SEC-05` IDOR chéo DN, `SEC-06` biên JobPost, `SEC-07` biên Blockchain, `SEC-08` publish đồng thời `5×204` + điểm biên, `SEC-09` tài khoản, `SEC-10` Portal CMS, `SEC-11` CORS, `SEC-12` health, `SEC-13` ChangeRequest/Report/Meeting, `SEC-14` Application & Company.
+- Tổng hợp bộ E2E hiện có: TV2 `8/8`, TV4 `20/20`, TV5 `15/15`, TV2-TV4-TV5 `5/5`, TV1-TV2-TV4-TV5 `5/5`, Security `14/14`, P1 OCR `11/11` → **`78/78` PASS** (chưa kể `acceptance_tv1.py` `11/11` riêng cho Blockchain/RAG).
+
+### C.5. Hiệu năng & chịu tải 5.000 request
+
+- `PublicPortalCache` lưu sẵn `byte[]` UTF-8 JSON đã serialize cho `GET /api/public/portal` (`460.574` bytes), trả `Results.Bytes(...)`; gỡ `UseRateLimiter()` bị gọi 2 lần; `ExceptionHandlingMiddleware` bắt `BadHttpRequestException` trả đúng `400`.
+- Kết quả 5.000 request / 100 CCU: `100%` HTTP 200, `0` lỗi 5xx, RPS `626.9 → 717.4` (`+14.4%`), `P95` `710.17 → 356.92 ms` (`-49.7%`, đạt SLA `< 500 ms`), `public_portal` nhanh hơn `6.9×` (Avg) / `-78%` (P95).
+- Hồi quy sau tối ưu: `219/219` unit test Release PASS (`20` Domain + `199` Application), E2E TV2 `8/8`, TV5 `15/15`, liên thông `5/5`.
+
+### C.6. CI/CD & triển khai production
+
+- **Pipeline** `.github/workflows/ci.yml` mở rộng từ workflow 2 nhánh ban đầu (`647e144`) thành DAG 11 tầng / 22 job: STAGE 0 chuẩn bị & scope (`changes`); STAGE 1 build/static song song 6 nhánh (`backend-build`, `frontend-check`, `mobile-check`, `contracts-test`, `ai-worker-check`, `docs-check`); STAGE 2 unit `domain`/`application` + `security-scan` & zero-mock + `docker-backend` GHCR; STAGE 3 E2E matrix (`e2e-tv3`, `e2e-tv2-tv4-tv5`, `e2e-security`); STAGE 4 `backend-gate`; STAGE 5 `ci-summary`; STAGE 6 `auto-merge-develop` và `auto-pr-main`; STAGE 7 `deploy-vps` (`180.93.154.231`); STAGE 8 `smoke-verify` (VPS + Netlify); STAGE 9 `sync-main-to-develop`; cuối cùng `pipeline-report`.
+- **Hạ tầng**: `backend/Dockerfile`, `backend/.dockerignore`, `docker-compose.prod.yml` (env_file `.env`, `DocumentExtraction__Provider`, `DocumentExtraction__ConsentRequired`, persist DataProtection keys), `netlify.toml` (proxy API `/api` → VPS, timeout 26s), CORS origin `https://dthu-internship.netlify.app`.
+- **Kiểm soát chất lượng**: security scan kiểm `0` class mock trong production backend, quét secret/private key, xác nhận `appsettings` không chứa `PrivateKey`.
+
+### C.7. Tích hợp & ổn định liên module (TV2–TV5) do TV1 thực hiện
+
+- **TV4 (Portal/File/Audit)**: `32c74e2` vá `FileService`/`PortalService`, tải tệp qua JWT, audit/modal, `PublicPortalCache`; `38bcca6` tích hợp BA-TV4 + CV guard từ TV3; `268a094` chặn rò dữ liệu nháp khi đổi đợt.
+- **TV2 (Auth/Đợt)**: `e42b6aa` siết đóng đợt/ngày UTC, mở khóa tạm, validate độ dài hồ sơ, CSV BOM; `467a802` bộ E2E thật `8/8`.
+- **TV5 (Điểm/Thông báo/QA)**: `3dc102e` tối ưu `DashboardService` + E2E `15/15`; `01f26f6` chặn ghi điểm đợt `Closed` (409) + E2E liên thông `5/5`; `18e209b` đồng bộ seed SV001 rubric/finalScore; `4fa38f0` E2E phụ thuộc TV1-TV2-TV4-TV5 `5/5`.
+- **TV3 (Tuyển dụng)**: `2f70cc2` vá CV admin guard, Offer terms UTC, bộ E2E TV3.
+- **Mobile & dev**: `533b958` cập nhật màn hình mobile + job Expo TypeScript; `788521a` tối ưu `run.sh` macOS; `f684bd8` sửa đồng hồ `daysLeft()`.
+
+### C.8. Checklist bổ sung (đối chiếu mã nguồn & live production đến 02/01/2027)
+
+- [x] **OCR & Trích xuất P1 Zero-Mock:** 1 bảng mới `document_extraction_jobs`, 2 enum, 8 endpoint, 3 provider thật/fail-closed, worker nền, UI đối chiếu/thống kê/duyệt OCR, `12` unit test + `11/11` E2E, `0` mock trong production; **live VPS chạy `OCR_PROVIDER=modal` (`qwen3.5-4b-bf16`, `5` job `BusinessLicense` thật, cache SHA-256)**.
+- [x] **RAG Chatbot live production:** tách rõ ranh giới **Gemini `gemini-3.5-flash-lite` chỉ dùng cho Chatbot RAG**, kết hợp `Qdrant v1.13.4` HNSW (`36` tài liệu / `105` vector) trên VPS và proxy Netlify HTTPS (`grounded=true`, `~1.4 s`).
+- [x] **Blockchain EVM thật trên VPS:** chuyển sang `BLOCKCHAIN_SIM=false`, node `internship-hardhat` (`chainId: 31337`) tại `0x5FbDB2315678afecb367f032d93F642f64180aa3`, **`15` bản ghi on-chain thật**, `12/12` test SHA-256 `Valid`/`Mismatch`, nhãn UI động theo `chainId`.
+- [x] **Vá lỗi audit BE ↔ FE:** xử lý toàn bộ nhóm A/B/C trong [loi-md-59.md](loi-md-59.md) (email outbox, OCR stats, PeriodConfig, topCompanies, company dashboard, verify revoked, báo lỗi tải dữ liệu, bỏ fallback giả).
+- [x] **Bảo mật & biên:** `acceptance_security_edge_cases.py` `14/14 PASS`; tổng E2E hiện hành `78/78 PASS`.
+- [x] **Hiệu năng:** `PublicPortalCache` byte JSON + gỡ middleware trùng; `P95` 5.000 request đạt `356.92 ms` (SLA `< 500 ms`).
+- [x] **CI/CD & deploy:** DAG 11 tầng / 22 job; Docker GHCR; deploy VPS + smoke; Netlify proxy; security/zero-mock scan; PR #11 (`0780b28` → `main` `836c2b2`) đã merge.
+- [x] **Tích hợp liên module:** các bản vá TV2/TV3/TV4/TV5 và bộ E2E liên thông đã chạy xanh.
+- [ ] **Còn lại (khuyến nghị):** bổ sung kịch bản E2E tự động riêng cho UI OCR/Email Outbox (hiện kiểm qua API + Playwright thủ công); khi có nhu cầu ghi public testnet thì chuyển `BLOCKCHAIN_SIM=false` sang Polygon Amoy (`chainId: 80002`, contract tham chiếu `0xE045...0ef1`).
+
+### C.9. Trạng thái vận hành thực tế (Live Production — VPS `180.93.154.231` & Netlify)
+
+| Thành phần | Cấu hình / Ranh giới kiến trúc | Thông số kiểm chứng thực tế (02/01/2027) |
+|---|---|---|
+| **Hosting & dữ liệu** | FE Netlify `https://dthu-internship.netlify.app` (`light mode` mặc định, proxy `/api` `26s`) · BE VPS `180.93.154.231` (2 vCPU, 3.8 GiB RAM, 4 container `~1.22 GiB`) | PR #11 (`0780b28` → `main` `836c2b2`) đã merge; `298` user thực tế (30 SV, 20 GV, 239 DN, 8 Mentor, 1 Admin) |
+| **OCR / Vision (P1)** | **`OCR_PROVIDER=modal`** (chỉ chạy trên Modal GPU, **không** dùng Gemini). App `dthu-internship-ocr-p1` (`ap-C56YvtqT7lWykwW0aq2xRt`), GPU `L4 → T4` (`fp16`/`bf16`), model **`qwen3.5-4b-bf16`**, `min_containers=0`, `scaledown_window=60`, `requires_proxy_auth=True`, `zeroRetention=true`, `consentRequired=true` | **`5` job `BusinessLicense` thật**, `pendingJobs: 0`, `failedJobs: 0`, `avgLatencyMs: 11703.2` (`11.645–11.779 ms`), từ chối bịa `name`/`address`/`rep` (`MISSING_NAME` → `NeedsReview`), bấm `Quét lại` hit **cache SHA-256** tức thời, thẻ thống kê Việt hóa + `byTask` tại `/app/thong-ke` (`0780b28`) |
+| **RAG Chatbot (`Trợ lý ảo`)** | **`Gemini gemini-3.5-flash-lite` chỉ dùng cho Chatbot RAG** (biến môi trường `GEMINI_API_KEY` trên VPS) + **`Qdrant v1.13.4` HNSW** (`internship-qdrant`, `23.63 MiB / 512 MiB`) | **`36` tài liệu / `105` vector**; live E2E trình duyệt qua Netlify HTTPS trên cả 4 vai trò (`admin`, `gv001`, `sv006`, `hr@fpt-demo.vn`): `grounded=true`, `~1.4 s`, `0` console error / `0` HTTP 4xx/5xx |
+| **Blockchain EVM thật** | **`BLOCKCHAIN_SIM=false`**, node **`internship-hardhat`** (`healthy`, `105.8 MiB / 512 MiB`, mạng Docker nội bộ `internship_default`, không mở cổng `8545` ra ngoài). Contract `InternshipRegistry.sol` tại **`0x5FbDB2315678afecb367f032d93F642f64180aa3`** (`chainId: 31337`), ví `ISSUER_ROLE`: **`0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`** *(tham chiếu public testnet tùy chọn: Polygon Amoy `80002`, `0xE0454e4131E3e579e899E355371E3E7578180ef1`)* | **`15` bản ghi on-chain thật** (`block: 18`): `12` Certificate Confirmed (`SV001`, `SV006`–`SV014`, `SV015` mới, `SV017`), `1` Revoked (`SV015` cũ), `1` FinalReportHash (`SV012`), `1` EvaluationHash (`SV012`). **`11/11`** EVM receipt (`status=0x1`, `gasUsed: 95.822–95.834`); **`12/12`** file gốc `Valid` / **`12/12`** file sửa đổi (+1 space) `Mismatch`; `5/5` RBAC/IDOR PASS; UI hiển thị động theo `chainId` + `contractAddress` + skeleton (`fbfb8f0`), `0` link sai sang `amoy.polygonscan.com` |
+
+> **Mẫu tra cứu xác minh công khai (`/xac-minh` qua Netlify HTTPS, kiểm lại 02/01/2027):**
+> - **Hợp lệ (`SV012`):** `42f19f7848b583d5af06c17d026fe081eda7541890ed8b8af1c3cef5ddef85a4` (`chainId: 31337`, `tx: 0x358995afc98e9c8acac201815829dd1266f874f0aa31412e1b6ea5810b2c38d0`)
+> - **Đã thu hồi (`SV015` cũ):** `4607b2d08283fe2d73adf97622cdf41ee7964378de8654ca1302f84128c1e866` (`revokedAt: 2027-01-01T19:40:16Z`, kèm `revokeReason`)
+> - **Hợp lệ cấp lại (`SV015` mới):** `a34cf67d1e41574f1f20b61e596c9981073f98327d225f5b46778ef51677916b` (`tx: 0xab3cd5a61be25db8e5be8a05e31524bde17d6b2d8b3d6a2fb91bc2f1114f76ef`)

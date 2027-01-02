@@ -3,7 +3,7 @@
 
 | Thuộc tính | Nội dung |
 |---|---|
-| Phiên bản | 1.5 (Nhóm 5 thành viên: TV1 Nhóm trưởng đã hoàn thành toàn bộ mã nguồn + báo cáo kết quả; chia đều phần việc còn lại cho TV2, TV3, TV4, TV5) |
+| Phiên bản | 1.6 (Nhóm 5 thành viên: TV1 Nhóm trưởng Bùi Dĩ hoàn thành 100% và đã live VPS/Netlify; cập nhật OCR Modal GPU, RAG Chatbot Gemini + Qdrant, Blockchain Hardhat EVM `31337` ngày 02/01/2027) |
 | Ngày lập | 10/12/2026 (cập nhật v1.5 ngày 16/12/2026) |
 | Loại thực tập | Thực tập công sở (TTCS), Thực tập tốt nghiệp (TTTN) |
 | 3 module chính | Sinh viên, Giảng viên, Nhà tuyển dụng |
@@ -1128,8 +1128,22 @@ Tất cả các điểm nghiệp vụ trước đây cần xác nhận đã đư
 
 | Thành viên | Tài liệu đặc tả BA chi tiết | Báo cáo nghiệm thu | Trạng thái |
 |---|---|---|---|
-| **Thành viên 1 (Nhóm trưởng)** | [docs/BA_ThanhVien1_NhomTruong.md](docs/BA_ThanhVien1_NhomTruong.md) | [docs/BaoCao_ThanhVien1_NhomTruong.md](docs/BaoCao_ThanhVien1_NhomTruong.md) | ✅ Hoàn thành 100% |
+| **Thành viên 1 (Nhóm trưởng)** | [docs/BA_ThanhVien1_NhomTruong.md](docs/BA_ThanhVien1_NhomTruong.md) | [docs/BaoCao_ThanhVien1_NhomTruong.md](docs/BaoCao_ThanhVien1_NhomTruong.md) · [OCR P1](docs/BaoCao_P1_OCR_Vision_TV1.md) | ✅ Hoàn thành 100% *(đã live VPS/Netlify 02/01/2027)* |
 | **Thành viên 2** | [docs/BA_ThanhVien2.md](docs/BA_ThanhVien2.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
 | **Thành viên 3** | [docs/BA_ThanhVien3.md](docs/BA_ThanhVien3.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
 | **Thành viên 4** | [docs/BA_ThanhVien4.md](docs/BA_ThanhVien4.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
 | **Thành viên 5** | [docs/BA_ThanhVien5.md](docs/BA_ThanhVien5.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
+
+---
+
+## 20. Cập nhật vận hành thực tế (v1.6 — 02/01/2027)
+
+> Ghi nhận trạng thái live production sau khi hoàn tất CI/CD 11 tầng / 22 job (PR #11 `0780b28` → `main` `836c2b2`) và giữ nguyên toàn bộ đặc tả nghiệp vụ gốc §1–§19.
+
+| Hạng mục | Trạng thái live production (`02/01/2027`) |
+|---|---|
+| **Hạ tầng triển khai** | Frontend HTTPS trên **Netlify** (`https://dthu-internship.netlify.app`, giao diện sáng mặc định, proxy `/api` `26s`) · Backend trên **VPS `180.93.154.231`** (4 container `~1.22 GiB / 3.8 GiB`: `internship-api`, `internship-hardhat`, `internship-qdrant`, `internship-sqlserver`) · `298` tài khoản dữ liệu thực tế |
+| **OCR & Trích xuất giấy tờ (P1)** | **`OCR_PROVIDER=modal`** (chỉ chạy trên Modal GPU `L4 → T4`, model `qwen3.5-4b-bf16`, `min_containers=0`, `scaledown_window=60`, `zeroRetention=true`, `consentRequired=true`). Đã kiểm chứng **`5` job `BusinessLicense` thật** (`avgLatencyMs: 11703.2 ms`), hit **cache SHA-256**, thẻ thống kê Việt hóa tại `/app/thong-ke` |
+| **RAG Chatbot (`Trợ lý ảo`)** | **`Gemini gemini-3.5-flash-lite` chỉ dùng cho Chatbot RAG** + **`Qdrant v1.13.4` HNSW** (`36` tài liệu / `105` vector), `grounded=true`, `~1.4 s` qua Netlify HTTPS trên cả 4 vai trò |
+| **Blockchain EVM thật** | **`BLOCKCHAIN_SIM=false`**, node nội bộ **`internship-hardhat` (`chainId: 31337`)**, contract `0x5FbDB2315678afecb367f032d93F642f64180aa3`, **`15` bản ghi on-chain thật** (`12` Confirmed, `1` Revoked, `1` FinalReportHash, `1` EvaluationHash), `12/12` test SHA-256 `Valid`/`Mismatch`. Polygon Amoy (`chainId: 80002`, `0xE045...0ef1`) được giữ làm tham chiếu public testnet tùy chọn |
+| **CI/CD & Kiểm thử** | `.github/workflows/ci.yml` **DAG 11 tầng / 22 job**; **`234/234`** unit test Release; **`6/6`** Python worker; **`78/78`** E2E SQL Server (`14/14` bảo mật/biên + `11/11` OCR P1); chịu tải `5.000` request (`P95 356.92 ms`) |

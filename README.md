@@ -2,8 +2,8 @@
 
 Nền tảng quản lý toàn bộ quy trình **Thực tập công sở (TTCS)** và **Thực tập tốt nghiệp (TTTN)** cho sinh viên Trường Đại học Đồng Tháp: mở đợt thực tập, kiểm tra điều kiện tín chỉ tự động, sàn tin tuyển dụng & ứng tuyển doanh nghiệp, đăng ký thực tập, phân công giảng viên hướng dẫn/phản biện, theo dõi nhật ký tuần, nộp đề cương/báo cáo, chấm điểm theo rubric và **cấp/xác minh chứng nhận thực tập bằng Blockchain**.
 
-> - Tài liệu phân tích nghiệp vụ đầy đủ (v1.5 — cơ cấu nhóm **5 thành viên**): [BA_He_thong_Quan_ly_Thuc_tap.md](BA_He_thong_Quan_ly_Thuc_tap.md)
-> - Tài liệu BA & Báo cáo Thành viên 1 (Nhóm trưởng — Đã hoàn thành 100%): [BA Nhóm trưởng](docs/BA_ThanhVien1_NhomTruong.md) · [Báo cáo Nhóm trưởng](docs/BaoCao_ThanhVien1_NhomTruong.md)
+> - Tài liệu phân tích nghiệp vụ đầy đủ (v1.6 — cơ cấu nhóm **5 thành viên**): [BA_He_thong_Quan_ly_Thuc_tap.md](BA_He_thong_Quan_ly_Thuc_tap.md)
+> - Tài liệu BA & Báo cáo Thành viên 1 (Nhóm trưởng Bùi Dĩ — Đã hoàn thành 100%, đã live production): [BA Nhóm trưởng](docs/BA_ThanhVien1_NhomTruong.md) · [Báo cáo Nhóm trưởng](docs/BaoCao_ThanhVien1_NhomTruong.md) · [Báo cáo OCR P1](docs/BaoCao_P1_OCR_Vision_TV1.md)
 > - Tài liệu BA phân công 4 thành viên còn lại: [TV2 — Auth & Đợt](docs/BA_ThanhVien2.md) · [TV3 — Doanh nghiệp & Tuyển dụng](docs/BA_ThanhVien3.md) · [TV4 — Portal, Tệp & Mobile](docs/BA_ThanhVien4.md) · [TV5 — Điểm, Thông báo & QA](docs/BA_ThanhVien5.md) ([Báo cáo TV5](docs/BaoCao_ThanhVien5.md))
 > - Cài đặt chi tiết theo hệ điều hành: [SETUP.md](SETUP.md)
 
@@ -30,7 +30,9 @@ flowchart LR
   FE -->|"REST + JWT"| API["Backend<br/>.NET 10 Minimal API :5000"]
   MB -->|"REST + JWT"| API
   API -->|"EF Core 10"| DB[("SQL Server 2022<br/>Docker :1433")]
-  API -->|"SHA-256 + Tx"| BC["Polygon Amoy Testnet<br/>(hoặc Ledger mô phỏng)"]
+  API -->|"SHA-256 + Tx"| BC["Hardhat EVM (chainId 31337)<br/>hoặc Polygon Amoy (80002)"]
+  API -->|"RAG (Chat only)"| RAG["Qdrant v1.13.4 + Gemini"]
+  API -->|"OCR (GPU, zero-retention)"| OCR["Modal GPU L4/T4 (Qwen3.5-4B)"]
 ```
 
 - Backend chạy **native** (`dotnet run`), SQL Server 2022 chạy trong Docker (`docker-compose.yml`).
@@ -41,7 +43,10 @@ flowchart LR
 |---|---|
 | Backend | .NET 10, ASP.NET Core Minimal API, EF Core 10 (SQL Server), JWT Bearer, Scalar / OpenAPI |
 | Frontend | React 19, Vite 8, React Router 7, Tailwind CSS v4, Radix UI (`dthu-ui`), `qrcode.react` |
-| Blockchain | Solidity (`backend/contracts/InternshipRegistry.sol`), Polygon Amoy Testnet (`ChainId: 80002`) / chế độ mô phỏng cục bộ |
+| Blockchain | Solidity (`backend/contracts/InternshipRegistry.sol`), live VPS Hardhat EVM (`chainId: 31337`, `BLOCKCHAIN_SIM=false`, `0x5FbDB231...0aa3`) · tùy chọn public testnet Polygon Amoy (`chainId: 80002`) |
+| RAG Chatbot | `Qdrant v1.13.4` HNSW (`36` tài liệu / `105` vector) + Gemini `gemini-3.5-flash-lite` *(chỉ dùng cho Chatbot)* |
+| OCR / Vision (P1) | `ai-worker/modal_worker.py` trên Modal GPU `L4 → T4` (`qwen3.5-4b-bf16`, `OCR_PROVIDER=modal`, `zeroRetention=true`) |
+| CI/CD & Hosting | GitHub Actions **11 tầng / 22 job** · FE Netlify `https://dthu-internship.netlify.app` · BE VPS `180.93.154.231` |
 | Mobile | Expo SDK 58, `expo-router`, React Native 0.88, `expo-camera`, `expo-secure-store` |
 | Cơ sở dữ liệu | SQL Server 2022 (Docker container `internship-sqlserver`, database `Internship`) |
 | Tooling | `run.sh` (macOS/Linux/WSL), Docker Compose, AI-DLC (`aidlc/`) |
@@ -117,7 +122,9 @@ Tất cả endpoint dưới `/api` yêu cầu `Authorization: Bearer <token>`, n
 | `/api/companies/*`, `/api/job-posts/*`, `/api/applications/*` | Hồ sơ & xác minh doanh nghiệp, đăng/duyệt tin tuyển dụng, ứng tuyển & chấp nhận đề nghị |
 | `/api/internships/*`, `/api/change-requests/*` | Đăng ký thực tập, duyệt hồ sơ, phân công GVHD/GVPB/mentor, yêu cầu đổi nơi thực tập |
 | `/api/logs/*`, `/api/reports/*`, `/api/evaluations/*` | Nhật ký tuần, đề cương/báo cáo cuối, lịch họp, chấm điểm rubric & khóa/mở khóa điểm |
-| `/api/blockchain/*` | Cấp chứng nhận đơn lẻ/hàng loạt, ghi hash báo cáo/đánh giá, thu hồi/cấp lại, xử lý hàng đợi, quản lý ví `ISSUER_ROLE` |
+| `/api/certificates/*` | Cấp chứng nhận đơn lẻ/hàng loạt, thu hồi/cấp lại, gửi lại, xử lý hàng đợi, quản lý ví `ISSUER_ROLE` |
+| `/api/chat/*`, `/api/admin/kb/*` | Phiên & hội thoại RAG Chatbot (Gemini + Qdrant HNSW), quản trị kho tri thức & Benchmark 20 kịch bản |
+| `/api/extractions/*` | Tạo job OCR nền (consent), đối chiếu `AiJson`/`FinalJson`, thống kê OCR (`byTask`, cache SHA-256) |
 
 ---
 

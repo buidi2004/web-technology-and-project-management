@@ -2,9 +2,9 @@
 ## Phân hệ OCR & Nhận diện Hình ảnh (Zero-Mock · Sẵn sàng Deploy VPS `180.93.154.231` & Netlify)
 
 > **Dự án:** Hệ thống Quản lý & Đăng ký Thực tập Sinh viên — Trường Đại học Đồng Tháp (DThU)  
-> **Nhánh hiện tại:** `develop` (đã sync `origin/main` ở `1b1a040`, gồm giao diện sáng mặc định từ PR #6)  
-> **Hạ tầng đích:** VPS `180.93.154.231` (2 Core · 4 GB RAM · 30 GB SSD) · Netlify `https://dthu-internship.netlify.app` (timeout proxy `26s`) · Modal Starter GPU L4 (24 GB VRAM)  
-> **Ngày nghiệm thu:** 01/01/2027 · **Trạng thái code:** ✅ **0 Mock trong `src/` · Sẵn sàng tạo PR deploy**
+> **Nhánh hiện tại:** `develop` (`main` đã merge PR #11 tại `836c2b2` gồm `0780b28`)  
+> **Hạ tầng live:** VPS `180.93.154.231` (2 Core · 4 GB RAM · 30 GB SSD) · Netlify `https://dthu-internship.netlify.app` (timeout proxy `26s`, `light mode` mặc định) · Modal Starter GPU **`L4 → T4`** (`min_containers=0`, `scaledown_window=60`)  
+> **Cập nhật live production:** 02/01/2027 · **Trạng thái:** ✅ **Đang chạy live (`OCR_PROVIDER=modal`, `0` Mock trong `src/`)**
 
 ---
 
@@ -80,37 +80,21 @@
 
 ---
 
-## 5. Hướng dẫn deploy lên VPS `180.93.154.231` & Netlify (Zero-Mock)
+## 5. Trạng thái triển khai Live Production (VPS `180.93.154.231` & Netlify — 02/01/2027)
 
-> Theo quy trình bảo vệ nhánh `main` của bạn: commit & push lên `develop` → mở PR vào `main` (chờ đủ 4 check xanh trên cây CI/CD 7 tầng) → merge để GitHub Actions tự build GHCR, deploy VPS và smoke verify. Sau đó deploy `frontend/` lên Netlify (`dthu-internship`).
+> Đã hoàn tất deploy qua **CI/CD DAG 11 tầng / 22 job** (PR #7, #9, #10, #11 → `main` `836c2b2`) và frontend Netlify (`https://dthu-internship.netlify.app`).
 
-### Chọn 1 trong 2 cách bật OCR **THẬT** trên `/opt/internship/.env` (VPS)
+### 5.1. Ranh giới kiến trúc & cấu hình đang chạy live trên `/opt/internship/.env`
+- **OCR / Vision (chỉ dùng Modal GPU, không dùng Gemini):**
+  - App: `dthu-internship-ocr-p1` (`ap-C56YvtqT7lWykwW0aq2xRt`), GPU **`L4 → fallback T4`** (`fp16`/`bf16`), model **`qwen3.5-4b-bf16`**.
+  - Cấu hình tiết kiệm credit & bảo mật: `OCR_PROVIDER=modal`, `OCR_CONSENT_REQUIRED=true`, `min_containers=0`, `scaledown_window=60`, `requires_proxy_auth=True`, `zeroRetention=true`.
+  - **Kết quả kiểm chứng live (`GET /api/extractions/stats` & SQL Server):** **`5` job `BusinessLicense` thật**, `pendingJobs: 0`, `failedJobs: 0`, `avgLatencyMs: 11703.2` (`11.645–11.779 ms`), từ chối bịa `name`/`address`/`rep` (gắn cờ `MISSING_NAME` → `NeedsReview`), bấm `Quét lại` hit **cache SHA-256** tức thời, thẻ thống kê Việt hóa + breakdown `byTask` trên `/app/thong-ke` (`0780b28`).
+- **RAG Chatbot (`Trợ lý ảo` — Gemini chỉ dùng cho Chat):**
+  - `GEMINI_API_KEY` + **`gemini-3.5-flash-lite`** + **`Qdrant v1.13.4` HNSW** (`36` tài liệu / `105` vector), `grounded=true`, `~1.4 s` qua Netlify HTTPS.
+- **Blockchain EVM thật (đã tắt mô phỏng):**
+  - **`BLOCKCHAIN_SIM=false`**, node **`internship-hardhat`** nội bộ Docker (`chainId: 31337`, không mở cổng `8545`), contract **`0x5FbDB2315678afecb367f032d93F642f64180aa3`**, ví `ISSUER_ROLE`: **`0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`**, **`15` bản ghi on-chain thật** (`12` Confirmed, `1` Revoked, `1` FinalReportHash, `1` EvaluationHash). *(Polygon Amoy `80002` — `0xE045...0ef1` được giữ làm tham chiếu public testnet tùy chọn.)*
 
-**Cách A — Chạy thật NGAY với `GEMINI_API_KEY` đang live trên VPS (không cần deploy Modal trước):**
-```bash
-# Trong /opt/internship/.env trên VPS:
-OCR_PROVIDER=gemini
-OCR_CONSENT_REQUIRED=true
-# Restart api:
-cd /opt/internship && docker compose -f docker-compose.prod.yml up -d --force-recreate api
-```
-
-**Cách B — Chạy thật zero-retention trên GPU L4 24 GB của Modal.com (ưu tiên dài hạn cho dữ liệu nhạy cảm):**
-```bash
-pip install modal
-modal token set --token-id <MEMBER_TOKEN_ID> --token-secret <MEMBER_TOKEN_SECRET>
-modal deploy ai-worker/modal_worker.py
-# Tạo Proxy Auth Token tại Modal Settings -> Proxy tokens rồi thêm vào /opt/internship/.env:
-OCR_PROVIDER=modal
-OCR_CONSENT_REQUIRED=true
-DocumentExtraction__ModalEndpoint=https://<workspace>--dthu-internship-ocr-p1-visionocrworker-extract.modal.run
-DocumentExtraction__ModalProxyKey=<PROXY_KEY>
-DocumentExtraction__ModalProxySecret=<PROXY_SECRET>
-cd /opt/internship && docker compose -f docker-compose.prod.yml up -d --force-recreate api
-```
-
-### Lưu ý bảo mật & vận hành (từ Conversation Log)
-1. **Rotate credentials đã từng dán trong chat:** đổi lại mật khẩu `root` VPS trên ZCloudViet, tạo lại `GEMINI_API_KEY` và Gmail App Password mới sau khi nghiệm thu xong.
-2. **Blockchain thật (Polygon Amoy):** hiện `BLOCKCHAIN_SIM=true`; khi sẵn sàng ghi on-chain thật, thêm `Blockchain__PrivateKey=0x...` (của ví `0x6715...3cb1` hoặc ví đã được `grantIssuer`) và đặt `BLOCKCHAIN_SIM=false`.
-3. **Seed production:** khi vận hành dữ liệu thật, đổi `SEED_ENABLED=false` trong `/opt/internship/.env`.
-4. **Đo KPI thực nghiệm sau khi bật `modal` hoặc `gemini`:** dùng `GET /api/extractions/stats` (Field Accuracy từ `AiJson` vs `FinalJson`) và `ai-worker/benchmark_models.py` (`CER` tiếng Việt) trên 20–30 mẫu thật đã ẩn danh để hoàn tất bảng số liệu luận văn.
+### 5.2. Lưu ý bảo mật & vận hành
+1. **Rotate credentials** từng gửi trong quá trình thiết lập (mật khẩu `root` VPS, `GEMINI_API_KEY`, Gmail App Password) sau khi chốt demo.
+2. **Đo KPI luận văn bổ sung:** dùng `GET /api/extractions/stats` (Field Accuracy từ `AiJson` vs `FinalJson`) và `ai-worker/benchmark_models.py` (`CER` tiếng Việt) trên bộ mẫu thật đã ẩn danh.
+3. **Seed production:** khi vận hành dữ liệu chính thức dài hạn, đặt `SEED_ENABLED=false` trong `/opt/internship/.env`.
