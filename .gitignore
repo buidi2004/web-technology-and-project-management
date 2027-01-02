@@ -35,6 +35,7 @@ yarn-error.*
 # python
 __pycache__/
 *.pyc
+scripts/reports/_assets/
 
 # runtime uploaded test/user files
 backend/src/Internship.Api/App_Data/uploads/
