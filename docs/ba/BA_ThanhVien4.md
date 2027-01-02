@@ -1,7 +1,7 @@
 # BA CHI TIẾT — THÀNH VIÊN 4
 ## Phân hệ Cổng thông tin (Portal), Kho Tệp, Biểu mẫu, AuditLogs & Dữ liệu DThU / Mobile
 
-> Tài liệu này cụ thể hóa phần việc của **Thành viên 4** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên**: **Thành viên 1 (Nhóm trưởng)** đã hoàn thành toàn bộ mã nguồn + báo cáo kết quả ([BA_ThanhVien1_NhomTruong.md](BA_ThanhVien1_NhomTruong.md) · [BaoCao_ThanhVien1_NhomTruong.md](BaoCao_ThanhVien1_NhomTruong.md)); **4 thành viên còn lại (`TV2`, `TV3`, `TV4`, `TV5`)** chia đều các phân hệ lõi còn lại của hệ thống.
+> Tài liệu này cụ thể hóa phần việc của **Thành viên 4** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên**: **Thành viên 1 (Nhóm trưởng)** đã hoàn thành toàn bộ mã nguồn + báo cáo kết quả ([BA_ThanhVien1_NhomTruong.md](BA_ThanhVien1_NhomTruong.md) · [BaoCao_ThanhVien1_NhomTruong.md](../bao-cao/BaoCao_ThanhVien1_NhomTruong.md)); **4 thành viên còn lại (`TV2`, `TV3`, `TV4`, `TV5`)** chia đều các phân hệ lõi còn lại của hệ thống.
 
 ---
 
@@ -118,5 +118,5 @@ flowchart LR
 - [x] **FileService & FormTemplates:** Đã viết Unit Test kiểm chứng toàn bộ 8 `category` (dung lượng biên, đuôi tệp hoa/thường, tên tệp đặc biệt), chặn IDOR đa vai trò (bao gồm kiểm thử bảo vệ CV), `BoundedReadStream` + dọn rác đĩa thật, ánh xạ mất tệp `404`, CORS `Content-Disposition`, và luồng upload/tải `.docx` `FormTemplate`.
 - [x] **Portal & Crawler DThU:** Đã kiểm thử CRUD `PortalService` (`News`/`Gallery`), chặn XSS `ImageUrl`, kiểm tra `64` bài / `60` ảnh / `234` DN / `304` tin mở (**0** ảnh thiếu), bổ sung `PublicPortalCache` (30s TTL, invalidation tức thì) và áp dụng Boxed Layout trên desktop + mobile.
 - [x] **AuditLogs & Bảo mật tải tệp:** Đã rà soát phân quyền `/app/nhat-ky-he-thong`, `/app/bieu-mau`, `/app/noi-dung`, sửa lỗi trộn dữ liệu giả khi lọc máy chủ `action`/`entityType`, kiểm chứng `entityId` và đảm bảo không rò rỉ tệp riêng tư hay `AuditLogs` cho vai trò không phải `Admin`.
-- [x] **E2E SQL Server 2022 thật & Báo cáo BA-TV4:** Đã hoàn tất kiểm thử HTTP + SQL Server 2022 thật (**41/41 PASS**), `213/213` xUnit, `0` warning/error build `Release`, `0` error `oxlint`/Vite build và cập nhật đầy đủ [BaoCao_ThanhVien4.md](BaoCao_ThanhVien4.md).
+- [x] **E2E SQL Server 2022 thật & Báo cáo BA-TV4:** Đã hoàn tất kiểm thử HTTP + SQL Server 2022 thật (**41/41 PASS**), `213/213` xUnit, `0` warning/error build `Release`, `0` error `oxlint`/Vite build và cập nhật đầy đủ [BaoCao_ThanhVien4.md](../bao-cao/BaoCao_ThanhVien4.md).
 - [ ] **Hạng mục ngoài phạm vi Backend/Web (ghi chú bàn giao):** Chưa chạy Playwright bấm UI trên trình duyệt cho CMS/Forms/AuditLogs, chưa kiểm thử thiết bị Mobile thật (không mở rộng Mobile theo yêu cầu), và 5 biểu mẫu seed trong `DbSeeder.cs` đang trỏ `/tin-tuc` chờ Giáo vụ thay bằng tệp `.pdf`/`.docx` chính thức.

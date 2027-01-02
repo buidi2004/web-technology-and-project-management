@@ -4,7 +4,7 @@
 
 Minh Chiến (TV4, GitHub `MingJien`) · 17/12/2026 · Nhánh `tv4-Chiến` · Mốc gốc `develop@b2a3620`
 
-Phạm vi lấy từ [BA thành viên 3](BA_ThanhVien3.md) và [BA hệ thống](../BA_He_thong_Quan_ly_Thuc_tap.md). Bản này kế thừa API, thực thể, phân quyền JWT, giao diện và quy trình thực tập của nhóm. Các kết quả dưới đây đo trên môi trường thử. Nhóm trưởng vẫn cần rà soát PR trước khi gộp.
+Phạm vi lấy từ [BA thành viên 3](../ba/BA_ThanhVien3.md) và [BA hệ thống](../../BA_He_thong_Quan_ly_Thuc_tap.md). Bản này kế thừa API, thực thể, phân quyền JWT, giao diện và quy trình thực tập của nhóm. Các kết quả dưới đây đo trên môi trường thử. Nhóm trưởng vẫn cần rà soát PR trước khi gộp.
 
 ## Đối chiếu hai tài liệu ban đầu
 
@@ -26,7 +26,7 @@ Nguồn gốc là `BTL_THUC_TAP_BASELINE_3_1_FINAL (1).docx` và `Phan_cong_va_b
 | Đăng ký và doanh nghiệp | 9 | Đăng ký, danh sách lọc theo MST và trạng thái, xem chi tiết, đọc và cập nhật hồ sơ, liệt kê và thêm nhân sự, xét duyệt, khóa |
 | Tin tuyển dụng | 11 | Tìm kiếm, chi tiết, tin của doanh nghiệp, tạo, sửa, nhân bản, gửi duyệt, đóng, hàng chờ, duyệt, từ chối |
 | Ứng tuyển và thống kê | 8 | Nộp, đơn của sinh viên, rút, nhận, từ chối, danh sách ứng viên, quyết định của HR, bảng thống kê doanh nghiệp |
-| **Tổng theo BA-TV3** | **28** | [Kịch bản HTTP và SQL Server](../backend/tests/e2e/recruitment-tv3.mjs) dùng tài khoản thật của bộ dữ liệu mẫu, JWT và tệp thử |
+| **Tổng theo BA-TV3** | **28** | [Kịch bản HTTP và SQL Server](../../backend/tests/e2e/recruitment-tv3.mjs) dùng tài khoản thật của bộ dữ liệu mẫu, JWT và tệp thử |
 
 Ngoài 28 API gốc, bản này có bốn API bổ sung.
 
@@ -68,19 +68,19 @@ Các quyết định triển khai để giữ tương thích với dữ liệu c
 | Hạng mục | Kết quả |
 |---|---|
 | .NET 10 Release | Build thành công, 0 lỗi và 0 cảnh báo |
-| xUnit | 133/133 đạt, gồm 9 ca miền nghiệp vụ, 97 ca ứng dụng gốc và 27 ca [tuyển dụng mới](../backend/tests/Internship.Application.UnitTests/Recruitment/RecruitmentTests.cs) |
+| xUnit | 133/133 đạt, gồm 9 ca miền nghiệp vụ, 97 ca ứng dụng gốc và 27 ca [tuyển dụng mới](../../backend/tests/Internship.Application.UnitTests/Recruitment/RecruitmentTests.cs) |
 | SQL Server 2022 Developer | Kiểm thử API thật qua HTTP, cả ba tình huống chạy đồng thời và hai đường hoàn chỉ tiêu đều đạt |
 | TypeScript và Vite | `npm ci` và build thành công. Giữ nguyên hai tệp package của ứng dụng chung |
 | oxlint | 0 lỗi, 80 cảnh báo. Cùng phiên bản oxlint trên mã gốc báo 82 cảnh báo |
 | Chromium qua Playwright 1.66.0 | 1440 × 900 và 390 × 844 đều hoàn tất. Không có lỗi console, lỗi JavaScript, API ngoài dự kiến hoặc tràn chiều rộng toàn trang trong kịch bản |
 
-[Kịch bản trình duyệt](../frontend/tests/recruitment-tv3.mjs) kiểm tra đăng ký, từ chối, xem lý do, gửi lại giấy phép và duyệt doanh nghiệp. Sau đó, doanh nghiệp đăng tin, Giáo vụ duyệt, sinh viên tìm kiếm và nộp đơn. HR xét đơn, hẹn phỏng vấn và gửi Offer. Sinh viên xem lịch sử rồi nhận Offer. Giáo vụ hủy hồ sơ qua giao diện TV1 và kiểm tra tin mở lại. Sinh viên khác từ chối Offer có lý do. Cuối cùng Giáo vụ khóa doanh nghiệp, kiểm tra tin đóng và quyền truy cập trang ứng viên. Kịch bản còn kiểm tra tải lại trang sửa tin, gồm cả quyền lợi và đợt, cùng thao tác chuyển trang trên máy tính với 25 tin thật. xUnit kiểm tra tìm kiếm, sắp xếp và phân trang với 501 tin.
+[Kịch bản trình duyệt](../../frontend/tests/recruitment-tv3.mjs) kiểm tra đăng ký, từ chối, xem lý do, gửi lại giấy phép và duyệt doanh nghiệp. Sau đó, doanh nghiệp đăng tin, Giáo vụ duyệt, sinh viên tìm kiếm và nộp đơn. HR xét đơn, hẹn phỏng vấn và gửi Offer. Sinh viên xem lịch sử rồi nhận Offer. Giáo vụ hủy hồ sơ qua giao diện TV1 và kiểm tra tin mở lại. Sinh viên khác từ chối Offer có lý do. Cuối cùng Giáo vụ khóa doanh nghiệp, kiểm tra tin đóng và quyền truy cập trang ứng viên. Kịch bản còn kiểm tra tải lại trang sửa tin, gồm cả quyền lợi và đợt, cùng thao tác chuyển trang trên máy tính với 25 tin thật. xUnit kiểm tra tìm kiếm, sắp xếp và phân trang với 501 tin.
 
 Từng vai trò đăng nhập bằng biểu mẫu thật. API hỗ trợ chuẩn bị CV, Offer thứ hai, các tin phục vụ kiểm tra phân trang và đối chiếu kết quả. Kích thước điện thoại được mô phỏng trên Chromium. Môi trường thử dùng kho tệp riêng, blockchain mô phỏng và CSDL thử tách biệt. Máy thử thiếu bộ nhớ khi các truy vấn tải trang chạy đồng thời, vì vậy chỉ CSDL thử được giới hạn mức song song và bộ nhớ cấp cho từng truy vấn đọc. Các thiết lập này không nằm trong mã nguồn hay cấu hình dùng chung. Kết quả không đo tải 500 người dùng của TV5.
 
 ## 3. Chạy lại trên môi trường thử
 
-Cần .NET 10, Node.js 22 trở lên và SQL Server 2022 theo [hướng dẫn cài đặt chung](../SETUP.md). Dùng cơ sở dữ liệu và kho tệp dành riêng cho kiểm thử. Các kịch bản tạo dữ liệu, thay CV của tài khoản mẫu, gửi và hủy hồ sơ. Mỗi lần chạy trọn bộ nên dùng một CSDL thử mới để bộ đếm đơn độc lập.
+Cần .NET 10, Node.js 22 trở lên và SQL Server 2022 theo [hướng dẫn cài đặt chung](../../SETUP.md). Dùng cơ sở dữ liệu và kho tệp dành riêng cho kiểm thử. Các kịch bản tạo dữ liệu, thay CV của tài khoản mẫu, gửi và hủy hồ sơ. Mỗi lần chạy trọn bộ nên dùng một CSDL thử mới để bộ đếm đơn độc lập.
 
 Chạy từ thư mục gốc bằng PowerShell sau khi đặt `ConnectionStrings__Default` cho CSDL thử. Chọn khóa JWT ngẫu nhiên dùng riêng cho lần chạy.
 
@@ -118,7 +118,7 @@ npm run test:tv3
 
 ## 4. Phạm vi tích hợp Git
 
-PR từ `tv4-Chiến` nhắm vào `develop`. [CI chung](../.github/workflows/ci.yml) kiểm tra backend, frontend, hợp đồng thông minh và tài liệu. Hai kịch bản HTTP và Playwright chạy riêng vì cần SQL Server đang hoạt động và tài khoản mẫu. Bản demo MySQL cũ được lưu trong lịch sử Git tại `38b9a9f`. Bản bàn giao dùng solution và lược đồ SQL Server hiện có của nhóm. Nhóm trưởng quyết định nghiệm thu và gộp sau khi rà soát.
+PR từ `tv4-Chiến` nhắm vào `develop`. [CI chung](../../.github/workflows/ci.yml) kiểm tra backend, frontend, hợp đồng thông minh và tài liệu. Hai kịch bản HTTP và Playwright chạy riêng vì cần SQL Server đang hoạt động và tài khoản mẫu. Bản demo MySQL cũ được lưu trong lịch sử Git tại `38b9a9f`. Bản bàn giao dùng solution và lược đồ SQL Server hiện có của nhóm. Nhóm trưởng quyết định nghiệm thu và gộp sau khi rà soát.
 
 ## 5. Bổ sung tích hợp từ Thành viên 3 (`Long-Thv3`, commit `b17c471`)
 

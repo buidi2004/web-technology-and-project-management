@@ -210,7 +210,7 @@ jobs:
           from pathlib import Path
 
           root = Path(".")
-          targets = [root / "README.md", root / "BA_He_thong_Quan_ly_Thuc_tap.md"] + sorted((root / "docs").glob("*.md"))
+          targets = [root / "README.md", root / "BA_He_thong_Quan_ly_Thuc_tap.md"] + sorted((root / "docs").rglob("*.md"))
           OPEN_KW = ("subgraph ", "loop ", "alt ", "opt ", "par ", "rect ", "critical ", "break ")
           SUPPORTED_MERMAID = ("flowchart ", "graph ", "sequenceDiagram", "stateDiagram-v2", "stateDiagram", "classDiagram", "erDiagram", "xychart-beta")
 

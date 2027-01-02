@@ -2,9 +2,9 @@
 
 Nền tảng quản lý toàn bộ quy trình **Thực tập công sở (TTCS)** và **Thực tập tốt nghiệp (TTTN)** cho sinh viên Trường Đại học Đồng Tháp: mở đợt thực tập, kiểm tra điều kiện tín chỉ tự động, sàn tin tuyển dụng & ứng tuyển doanh nghiệp, đăng ký thực tập, phân công giảng viên hướng dẫn/phản biện, theo dõi nhật ký tuần, nộp đề cương/báo cáo, chấm điểm theo rubric và **cấp/xác minh chứng nhận thực tập bằng Blockchain**.
 
-> - Tài liệu phân tích nghiệp vụ đầy đủ (v1.6 — cơ cấu nhóm **5 thành viên**): [BA_He_thong_Quan_ly_Thuc_tap.md](BA_He_thong_Quan_ly_Thuc_tap.md)
-> - Tài liệu BA & Báo cáo Thành viên 1 (Nhóm trưởng Bùi Dĩ — Đã hoàn thành 100%, đã live production): [BA Nhóm trưởng](docs/BA_ThanhVien1_NhomTruong.md) · [Báo cáo Nhóm trưởng](docs/BaoCao_ThanhVien1_NhomTruong.md) · [Báo cáo OCR P1](docs/BaoCao_P1_OCR_Vision_TV1.md)
-> - Tài liệu BA phân công 4 thành viên còn lại: [TV2 — Auth & Đợt](docs/BA_ThanhVien2.md) · [TV3 — Doanh nghiệp & Tuyển dụng](docs/BA_ThanhVien3.md) · [TV4 — Portal, Tệp & Mobile](docs/BA_ThanhVien4.md) · [TV5 — Điểm, Thông báo & QA](docs/BA_ThanhVien5.md) ([Báo cáo TV5](docs/BaoCao_ThanhVien5.md))
+> - Tài liệu phân tích nghiệp vụ đầy đủ (v1.6 — cơ cấu nhóm **5 thành viên**): [BA_He_thong_Quan_ly_Thuc_tap.md](BA_He_thong_Quan_ly_Thuc_tap.md) · Mục lục toàn bộ tài liệu: [docs/README.md](docs/README.md)
+> - Tài liệu BA & Báo cáo Thành viên 1 (Nhóm trưởng Bùi Dĩ — Đã hoàn thành 100%, đã live production): [BA Nhóm trưởng](docs/ba/BA_ThanhVien1_NhomTruong.md) · [Báo cáo Nhóm trưởng](docs/bao-cao/BaoCao_ThanhVien1_NhomTruong.md) · [Báo cáo OCR P1](docs/chuyen-de/BaoCao_P1_OCR_Vision_TV1.md)
+> - Tài liệu BA phân công 4 thành viên còn lại: [TV2 — Auth & Đợt](docs/ba/BA_ThanhVien2.md) · [TV3 — Doanh nghiệp & Tuyển dụng](docs/ba/BA_ThanhVien3.md) · [TV4 — Portal, Tệp & Mobile](docs/ba/BA_ThanhVien4.md) · [TV5 — Điểm, Thông báo & QA](docs/ba/BA_ThanhVien5.md) ([Báo cáo TV5](docs/bao-cao/BaoCao_ThanhVien5.md))
 > - Cài đặt chi tiết theo hệ điều hành: [SETUP.md](SETUP.md)
 
 ---
@@ -73,7 +73,7 @@ flowchart LR
 │       ├── data/                # store.tsx, types.ts
 │       └── lib/                 # API client, helpers
 ├── mobile/                      # Expo app (iOS/Android/web)
-├── docs/                        # Tài liệu BA & Báo cáo: Nhóm trưởng (TV1 — đã xong) và phân công TV2, TV3, TV4, TV5
+├── docs/                        # Mục lục (README.md), ba/, bao-cao/, chuyen-de/ (xem docs/README.md)
 ├── BA_He_thong_Quan_ly_Thuc_tap.md  # Tài liệu Phân tích Nghiệp vụ (BA) chuẩn
 ├── docker-compose.yml           # SQL Server 2022
 ├── run.sh                       # Script chạy DB + backend + frontend (macOS/Linux/WSL)

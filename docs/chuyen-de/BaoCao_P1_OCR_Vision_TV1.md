@@ -20,8 +20,8 @@
 | **Frontend Lint (`oxlint`)** | `node:22-alpine` (`110` files, `116` rules) | ✅ **`0` Error** | `84` warning có sẵn từ trước |
 | **Frontend Build (`tsc -b && vite build`)** | `node:22-alpine` (Vite `8.3.8`, `2306` modules) | ✅ **PASS** | `1.31 s` · bundle chính **`77.17 kB` gzip** |
 | **Pass A — Fail-closed (`Provider=disabled`)** | `Release`, `Production`, SQL Server 2022 + Qdrant | ✅ **PASS** | Trả `activeProvider=disabled`, `consentRequired=true`, chặn `400` khi gọi OCR mà không sinh dữ liệu giả |
-| **Pass B — Live E2E OCR P1 (`Provider=modal`)** | [acceptance_p1_ocr.py](../backend/tests/e2e/acceptance_p1_ocr.py) (`Release`, `Production`, `:5056` ↔ SQL `:1433` ↔ Qdrant `:6333` ↔ Modal contract `:18099`) | ✅ **11/11 PASS** | Đủ P1.1, P1.2, P1.3A, cache SHA-256, 5/5 RBAC/IDOR, retry `500`, GPU down resilience |
-| **Security & Edge-Case Regression (TV1–TV5)** | [acceptance_security_edge_cases.py](../backend/tests/e2e/acceptance_security_edge_cases.py) (`Release`, `Production`, `:5055`) | ✅ **14/14 PASS** | `SEC-01..SEC-14` sạch (`0` lỗi 500, giữ nguyên Fix Admin CV `403`) |
+| **Pass B — Live E2E OCR P1 (`Provider=modal`)** | [acceptance_p1_ocr.py](../../backend/tests/e2e/acceptance_p1_ocr.py) (`Release`, `Production`, `:5056` ↔ SQL `:1433` ↔ Qdrant `:6333` ↔ Modal contract `:18099`) | ✅ **11/11 PASS** | Đủ P1.1, P1.2, P1.3A, cache SHA-256, 5/5 RBAC/IDOR, retry `500`, GPU down resilience |
+| **Security & Edge-Case Regression (TV1–TV5)** | [acceptance_security_edge_cases.py](../../backend/tests/e2e/acceptance_security_edge_cases.py) (`Release`, `Production`, `:5055`) | ✅ **14/14 PASS** | `SEC-01..SEC-14` sạch (`0` lỗi 500, giữ nguyên Fix Admin CV `403`) |
 | **Audit Log Zero-PII** | Quét toàn bộ log container `internship-api-e2e-p1` | ✅ **`0` rò rỉ PII** | Không in MST, email, tên người đại diện, MSSV hay `RawText` |
 | **Kiểm chứng RAM trên stack thật** | `docker stats` (cùng giới hạn VPS 4 GB) | ✅ **Dư ~1.9 GiB** | API: **`153 MiB` (idle) → `189.9 MiB` (sau tải)** · SQL: **`1.455 GiB`** · Qdrant: **`269.6 MiB`** · Tổng: **`~1.91 GiB / 3.8 GiB`** |
 
@@ -32,9 +32,9 @@
 ### 2.1. Chỉ hỗ trợ provider thật (hoặc fail-closed `disabled`)
 | Provider | File | Kích hoạt khi | Hành vi |
 |---|---|---|---|
-| **`disabled` (mặc định an toàn)** | [DisabledDocumentExtractionProvider.cs](../backend/src/Internship.Infrastructure/Extraction/DisabledDocumentExtractionProvider.cs) | `OCR_PROVIDER` chưa đặt | Fail-closed (`400` rõ ràng trên UI cho P1.1, bỏ qua tạo job nền P1.2, vẫn trích xuất PDF digital bằng CPU `PdfPig` cho P1.3A). **Không bao giờ mock.** |
-| **`modal` (khuyên dùng — zero-retention)** | [ModalDocumentExtractionProvider.cs](../backend/src/Internship.Infrastructure/Extraction/ModalDocumentExtractionProvider.cs) | `OCR_PROVIDER=modal` + `ModalEndpoint` + Proxy Auth Token | Gọi **1 endpoint HTTPS đồng bộ** trên GPU L4 24 GB (`Qwen/Qwen3.5-4B` BF16 hoặc `VietAlphaLabs/SenOCR-Vi`), `Content-Length` tường minh, `zeroRetention=true`. |
-| **`gemini` (chạy thật ngay với key sẵn có trên VPS)** | [GeminiVisionDocumentExtractionProvider.cs](../backend/src/Internship.Infrastructure/Extraction/GeminiVisionDocumentExtractionProvider.cs) | `OCR_PROVIDER=gemini` (tự nhận `GEMINI_API_KEY` đang live trên VPS!) | Gọi trực tiếp Google AI Studio `:generateContent` với `inline_data`, JSON mode, retry `429`/`503`, fallback `gemini-2.5-flash-lite` khi `404`, **không log nội dung tệp**. |
+| **`disabled` (mặc định an toàn)** | [DisabledDocumentExtractionProvider.cs](../../backend/src/Internship.Infrastructure/Extraction/DisabledDocumentExtractionProvider.cs) | `OCR_PROVIDER` chưa đặt | Fail-closed (`400` rõ ràng trên UI cho P1.1, bỏ qua tạo job nền P1.2, vẫn trích xuất PDF digital bằng CPU `PdfPig` cho P1.3A). **Không bao giờ mock.** |
+| **`modal` (khuyên dùng — zero-retention)** | [ModalDocumentExtractionProvider.cs](../../backend/src/Internship.Infrastructure/Extraction/ModalDocumentExtractionProvider.cs) | `OCR_PROVIDER=modal` + `ModalEndpoint` + Proxy Auth Token | Gọi **1 endpoint HTTPS đồng bộ** trên GPU L4 24 GB (`Qwen/Qwen3.5-4B` BF16 hoặc `VietAlphaLabs/SenOCR-Vi`), `Content-Length` tường minh, `zeroRetention=true`. |
+| **`gemini` (chạy thật ngay với key sẵn có trên VPS)** | [GeminiVisionDocumentExtractionProvider.cs](../../backend/src/Internship.Infrastructure/Extraction/GeminiVisionDocumentExtractionProvider.cs) | `OCR_PROVIDER=gemini` (tự nhận `GEMINI_API_KEY` đang live trên VPS!) | Gọi trực tiếp Google AI Studio `:generateContent` với `inline_data`, JSON mode, retry `429`/`503`, fallback `gemini-2.5-flash-lite` khi `404`, **không log nội dung tệp**. |
 
 ### 2.2. Tối ưu hiệu năng, bảo mật & phù hợp VPS 4 GB / Netlify `26s`
 1. **Không bao giờ chạm timeout `26s` của Netlify proxy:** `POST /api/extractions` trả `Pending` ngay (`< 100 ms`), `GET /api/extractions/{id}` poll nhẹ (`< 50 ms`), toàn bộ suy luận chạy nền trong `DocumentExtractionWorker`.
@@ -42,8 +42,8 @@
 3. **Tự khôi phục job kẹt `Processing` khi CI/CD redeploy container:** thêm `RecoverStaleProcessingJobsAsync` tự đưa job kẹt quá `TimeoutSeconds + 60s` về `Pending` (nếu còn lượt retry) hoặc `Failed`.
 4. **Chống spam đốt credit GPU/API:** giới hạn **`MaxActiveJobsPerUser = 3`** (trả `409 Conflict` khi 1 user cố gửi dồn nhiều job cùng lúc).
 5. **Kiểm tra chữ ký nhị phân (magic bytes):** `ValidateMagicBytesAsync` chặn mọi tệp giả mạo đuôi (`.pdf`/`.jpg`/`.png`) trước khi tạo job OCR.
-6. **Sửa lỗi nhãn `llmModel` từ Conversation Log:** trong [DependencyInjection.cs](../backend/src/Internship.Infrastructure/DependencyInjection.cs), khi `GEMINI_API_KEY` được nạp mà không đặt `Ai:GeminiModel`, hệ thống cập nhật `o.Llm.Model` sang `gemini-3.5-flash-lite` thay vì hiển thị nhầm `"gpt-4o-mini"` ở `/api/admin/kb/stats`.
-7. **Sẵn sàng deploy trong [docker-compose.prod.yml](../docker-compose.prod.yml):** đã nối thêm `DocumentExtraction__Provider: "${OCR_PROVIDER:-disabled}"` và `DocumentExtraction__ConsentRequired: "${OCR_CONSENT_REQUIRED:-true}"` (cùng `env_file: .env` sẵn có cho `ModalEndpoint`, `ModalProxyKey`, `ModalProxySecret`, `GEMINI_API_KEY`).
+6. **Sửa lỗi nhãn `llmModel` từ Conversation Log:** trong [DependencyInjection.cs](../../backend/src/Internship.Infrastructure/DependencyInjection.cs), khi `GEMINI_API_KEY` được nạp mà không đặt `Ai:GeminiModel`, hệ thống cập nhật `o.Llm.Model` sang `gemini-3.5-flash-lite` thay vì hiển thị nhầm `"gpt-4o-mini"` ở `/api/admin/kb/stats`.
+7. **Sẵn sàng deploy trong [docker-compose.prod.yml](../../docker-compose.prod.yml):** đã nối thêm `DocumentExtraction__Provider: "${OCR_PROVIDER:-disabled}"` và `DocumentExtraction__ConsentRequired: "${OCR_CONSENT_REQUIRED:-true}"` (cùng `env_file: .env` sẵn có cho `ModalEndpoint`, `ModalProxyKey`, `ModalProxySecret`, `GEMINI_API_KEY`).
 
 ---
 
@@ -51,12 +51,12 @@
 
 | # | Tệp | Lỗi | Cách khắc phục |
 |---|---|---|---|
-| 1 | [DocumentExtractionService.cs](../backend/src/Internship.Application/Services/DocumentExtractionService.cs) | Cache key lệch `ModelVersion` (`qwen3.5-4b-bf16` vs resolved model) làm cache không bao giờ hit. | Chuẩn hóa `ActiveModelKey()` nhất quán khi tạo job, lưu kết quả và tra cache. |
-| 2 | [ModalDocumentExtractionProvider.cs](../backend/src/Internship.Infrastructure/Extraction/ModalDocumentExtractionProvider.cs) | `JsonContent.Create(...)` gửi `Transfer-Encoding: chunked` thiếu `Content-Length`. | Chuyển sang `ByteArrayContent` luôn gửi `Content-Length` tường minh. |
-| 3 | [StudentPages.tsx](../frontend/src/features/student/StudentPages.tsx) | Thiếu destructure `notify` từ `useStore()` (`TS2304`). | Bổ sung `notify` — `tsc -b && vite build` pass `0` lỗi. |
-| 4 | [DocumentExtractionServiceTests.cs](../backend/tests/Internship.Application.UnitTests/Extraction/DocumentExtractionServiceTests.cs) | Sai constructor `RagQueryCache` / thiếu `NullLogger<KnowledgeIndexer>.Instance`. | Sửa khớp chữ ký thật + thay mock production bằng `FakeExtractionProvider` nội bộ trong test project + bổ sung 4 ca test mới (`disabled`, magic bytes, job cap, stale recovery). |
-| 5 | [GeminiVisionDocumentExtractionProvider.cs](../backend/src/Internship.Infrastructure/Extraction/GeminiVisionDocumentExtractionProvider.cs) | Thiếu `using System.Net.Http.Json;`. | Đã bổ sung; build `Release` `0` warning. |
-| 6 | [DependencyInjection.cs](../backend/src/Internship.Infrastructure/DependencyInjection.cs) | Nhãn `llmModel` ở `/api/admin/kb/stats` vẫn hiện `"gpt-4o-mini"` khi chạy `GEMINI_API_KEY` mặc định. | Gán fallback `gemini-3.5-flash-lite` khi `Ai:GeminiModel` để trống. |
+| 1 | [DocumentExtractionService.cs](../../backend/src/Internship.Application/Services/DocumentExtractionService.cs) | Cache key lệch `ModelVersion` (`qwen3.5-4b-bf16` vs resolved model) làm cache không bao giờ hit. | Chuẩn hóa `ActiveModelKey()` nhất quán khi tạo job, lưu kết quả và tra cache. |
+| 2 | [ModalDocumentExtractionProvider.cs](../../backend/src/Internship.Infrastructure/Extraction/ModalDocumentExtractionProvider.cs) | `JsonContent.Create(...)` gửi `Transfer-Encoding: chunked` thiếu `Content-Length`. | Chuyển sang `ByteArrayContent` luôn gửi `Content-Length` tường minh. |
+| 3 | [StudentPages.tsx](../../frontend/src/features/student/StudentPages.tsx) | Thiếu destructure `notify` từ `useStore()` (`TS2304`). | Bổ sung `notify` — `tsc -b && vite build` pass `0` lỗi. |
+| 4 | [DocumentExtractionServiceTests.cs](../../backend/tests/Internship.Application.UnitTests/Extraction/DocumentExtractionServiceTests.cs) | Sai constructor `RagQueryCache` / thiếu `NullLogger<KnowledgeIndexer>.Instance`. | Sửa khớp chữ ký thật + thay mock production bằng `FakeExtractionProvider` nội bộ trong test project + bổ sung 4 ca test mới (`disabled`, magic bytes, job cap, stale recovery). |
+| 5 | [GeminiVisionDocumentExtractionProvider.cs](../../backend/src/Internship.Infrastructure/Extraction/GeminiVisionDocumentExtractionProvider.cs) | Thiếu `using System.Net.Http.Json;`. | Đã bổ sung; build `Release` `0` warning. |
+| 6 | [DependencyInjection.cs](../../backend/src/Internship.Infrastructure/DependencyInjection.cs) | Nhãn `llmModel` ở `/api/admin/kb/stats` vẫn hiện `"gpt-4o-mini"` khi chạy `GEMINI_API_KEY` mặc định. | Gán fallback `gemini-3.5-flash-lite` khi `Ai:GeminiModel` để trống. |
 
 ---
 

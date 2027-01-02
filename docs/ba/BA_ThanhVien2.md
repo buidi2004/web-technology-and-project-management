@@ -1,7 +1,7 @@
 # BA CHI TIẾT — THÀNH VIÊN 2
 ## Phân hệ Nền tảng, Xác thực JWT, Quản lý Tài khoản & Đợt thực tập
 
-> Tài liệu này cụ thể hóa phần việc của **Thành viên 2** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên**: **Thành viên 1 (Nhóm trưởng)** đã hoàn thành toàn bộ mã nguồn + báo cáo kết quả ([BA_ThanhVien1_NhomTruong.md](BA_ThanhVien1_NhomTruong.md) · [BaoCao_ThanhVien1_NhomTruong.md](BaoCao_ThanhVien1_NhomTruong.md)); **4 thành viên còn lại (`TV2`, `TV3`, `TV4`, `TV5`)** đảm nhận phần nghiệp vụ lõi còn lại của hệ thống. *(Phần Cổng thông tin Portal, Kho Tệp & `AuditLogs` đã tách sang [BA_ThanhVien4.md](BA_ThanhVien4.md) để cân bằng khối lượng công việc).*
+> Tài liệu này cụ thể hóa phần việc của **Thành viên 2** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên**: **Thành viên 1 (Nhóm trưởng)** đã hoàn thành toàn bộ mã nguồn + báo cáo kết quả ([BA_ThanhVien1_NhomTruong.md](BA_ThanhVien1_NhomTruong.md) · [BaoCao_ThanhVien1_NhomTruong.md](../bao-cao/BaoCao_ThanhVien1_NhomTruong.md)); **4 thành viên còn lại (`TV2`, `TV3`, `TV4`, `TV5`)** đảm nhận phần nghiệp vụ lõi còn lại của hệ thống. *(Phần Cổng thông tin Portal, Kho Tệp & `AuditLogs` đã tách sang [BA_ThanhVien4.md](BA_ThanhVien4.md) để cân bằng khối lượng công việc).*
 
 ---
 
@@ -142,4 +142,4 @@ flowchart LR
 - [x] **Auth & Profile:** Đã hoàn thiện Unit Test cho `AuthService` (đăng nhập Email/MSSV, lockout, đổi mật khẩu) và `AccountService` (import SV/GV giữ số `0` đầu, mở khóa tạm brute-force, cập nhật hồ sơ có giới hạn độ dài, `CvShareConsent`, khóa/mở tài khoản).
 - [x] **PeriodService & PeriodConfig:** Đã kiểm chứng `PeriodService` (tạo/sửa/mở/đóng đợt, giữ đúng múi giờ UTC, tổng trọng số = `1.0`, chặn đóng đợt còn `Pending`/`NeedsRevision`/`Approved`/`Active`/`Grading`/`Passed-Failed` chưa công bố điểm, `CheckEligibilityAsync` cho `TTCS`/`TTTN`/trùng đăng ký).
 - [x] **Frontend & RBAC:** Đã kiểm tra build/lint `AdminPeriodsPage`, `AdminAccountsPage` (bỏ UTF-8 BOM khi import CSV Excel), `StudentPeriodsPage`, `ProfilePage`, và phân quyền RBAC trên API.
-- [x] **Báo cáo & E2E SQL Server 2022 TV2:** Đạt **219/219** xUnit và **25/25** E2E SQL Server 2022 thật; đã cập nhật đầy đủ [docs/BaoCao_ThanhVien2.md](BaoCao_ThanhVien2.md).
+- [x] **Báo cáo & E2E SQL Server 2022 TV2:** Đạt **219/219** xUnit và **25/25** E2E SQL Server 2022 thật; đã cập nhật đầy đủ [docs/bao-cao/BaoCao_ThanhVien2.md](../bao-cao/BaoCao_ThanhVien2.md).

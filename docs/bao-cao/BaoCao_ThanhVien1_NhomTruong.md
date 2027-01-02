@@ -4,7 +4,7 @@
 > **Dự án:** Hệ thống Quản lý Thực tập — Trường Đại học Đồng Tháp (DThU)  
 > **Ngày hoàn thiện & nghiệm thu:** 16/12/2026 (cập nhật live production 02/01/2027) · **Trạng thái:** ✅ **Hoàn thành 100%**  
 > **Thành viên phụ trách:** Thành viên 1 (Nhóm trưởng) — **Bùi Dĩ**  
-> **Đặc tả đối chiếu:** [BA_ThanhVien1_NhomTruong.md](BA_ThanhVien1_NhomTruong.md) · [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.6)  
+> **Đặc tả đối chiếu:** [BA_ThanhVien1_NhomTruong.md](../ba/BA_ThanhVien1_NhomTruong.md) · [BA_He_thong_Quan_ly_Thuc_tap.md](../../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.6)  
 > **Bổ sung live production (02/01/2027):** xem **Phần D** — **OCR Modal GPU (`OCR_PROVIDER=modal`)**, **RAG Chatbot live VPS (`Gemini + Qdrant 105 vector`)**, **Blockchain Hardhat EVM thật (`chainId: 31337`, `15` bản ghi on-chain)**, security `14/14`, tải `5.000` request, CI/CD `11 tầng / 22 job`, vá lỗi BE↔FE.
 
 ---
@@ -17,7 +17,7 @@
 | **Smart Contract Hardhat** | `InternshipRegistry.sol` (Polygon Amoy `ChainId 80002`) | ✅ **34/34 PASS** | OpenZeppelin `AccessControl`, không PII (`BR-18`) |
 | **Frontend Build & Lint** | `tsc -b && vite build` + `oxlint` | ✅ **0 Error / 0 Cảnh báo** | Bundle chính giảm **-71,7%** gzip (`316 kB → 89,54 kB`) |
 | **RAG Qdrant HNSW + Gemini AI** | Qdrant `v1.13.4` (`768d`), `gemini-3.5-flash-lite`, `36` tài liệu (`104` vector) | ✅ **20/20 Benchmark · 30/30 Live** | Avg Benchmark `334,47 ms`; Cache hit `0,86–1,17 ms`; `0` HTTP 5xx |
-| **E2E SQL Server 2022 (Thực tập)** | [acceptance_tv4.py](../backend/tests/e2e/acceptance_tv4.py) trên `Internship_E2E_TV4` | ✅ **20/20 PASS** | Bao gồm `15` ca Negative RBAC `403`, chống IDOR, `BR-01..26` |
+| **E2E SQL Server 2022 (Thực tập)** | [acceptance_tv4.py](../../backend/tests/e2e/acceptance_tv4.py) trên `Internship_E2E_TV4` | ✅ **20/20 PASS** | Bao gồm `15` ca Negative RBAC `403`, chống IDOR, `BR-01..26` |
 | **Benchmark SQL Thực tập & Theo dõi** | `15` kịch bản × `7` lượt trên SQL Server 2022 (`60/60` API đồng bộ) | ✅ **105/105 PASS** | `avg = 3,28 ms`, `P50 = 3,08 ms`, `P95 = 5,84 ms` |
 | **Full-Stack Browser E2E** | Playwright (`http://localhost:5174` ↔ `:5000` ↔ Amoy/Qdrant/SQL) | ✅ **27/27 ca PASS (5 vai trò)** | `15` ca Blockchain/RAG + `12` màn hình Thực tập (`0` console error) |
 
@@ -42,7 +42,7 @@ flowchart LR
 
 | Hạng mục | Kết quả triển khai thực tế |
 |---|---|
-| **Smart Contract** | [InternshipRegistry.sol](../backend/contracts/InternshipRegistry.sol) — mốc 16/12: `0xE0454e4131E3e579e899E355371E3E7578180ef1` (Polygon Amoy `80002`, ví `ISSUER_ROLE`: `0x67151f22a6a64fC5C0D8d8E18149557b0caE3CB1`). **Live VPS 02/01/2027:** `0x5FbDB2315678afecb367f032d93F642f64180aa3` (Hardhat EVM `chainId: 31337`, `BLOCKCHAIN_SIM=false`, ví issuer `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`, **`15` bản ghi on-chain thật** — xem **Phần D.10**). |
+| **Smart Contract** | [InternshipRegistry.sol](../../backend/contracts/InternshipRegistry.sol) — mốc 16/12: `0xE0454e4131E3e579e899E355371E3E7578180ef1` (Polygon Amoy `80002`, ví `ISSUER_ROLE`: `0x67151f22a6a64fC5C0D8d8E18149557b0caE3CB1`). **Live VPS 02/01/2027:** `0x5FbDB2315678afecb367f032d93F642f64180aa3` (Hardhat EVM `chainId: 31337`, `BLOCKCHAIN_SIM=false`, ví issuer `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`, **`15` bản ghi on-chain thật** — xem **Phần D.10**). |
 | **Backend Blockchain** | `BlockchainService`, `BlockchainWorker` (mỗi 15s), `PolygonAmoyBlockchainGateway` (`GasLimit = 250,000`), atomic `RevokeAsync` (`BR-19`), chặn mở khóa điểm khi còn chứng nhận hiệu lực (`BR-17`, `409 Conflict`), khóa ký qua `user-secrets` (`BR-21`). |
 | **Pipeline Hybrid RAG** | Qdrant HNSW + Okapi BM25 (`k1=1.5, b=0.75`) + RRF (`k=60`) + Reranker + Diversity Cap (`maxPerDoc = 2`) + Lazy SQL Embedding Fetching + Pre-Retrieval Prompt-Injection Guard (`0 ms`) + `QueryExpander` (viết tắt/teencode/multi-turn) + Answer Cache theo bản (`0,86–1,17 ms`). |
 | **Kho tri thức & Đề xuất DN** | `36` tài liệu chuẩn (`26` cốt lõi + `10` Markdown nhúng `KbMarkdown/27..36_*.md` → mốc 16/12: `104` vector; **live VPS 02/01/2027: `105` vector `768d`**), phân quyền 5 vai trò (`Guest`, `Student`, `Lecturer`, `CompanyMember`, `Admin`), đề xuất công ty đa tín hiệu theo ngành/kỹ năng/khu vực/phụ cấp. |
@@ -54,7 +54,7 @@ flowchart LR
 |---|---|---|
 | **Hardhat Smart Contract** | `34` test (`AccessControl`, `issue`, `revoke`, `verify`, ABI cũ) | ✅ **34/34 PASS** |
 | **Unit Test Blockchain & RAG** | `64` xUnit test (`BlockchainServiceTests`: `18`, `TextProcessingTests`: `12`, `RagChatServiceTests`: `34`) | ✅ **64/64 PASS** |
-| **API E2E Amoy + Qdrant** | [acceptance_tv1.py](../backend/tests/e2e/acceptance_tv1.py) (§15.9 + §16.4 trên Amoy block `55532490`) | ✅ **11/11 PASS** |
+| **API E2E Amoy + Qdrant** | [acceptance_tv1.py](../../backend/tests/e2e/acceptance_tv1.py) (§15.9 + §16.4 trên Amoy block `55532490`) | ✅ **11/11 PASS** |
 | **Admin KB Benchmark** | `POST /api/admin/kb/benchmark` (`20` kịch bản: 5 vai trò, viết tắt sâu `sv sptin`/`tcnh`/`khmt`, RBAC, Prompt Injection, Multi-turn, ngoài phạm vi) | ✅ **20/20 (100%)** · Avg `334,47 ms` |
 | **Stress Live 5 vai trò + Gemini** | `30` câu hỏi thực tế (`A01`–`G01`: Quy chế, Đề xuất DN, RBAC 5 vai trò, Đồng âm, Injection, SmallTalk, Multi-turn, Cache) | ✅ **30/30 (100%)** · `P50 = 1.870,3 ms`, `P95 = 5.428,8 ms`, Cache `0,92–1,17 ms` |
 | **Browser E2E (Playwright)** | `8` kịch bản Blockchain trên Amoy + `7` cụm kịch bản RAG/Failover Qdrant/5 vai trò | ✅ **15/15 PASS** (`0` console error, `0` HTTP 5xx) |
@@ -83,10 +83,10 @@ flowchart LR
 
 | Tầng kiểm thử | Phạm vi & Tệp nguồn | Số lượng | Kết quả |
 |---|---|---:|---|
-| **Domain Unit Test** | [ScoringCalculatorTrackingTests.cs](../backend/tests/Internship.Domain.UnitTests/ScoringCalculatorTrackingTests.cs) (`BR-11`, `BR-12`, `BR-23`) | 9 | ✅ **9/9 PASS** |
-| **Application TDD Test** | [InternshipServiceTests.cs](../backend/tests/Internship.Application.UnitTests/Internship/InternshipServiceTests.cs) (`17`) + [TrackingServiceTests.cs](../backend/tests/Internship.Application.UnitTests/Internship/TrackingServiceTests.cs) (`10`) | 27 | ✅ **27/27 PASS** |
-| **E2E Liên thông 5 phân hệ** | [InternshipEndToEndWorkflowTests.cs](../backend/tests/Internship.Application.UnitTests/Internship/InternshipEndToEndWorkflowTests.cs) (`TV2 → TV3 → Nhóm trưởng → TV5 → Blockchain`) | 2 | ✅ **2/2 PASS** (`106/106` toàn Backend) |
-| **SQL Server Real E2E** | [acceptance_tv4.py](../backend/tests/e2e/acceptance_tv4.py) (`Internship_E2E_TV4`: upload/download JWT, `BR-01..26`, `15` Negative RBAC) | 20 | ✅ **20/20 PASS** |
+| **Domain Unit Test** | [ScoringCalculatorTrackingTests.cs](../../backend/tests/Internship.Domain.UnitTests/ScoringCalculatorTrackingTests.cs) (`BR-11`, `BR-12`, `BR-23`) | 9 | ✅ **9/9 PASS** |
+| **Application TDD Test** | [InternshipServiceTests.cs](../../backend/tests/Internship.Application.UnitTests/Internship/InternshipServiceTests.cs) (`17`) + [TrackingServiceTests.cs](../../backend/tests/Internship.Application.UnitTests/Internship/TrackingServiceTests.cs) (`10`) | 27 | ✅ **27/27 PASS** |
+| **E2E Liên thông 5 phân hệ** | [InternshipEndToEndWorkflowTests.cs](../../backend/tests/Internship.Application.UnitTests/Internship/InternshipEndToEndWorkflowTests.cs) (`TV2 → TV3 → Nhóm trưởng → TV5 → Blockchain`) | 2 | ✅ **2/2 PASS** (`106/106` toàn Backend) |
+| **SQL Server Real E2E** | [acceptance_tv4.py](../../backend/tests/e2e/acceptance_tv4.py) (`Internship_E2E_TV4`: upload/download JWT, `BR-01..26`, `15` Negative RBAC) | 20 | ✅ **20/20 PASS** |
 | **RBAC & SQL Benchmark** | `26` ca RBAC live + `105` lượt đo hiệu năng (`15` kịch bản × `7` lượt trên `:5000`) | 26 + 105 | ✅ **PASS** (`avg = 3,28 ms`, `P50 = 3,08 ms`, `P95 = 5,84 ms`) |
 | **Browser E2E (Playwright)** | Toàn bộ `12/12` màn hình Thực tập qua 4 vai trò (`E2E-TV4-01..12` trên `:5174`) | 12 | ✅ **12/12 PASS** (`0` console error, `0` HTTP 5xx) |
 
@@ -110,7 +110,7 @@ flowchart LR
 - **Backend Domain & Infrastructure:** `InternshipEntities.cs`, `RecruitmentEntities.cs`, `SystemEntities.cs`, `KnowledgeEntities.cs`, `InternshipEnums.cs`, `ScoringCalculator.cs`, `AppDbContext.cs`, `DatabaseExtensions.cs`, `PolygonAmoyBlockchainGateway.cs`, `QdrantVectorStore.cs`, `GeminiProviders.cs`, `KbMarkdown/27..36_*.md`.
 - **Backend Application & API:** `BlockchainService.cs`, `RagChatService.cs`, `KnowledgeBaseService.cs`, `InternshipService.cs`, `TrackingService.cs`, `EvaluationService.cs` (`BR-19`), `Endpoints.cs` (`60` API), `Services/Rag/*`.
 - **Frontend:** `types.ts`, `api.ts`, `store.tsx`, `router.tsx`, `ChatbotWidget.tsx`, `AdminKnowledgePage.tsx`, `PublicPages.tsx`, `StudentPages.tsx`, `LecturerPages.tsx`, `LecturerAppointmentsPage.tsx`, `EmployerPages.tsx`, `AdminPages.tsx`, `AdminRequestsPage.tsx`.
-- **Kiểm thử & Tài liệu:** `ScoringCalculatorTrackingTests.cs`, `BlockchainServiceTests.cs`, `TextProcessingTests.cs`, `RagChatServiceTests.cs`, `InternshipServiceTests.cs`, `TrackingServiceTests.cs`, `InternshipEndToEndWorkflowTests.cs`, [acceptance_tv1.py](../backend/tests/e2e/acceptance_tv1.py), [acceptance_tv4.py](../backend/tests/e2e/acceptance_tv4.py), [BA_ThanhVien1_NhomTruong.md](BA_ThanhVien1_NhomTruong.md), [BaoCao_ThanhVien1_NhomTruong.md](BaoCao_ThanhVien1_NhomTruong.md).
+- **Kiểm thử & Tài liệu:** `ScoringCalculatorTrackingTests.cs`, `BlockchainServiceTests.cs`, `TextProcessingTests.cs`, `RagChatServiceTests.cs`, `InternshipServiceTests.cs`, `TrackingServiceTests.cs`, `InternshipEndToEndWorkflowTests.cs`, [acceptance_tv1.py](../../backend/tests/e2e/acceptance_tv1.py), [acceptance_tv4.py](../../backend/tests/e2e/acceptance_tv4.py), [BA_ThanhVien1_NhomTruong.md](../ba/BA_ThanhVien1_NhomTruong.md), [BaoCao_ThanhVien1_NhomTruong.md](BaoCao_ThanhVien1_NhomTruong.md).
 
 ### 2. Lệnh chạy kiểm thử & Demo hội đồng
 ```bash
@@ -159,30 +159,30 @@ BASE=http://127.0.0.1:5098/api DEMO_DB=Internship_E2E_TV4 python3 backend/tests/
 | **API** | 8 endpoint mới: `/api/extractions` (POST, GET stats, GET `{id}`, GET `entity/{type}/{id}`, POST `{id}/final`), `/api/admin/companies/{id}/extract-proof`, `/api/admin/kb/documents/{id}/ocr`, `/api/admin/kb/documents/{id}/approve-ocr` |
 | **Frontend** | `ExtractionComparisonPanel` (đối chiếu khai báo vs AI + cờ cảnh báo), OCR GPKD ở Admin, thẻ thống kê OCR theo provider/`byTask`, duyệt nội dung OCR vào Qdrant ở Admin KB, opt-in consent + điền nháp giấy tiếp nhận ở Sinh viên |
 | **Kết quả kiểm thử** | `acceptance_p1_ocr.py` **11/11 PASS** (consent `400`, digital PDF + cache SHA-256, 5 cờ mismatch/MST/địa chỉ, 5/5 RBAC/IDOR, Modal contract 6/6 + retry `500`, GPU down vẫn `200`); `0` mock trong `src/`; `0` rò rỉ PII trong log; RAM `internship-api` đỉnh `189.9 MiB` |
-| **Tài liệu chi tiết** | [BaoCao_P1_OCR_Vision_TV1.md](BaoCao_P1_OCR_Vision_TV1.md) |
+| **Tài liệu chi tiết** | [BaoCao_P1_OCR_Vision_TV1.md](../chuyen-de/BaoCao_P1_OCR_Vision_TV1.md) |
 
 ### D.3. Đối chiếu BE ↔ FE & vá lỗi audit (02/01/2027)
 
-Các nhóm lỗi audit trong [loi-md-59.md](loi-md-59.md) đã được TV1 xử lý trên FE:
+Các nhóm lỗi audit trong [loi-md-59.md](../chuyen-de/loi-md-59.md) đã được TV1 xử lý trên FE:
 
 - **Endpoint BE chưa có UI:** thêm giao diện Email Outbox thất bại + nút Thử lại; nối `/dashboard/company` cho EmployerDashboard; bổ sung method client cho `companies/{id}`, `kb/documents/{id}`, `extractions/stats`, `extractions/{id}/final`.
 - **Field BE bị cắt/hiển thị sai:** bổ sung cấu hình đợt (`maxApplicationsPerStudent`, `offerExpiryDays`, `changeCompanyWindowWeeks`, `evaluationOpenBeforeEndDays`, `passScore`); hiển thị `topCompanies`; hiển thị `revokedAt`/`revokeReason` trang verify; giữ metadata giảng viên cho admin; hiện loại đợt trên dashboard.
 - **Dữ liệu bịa/fallback:** bỏ fallback giả trong `recruitment.ts`, bỏ `offerExpiresAt = updatedAt + 72h`, bỏ default portal stats.
 - **Lỗi bị nuốt:** báo lỗi khi tải dữ liệu (`loadSessionData`/`hydratePublic`), `companyMembers`, thống kê KB, rubric fallback, polling notifications; bọc try/catch `extractCompanyProof`.
 - **Khác:** nhãn EVM chainId động, `contractAddress` trên chứng nhận admin/SV, loading skeleton, sửa đếm điểm khóa chưa công bố, nhãn đợt SV, wrap hash chứng nhận, empty state NTD, mặc định light theme, sửa `daysLeft()` dùng giờ thực.
-- **Sản phẩm bàn giao:** `docs/loi-md-59.md` (commit kèm repo); các bản xuất `.docx` + `.pptx` lưu cục bộ (02/01/2027).
+- **Sản phẩm bàn giao:** `docs/chuyen-de/loi-md-59.md` (commit kèm repo); các bản xuất `.docx` + `.pptx` lưu cục bộ (02/01/2027).
 
 ### D.4. Kiểm thử bảo mật, biên dữ liệu & chống IDOR
 
 - `acceptance_security_edge_cases.py` — **`14/14 PASS`**: SQLi/XSS (`SEC-01`), biên đầu vào & pagination (`SEC-02`), upload traversal/magic bytes (`SEC-03`), JWT (`SEC-04`), IDOR chéo doanh nghiệp (`SEC-05`), biên JobPost (`SEC-06`), biên Blockchain (`SEC-07`), publish đồng thời `5×204` + điểm biên (`SEC-08`), tài khoản (`SEC-09`), Portal CMS (`SEC-10`), CORS (`SEC-11`), health (`SEC-12`), ChangeRequest/Report/Meeting (`SEC-13`), Application & Company (`SEC-14`).
-- Chi tiết: [BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md](BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md).
+- Chi tiết: [BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md](../chuyen-de/BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md).
 
 ### D.5. Hiệu năng & chịu tải 5.000 request
 
 - Tối ưu `PublicPortalCache` lưu sẵn `byte[]` UTF-8 JSON cho `/api/public/portal` (`460.574` bytes), gỡ `UseRateLimiter()` trùng, bắt `BadHttpRequestException → 400`.
 - Kết quả: `5.000/5.000` HTTP `200`, `0` lỗi 5xx; thời lượng `7.98 s → 6.97 s`; RPS `626.9 → 717.4` (`+14.4%`); `Avg` `139.91 → 137.61 ms`; `P95` `710.17 → 356.92 ms` (`-49.7%`); `P99` `839.11 → 625.14 ms`; `public_portal` nhanh hơn `6.9×` Avg / `-78%` P95.
 - Hồi quy: `219/219` unit test Release PASS, E2E TV2 `8/8`, TV5 `15/15`, liên thông `5/5`.
-- Chi tiết: [BaoCao_HieuNang_Va_ChiuTai_5000Req.md](BaoCao_HieuNang_Va_ChiuTai_5000Req.md).
+- Chi tiết: [BaoCao_HieuNang_Va_ChiuTai_5000Req.md](../chuyen-de/BaoCao_HieuNang_Va_ChiuTai_5000Req.md).
 
 ### D.6. CI/CD & triển khai production
 
@@ -206,7 +206,7 @@ Các nhóm lỗi audit trong [loi-md-59.md](loi-md-59.md) đã được TV1 xử
 - **AI Worker:** `ai-worker/modal_worker.py`, `benchmark_models.py`, `test_worker_logic.py`, `README.md`.
 - **Frontend:** `components/ExtractionComparisonPanel.tsx`, cập nhật `AdminKnowledgePage.tsx`, `AdminPages.tsx`, `StudentPages.tsx`, `DashboardPage.tsx`, `EmployerPages.tsx`, `PublicPages.tsx`, `store.tsx`, `types.ts`, `recruitment.ts`, `api.ts`, `use-rubric-template.ts`, `format.ts`, `theme.ts`.
 - **Kiểm thử:** `Extraction/DocumentExtractionServiceTests.cs`, `Extraction/ExtractionValidatorTests.cs`, `backend/tests/e2e/acceptance_p1_ocr.py`, `acceptance_security_edge_cases.py`, `acceptance_full_tv1_tv2_tv4_tv5.py`, `acceptance_tv2.py`, `acceptance_integration_tv2_tv4_tv5.py`, `backend/tests/load/load_test_5000req.py`.
-- **Tài liệu:** [BaoCao_P1_OCR_Vision_TV1.md](BaoCao_P1_OCR_Vision_TV1.md), [BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md](BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md), [BaoCao_HieuNang_Va_ChiuTai_5000Req.md](BaoCao_HieuNang_Va_ChiuTai_5000Req.md), [loi-md-59.md](loi-md-59.md) (+ `.docx`, `.pptx`), Phần C trong [BA_ThanhVien1_NhomTruong.md](BA_ThanhVien1_NhomTruong.md).
+- **Tài liệu:** [BaoCao_P1_OCR_Vision_TV1.md](../chuyen-de/BaoCao_P1_OCR_Vision_TV1.md), [BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md](../chuyen-de/BaoCao_KiemThu_E2E_BaoMat_Va_Bien.md), [BaoCao_HieuNang_Va_ChiuTai_5000Req.md](../chuyen-de/BaoCao_HieuNang_Va_ChiuTai_5000Req.md), [loi-md-59.md](../chuyen-de/loi-md-59.md) (+ `.docx`, `.pptx`), Phần C trong [BA_ThanhVien1_NhomTruong.md](../ba/BA_ThanhVien1_NhomTruong.md).
 
 ### D.9. Việc còn lại / khuyến nghị
 
