@@ -4,7 +4,7 @@
 
 ## Phân hệ Doanh nghiệp, Sàn Tuyển dụng, Ứng tuyển & Offer 72 giờ
 
-> Tài liệu này cụ thể hóa toàn bộ phần việc của **Thành viên 3** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên** (`TV1 Nhóm trưởng` đã hoàn thành 100%; `TV2`, `TV3`, `TV4`, `TV5` đang triển khai), đối chiếu trực tiếp với các Entity, Service và Frontend của hệ thống.
+> Tài liệu này cụ thể hóa toàn bộ phần việc của **Thành viên 3** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên** (`TV1 Nhóm trưởng` đã hoàn thành 100%; `TV2`, `TV3`, `TV4`, `TV5` đang triển khai), đối chiếu trực tiếp với các Entity, Service và Frontend của hệ thống.
 
 ---
 
@@ -170,7 +170,7 @@ stateDiagram-v2
 
 ## 6. Tiêu chí chấp nhận & Checklist triển khai cho Thành viên 3
 
-> [Báo cáo kiểm thử của Minh Chiến](BaoCao_ThanhVien3.md) ghi nhận kết quả tự động trên SQL Server 2022 và Chromium. Phần liên thông với TV1 chạy bằng dịch vụ chung của nhóm. Việc nhóm trưởng nghiệm thu trực tiếp và quyết định gộp PR vẫn thuộc bước rà soát của nhóm.
+> [Báo cáo kiểm thử của Minh Chiến](../bao-cao/BaoCao_ThanhVien3.md) ghi nhận kết quả tự động trên SQL Server 2022 và Chromium. Phần liên thông với TV1 chạy bằng dịch vụ chung của nhóm. Việc nhóm trưởng nghiệm thu trực tiếp và quyết định gộp PR vẫn thuộc bước rà soát của nhóm.
 
 ### 6.1 Tiêu chí chấp nhận trọng yếu (Given / When / Then)
 1. **Xác thực DN & Duyệt tin (`BR-04`):** Cho DN ở trạng thái `Pending` hoặc `Locked`, khi gửi tin lên duyệt (`submit`), hệ thống từ chối; khi DN đã `Verified` và Giáo vụ duyệt (`approve`), tin mới xuất hiện tại `GET /api/job-posts`.
@@ -183,4 +183,4 @@ stateDiagram-v2
 - [x] **CompanyService & JobPostService:** Viết Unit Test đầy đủ cho luồng đăng ký MST, xác thực/khóa DN, CRUD/clone/submit/approve/reject/close/expire tin tuyển dụng và kiểm tra `Verified` (`BR-04`).
 - [x] **ApplicationService & Offer 72h:** Viết Unit Test & Integration Test kiểm chứng `BR-05`, `BR-06`, `BR-07`, concurrency `BR-08` (`RowVersion`), `ExpireOffersAsync` và liên thông `AcceptOfferAsync` → `Internship` + `BR-22`.
 - [x] **Frontend & RBAC:** Kiểm thử toàn bộ 8 nhóm màn hình (`CompanyRegisterPage`, `JobBoardPage`, `JobDetailPage`, `MyApplicationsPage`, `EmployerProfilePage`, `EmployerPostsPage`, `EmployerCandidatesPage`, `EmployerInterviewsPage`, `EmployerStatsPage`, `AdminCompaniesPage`) trên desktop & mobile, không lỗi console.
-- [x] **E2E liên thông & Báo cáo TV3:** Diễn tập luồng `Đăng ký DN → Duyệt DN & Tin → SV Ứng tuyển → Offer 72h → Chấp nhận tạo Internship → Hủy hồ sơ kiểm tra hoàn chỉ tiêu BR-22` cùng Nhóm trưởng và lập `docs/BaoCao_ThanhVien3.md`.
+- [x] **E2E liên thông & Báo cáo TV3:** Diễn tập luồng `Đăng ký DN → Duyệt DN & Tin → SV Ứng tuyển → Offer 72h → Chấp nhận tạo Internship → Hủy hồ sơ kiểm tra hoàn chỉ tiêu BR-22` cùng Nhóm trưởng và lập `docs/bao-cao/BaoCao_ThanhVien3.md`.

@@ -1,4 +1,4 @@
-// Node 22+. Run only on a fresh, seeded development database. See docs/BaoCao_ThanhVien3.md.
+// Node 22+. Run only on a fresh, seeded development database. See docs/bao-cao/BaoCao_ThanhVien3.md.
 import assert from 'node:assert/strict';
 import { randomInt, randomUUID } from 'node:crypto';
 

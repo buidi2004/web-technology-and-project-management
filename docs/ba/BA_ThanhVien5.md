@@ -1,7 +1,7 @@
 # BA CHI TIẾT — THÀNH VIÊN 5
 ## Phân hệ Đánh giá & Chấm điểm Rubric, Trung tâm Thông báo, Thống kê & QA Hệ thống
 
-> Tài liệu này cụ thể hóa toàn bộ phần việc của **Thành viên 5** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên** (`TV1 Nhóm trưởng` đã hoàn thành 100%; `TV2`, `TV3`, `TV4`, `TV5` đang triển khai), đối chiếu trực tiếp với các Entity, `ScoringCalculator`, Service và Frontend của hệ thống.
+> Tài liệu này cụ thể hóa toàn bộ phần việc của **Thành viên 5** từ [BA_He_thong_Quan_ly_Thuc_tap.md](../../BA_He_thong_Quan_ly_Thuc_tap.md) (v1.5), thuộc cơ cấu nhóm **5 thành viên** (`TV1 Nhóm trưởng` đã hoàn thành 100%; `TV2`, `TV3`, `TV4`, `TV5` đang triển khai), đối chiếu trực tiếp với các Entity, `ScoringCalculator`, Service và Frontend của hệ thống.
 
 ---
 
@@ -143,4 +143,4 @@ flowchart LR
 - [ ] **ScoringCalculator & EvaluationService:** Hoàn thiện Unit Test cho toàn bộ biên làm tròn `BR-27` (`half-up`), quy tắc liệt `0` điểm (`BR-14`), `TTCS`/`TTTN`, `UnlockAsync` + `BR-19` với `BlockchainService`, và `PublishPeriodAsync`.
 - [ ] **NotificationService & Notifier:** Viết Unit Test kiểm tra phân quyền đọc/đánh dấu đã đọc, `BroadcastToMyStudentsAsync` và ma trận sự kiện dùng chung cho toàn nhóm (`PeriodOpened`, `OfferSent`, `Assigned`, `LogSubmitted`, `EvaluationPublished`, `CertificateIssued`).
 - [ ] **DashboardService & Frontend (6 màn hình):** Kiểm thử số liệu khớp DB trên `MyResultsPage`, `LecturerGradingPage`, `EmployerEvaluationsPage`, `AdminGradesPage`, `AdminStatsPage`, `NotificationsPage`; đảm bảo không lỗi console và phân quyền chặt chẽ.
-- [ ] **Kế hoạch QA & Kiểm thử tải (500 CCU):** Hoàn thiện bộ Test Plan E2E liên thông 5 thành viên (`TV2 → TV3 → TV4 → Nhóm trưởng TV1 → TV5 → Nhóm trưởng TV1`), chạy load test kịch bản công bố điểm / tra cứu, và xuất báo cáo `docs/BaoCao_ThanhVien5.md`.
+- [ ] **Kế hoạch QA & Kiểm thử tải (500 CCU):** Hoàn thiện bộ Test Plan E2E liên thông 5 thành viên (`TV2 → TV3 → TV4 → Nhóm trưởng TV1 → TV5 → Nhóm trưởng TV1`), chạy load test kịch bản công bố điểm / tra cứu, và xuất báo cáo `docs/bao-cao/BaoCao_ThanhVien5.md`.

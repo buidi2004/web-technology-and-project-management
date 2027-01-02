@@ -3,7 +3,7 @@
 
 > **Ngày đo:** 26/12/2026  
 > **Môi trường thật:** ASP.NET Core (.NET 10, `http://127.0.0.1:5055/api`) + SQL Server 2022 (`internship-sqlserver`) + Qdrant Vector Store (`:6333`, `105` vectors) + Gemini RAG (`gemini-3.5-flash-lite`)  
-> **Kịch bản:** [load_test_5000req.py](../backend/tests/load/load_test_5000req.py) — **`5.000` request**, **`100 CCU`**, phân bổ 9 endpoint trọng yếu xuyên suốt **TV1, TV2, TV4, TV5**, seed ngẫu nhiên cố định (`42`).
+> **Kịch bản:** [load_test_5000req.py](../../backend/tests/load/load_test_5000req.py) — **`5.000` request**, **`100 CCU`**, phân bổ 9 endpoint trọng yếu xuyên suốt **TV1, TV2, TV4, TV5**, seed ngẫu nhiên cố định (`42`).
 
 ---
 
@@ -36,11 +36,11 @@ flowchart LR
 
 | # | Tệp | Mức độ | Lỗi / Điểm nghẽn thực tế | Cách khắc phục |
 |---|---|---|---|---|
-| 1 | [PortalService.cs](../backend/src/Internship.Application/Services/PortalService.cs) · [Endpoints.cs](../backend/src/Internship.Api/Endpoints/Endpoints.cs) | **Cao (Hiệu năng)** | `GET /api/public/portal` trả **`460.574` bytes** JSON (~450 KB) và `System.Text.Json` phải **serialize lại từ đầu** đồ thị DTO 234 doanh nghiệp trên **mỗi request** dù dữ liệu đã cache (`P50 = 686.81 ms`, `P95 = 863.68 ms`). | Bổ sung `GetOrLoadJsonAsync` / `GetPublicJsonAsync` cache trực tiếp **`byte[]` UTF-8 JSON đã serialize**, trả qua `Results.Bytes(..., "application/json; charset=utf-8")`. |
-| 2 | [Program.cs](../backend/src/Internship.Api/Program.cs) | **Trung bình (Pipeline)** | Gọi trùng **`app.UseRateLimiter()` hai lần** liên tiếp (trước và sau `UseAuthorization()`), làm tăng chi phí pipeline trên mọi request. | Giữ duy nhất 1 lời gọi `app.UseRateLimiter()` sau `UseAuthentication()` & `UseAuthorization()`. |
-| 3 | [ExceptionHandlingMiddleware.cs](../backend/src/Internship.Api/Middleware/ExceptionHandlingMiddleware.cs) | **Cao (Correctness)** | Khi chạy bản **`Release`**, các lỗi ràng buộc tham số route/enum/body (`BadHttpRequestException`, ví dụ `GET /api/evaluations/template/UnknownRole`) rơi vào nhánh mặc định trả **`HTTP 500`** thay vì **`HTTP 400`**. | Bắt riêng `BadHttpRequestException` và trả đúng `badHttp.StatusCode` (`400`, `application/problem+json`). |
-| 4 | [MiscServices.cs](../backend/src/Internship.Application/Services/MiscServices.cs) *(đợt tối ưu TV5 trước đó)* | **Cao (DB)** | `DashboardService.AdminAsync` chạy **16** truy vấn SQL tuần tự, `LecturerAsync` chạy **4**, `StudentAsync` chạy dư. | Gộp còn **`8`** truy vấn ở `AdminAsync`, **`1`** ở `LecturerAsync`, và gộp truy vấn đơn/báo cáo ở `StudentAsync` *(tăng `181.7 → 373.0 RPS` ở `CCU=100`)*. |
-| 5 | [EvaluationService.cs](../backend/src/Internship.Application/Services/EvaluationService.cs) *(đợt vá TV2↔TV5 trước đó)* | **Cao (Nghiệp vụ)** | Đợt `PeriodStatus.Closed` chưa chặn `SaveAsync`, `FinalizeAsync`, `PublishOneAsync`, `PublishPeriodAsync`, `UnlockAsync`. | Chặn sạch **`HTTP 409`** ở cả 5 hàm (đã xác minh qua `INT-S5`). |
+| 1 | [PortalService.cs](../../backend/src/Internship.Application/Services/PortalService.cs) · [Endpoints.cs](../../backend/src/Internship.Api/Endpoints/Endpoints.cs) | **Cao (Hiệu năng)** | `GET /api/public/portal` trả **`460.574` bytes** JSON (~450 KB) và `System.Text.Json` phải **serialize lại từ đầu** đồ thị DTO 234 doanh nghiệp trên **mỗi request** dù dữ liệu đã cache (`P50 = 686.81 ms`, `P95 = 863.68 ms`). | Bổ sung `GetOrLoadJsonAsync` / `GetPublicJsonAsync` cache trực tiếp **`byte[]` UTF-8 JSON đã serialize**, trả qua `Results.Bytes(..., "application/json; charset=utf-8")`. |
+| 2 | [Program.cs](../../backend/src/Internship.Api/Program.cs) | **Trung bình (Pipeline)** | Gọi trùng **`app.UseRateLimiter()` hai lần** liên tiếp (trước và sau `UseAuthorization()`), làm tăng chi phí pipeline trên mọi request. | Giữ duy nhất 1 lời gọi `app.UseRateLimiter()` sau `UseAuthentication()` & `UseAuthorization()`. |
+| 3 | [ExceptionHandlingMiddleware.cs](../../backend/src/Internship.Api/Middleware/ExceptionHandlingMiddleware.cs) | **Cao (Correctness)** | Khi chạy bản **`Release`**, các lỗi ràng buộc tham số route/enum/body (`BadHttpRequestException`, ví dụ `GET /api/evaluations/template/UnknownRole`) rơi vào nhánh mặc định trả **`HTTP 500`** thay vì **`HTTP 400`**. | Bắt riêng `BadHttpRequestException` và trả đúng `badHttp.StatusCode` (`400`, `application/problem+json`). |
+| 4 | [MiscServices.cs](../../backend/src/Internship.Application/Services/MiscServices.cs) *(đợt tối ưu TV5 trước đó)* | **Cao (DB)** | `DashboardService.AdminAsync` chạy **16** truy vấn SQL tuần tự, `LecturerAsync` chạy **4**, `StudentAsync` chạy dư. | Gộp còn **`8`** truy vấn ở `AdminAsync`, **`1`** ở `LecturerAsync`, và gộp truy vấn đơn/báo cáo ở `StudentAsync` *(tăng `181.7 → 373.0 RPS` ở `CCU=100`)*. |
+| 5 | [EvaluationService.cs](../../backend/src/Internship.Application/Services/EvaluationService.cs) *(đợt vá TV2↔TV5 trước đó)* | **Cao (Nghiệp vụ)** | Đợt `PeriodStatus.Closed` chưa chặn `SaveAsync`, `FinalizeAsync`, `PublishOneAsync`, `PublishPeriodAsync`, `UnlockAsync`. | Chặn sạch **`HTTP 409`** ở cả 5 hàm (đã xác minh qua `INT-S5`). |
 
 ---
 
@@ -84,9 +84,9 @@ flowchart LR
 |---|---|---|
 | **Backend Unit Tests (`dotnet test --configuration Release`)** | **`219/219 PASS`** | `20` Domain (`61 ms`) + `199` Application (`7 s`) |
 | **Build API (`Internship.Api.csproj --configuration Release`)** | **PASS** | `0` Warning, `0` Error |
-| **E2E TV2 ([acceptance_tv2.py](../backend/tests/e2e/acceptance_tv2.py))** | **`8/8 PASS`** | Đầy đủ login, brute-force, CV anti-IDOR, UTC, đợt |
-| **E2E TV5 ([acceptance_tv5.py](../backend/tests/e2e/acceptance_tv5.py))** | **`15/15 PASS`** | Gồm xác minh `badRole=400` (trước đó `500` trên `Release`) |
-| **E2E Liên thông `TV2 ↔ TV4 ↔ TV5` ([acceptance_integration_tv2_tv4_tv5.py](../backend/tests/e2e/acceptance_integration_tv2_tv4_tv5.py))** | **`5/5 PASS`** | Gồm `INT-S5` chặn `409` toàn bộ ghi điểm đợt `Closed` |
+| **E2E TV2 ([acceptance_tv2.py](../../backend/tests/e2e/acceptance_tv2.py))** | **`8/8 PASS`** | Đầy đủ login, brute-force, CV anti-IDOR, UTC, đợt |
+| **E2E TV5 ([acceptance_tv5.py](../../backend/tests/e2e/acceptance_tv5.py))** | **`15/15 PASS`** | Gồm xác minh `badRole=400` (trước đó `500` trên `Release`) |
+| **E2E Liên thông `TV2 ↔ TV4 ↔ TV5` ([acceptance_integration_tv2_tv4_tv5.py](../../backend/tests/e2e/acceptance_integration_tv2_tv4_tv5.py))** | **`5/5 PASS`** | Gồm `INT-S5` chặn `409` toàn bộ ghi điểm đợt `Closed` |
 
 ---
 

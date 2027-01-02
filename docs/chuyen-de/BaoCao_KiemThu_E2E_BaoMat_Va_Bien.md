@@ -2,7 +2,7 @@
 
 > **Ngày chạy:** 31/12/2026  
 > **Môi trường:** ASP.NET Core (.NET 10, `http://127.0.0.1:5055/api`) + SQL Server 2022 (`internship-sqlserver`) + Qdrant HNSW (`:6333`, `healthy`)  
-> **Kịch bản:** [acceptance_security_edge_cases.py](../backend/tests/e2e/acceptance_security_edge_cases.py) — **`14/14 PASS` (`EXIT=0`)**
+> **Kịch bản:** [acceptance_security_edge_cases.py](../../backend/tests/e2e/acceptance_security_edge_cases.py) — **`14/14 PASS` (`EXIT=0`)**
 
 ---
 
@@ -30,13 +30,13 @@
 ## 2. Nhận định & điểm lưu ý bảo mật / kỹ thuật
 
 1. **Không phát hiện lỗi `500` hay lỗ hổng IDOR/SQLi/XSS/Upload nào** trong cả 14 kịch bản mới (`0` fail).
-2. **`ToPagedAsync` ([Common.cs](../backend/src/Internship.Application/Services/Common.cs#L18)):** Đang giới hạn `pageSize` tối đa **`500`** (`Math.Clamp(pageSize, 1, 500)`). Mức này an toàn trước request `99999`; nếu muốn siết chống tải cao hơn nữa ở production, có thể hạ trần xuống `200` cho các endpoint công khai.
+2. **`ToPagedAsync` ([Common.cs](../../backend/src/Internship.Application/Services/Common.cs#L18)):** Đang giới hạn `pageSize` tối đa **`500`** (`Math.Clamp(pageSize, 1, 500)`). Mức này an toàn trước request `99999`; nếu muốn siết chống tải cao hơn nữa ở production, có thể hạ trần xuống `200` cho các endpoint công khai.
 3. **Anti-enumeration trên tin tuyển dụng:** `POST /job-posts/{id}/close` trả **`404`** khi doanh nghiệp khác gọi vào (tốt hơn `403` vì không tiết lộ sự tồn tại của ID tin tuyển dụng).
 4. **Tổng hợp toàn bộ bộ E2E đang có trong repo:**
-   - [acceptance_tv2.py](../backend/tests/e2e/acceptance_tv2.py): **`8/8 PASS`**
-   - [acceptance_tv4.py](../backend/tests/e2e/acceptance_tv4.py): **`20/20 PASS`**
-   - [acceptance_tv5.py](../backend/tests/e2e/acceptance_tv5.py): **`15/15 PASS`**
-   - [acceptance_integration_tv2_tv4_tv5.py](../backend/tests/e2e/acceptance_integration_tv2_tv4_tv5.py): **`5/5 PASS`**
-   - [acceptance_full_tv1_tv2_tv4_tv5.py](../backend/tests/e2e/acceptance_full_tv1_tv2_tv4_tv5.py): **`5/5 PASS`**
-   - [acceptance_security_edge_cases.py](../backend/tests/e2e/acceptance_security_edge_cases.py): **`14/14 PASS`**
+   - [acceptance_tv2.py](../../backend/tests/e2e/acceptance_tv2.py): **`8/8 PASS`**
+   - [acceptance_tv4.py](../../backend/tests/e2e/acceptance_tv4.py): **`20/20 PASS`**
+   - [acceptance_tv5.py](../../backend/tests/e2e/acceptance_tv5.py): **`15/15 PASS`**
+   - [acceptance_integration_tv2_tv4_tv5.py](../../backend/tests/e2e/acceptance_integration_tv2_tv4_tv5.py): **`5/5 PASS`**
+   - [acceptance_full_tv1_tv2_tv4_tv5.py](../../backend/tests/e2e/acceptance_full_tv1_tv2_tv4_tv5.py): **`5/5 PASS`**
+   - [acceptance_security_edge_cases.py](../../backend/tests/e2e/acceptance_security_edge_cases.py): **`14/14 PASS`**
    - **Tổng cộng: `67/67` kịch bản E2E PASS.**

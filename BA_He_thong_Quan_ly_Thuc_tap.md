@@ -3,7 +3,7 @@
 
 | Thuộc tính | Nội dung |
 |---|---|
-| Phiên bản | 1.5 (Nhóm 5 thành viên: TV1 Nhóm trưởng đã hoàn thành toàn bộ mã nguồn + báo cáo kết quả; chia đều phần việc còn lại cho TV2, TV3, TV4, TV5) |
+| Phiên bản | 1.6 (Nhóm 5 thành viên: TV1 Nhóm trưởng Bùi Dĩ hoàn thành 100% và đã live VPS/Netlify; cập nhật OCR Modal GPU, RAG Chatbot Gemini + Qdrant, Blockchain Hardhat EVM `31337` ngày 02/01/2027) |
 | Ngày lập | 10/12/2026 (cập nhật v1.5 ngày 16/12/2026) |
 | Loại thực tập | Thực tập công sở (TTCS), Thực tập tốt nghiệp (TTTN) |
 | 3 module chính | Sinh viên, Giảng viên, Nhà tuyển dụng |
@@ -1057,7 +1057,7 @@ flowchart LR
 
 ## 17. Lộ trình triển khai (16 tuần song song)
 
-Dự án được triển khai theo cơ cấu **5 thành viên** (`TV1 Nhóm trưởng`, `TV2`, `TV3`, `TV4`, `TV5`). Toàn bộ phạm vi của **Thành viên 1 (Nhóm trưởng)** — gồm Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình — đã **hoàn thành 100%** kèm [báo cáo nghiệm thu](docs/BaoCao_ThanhVien1_NhomTruong.md); lộ trình còn lại phân bổ cân bằng cho **TV2**, **TV3**, **TV4** và **TV5**:
+Dự án được triển khai theo cơ cấu **5 thành viên** (`TV1 Nhóm trưởng`, `TV2`, `TV3`, `TV4`, `TV5`). Toàn bộ phạm vi của **Thành viên 1 (Nhóm trưởng)** — gồm Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình — đã **hoàn thành 100%** kèm [báo cáo nghiệm thu](docs/bao-cao/BaoCao_ThanhVien1_NhomTruong.md); lộ trình còn lại phân bổ cân bằng cho **TV2**, **TV3**, **TV4** và **TV5**:
 
 | Giai đoạn | Thời gian | Nội dung thực hiện song song | Đầu ra chính |
 |---|---|---|---|
@@ -1100,17 +1100,17 @@ Tất cả các điểm nghiệp vụ trước đây cần xác nhận đã đư
 
 ## 19. Phân công nhóm 5 thành viên (TV1 Nhóm trưởng đã hoàn thành & chia đều cho 4 thành viên còn lại)
 
-> **Cập nhật tổ chức nhóm (v1.5 — 16/12/2026):** **Thành viên 1 (Nhóm trưởng)** đã hoàn thành 100% phần mã nguồn và nghiệm thu ([BaoCao_ThanhVien1_NhomTruong.md](docs/BaoCao_ThanhVien1_NhomTruong.md): `106/106` Backend Unit Test, `34/34` Hardhat, `20/20` RAG Benchmark & `30/30` Live Gemini, `20/20` SQL E2E, Playwright `27/27`). Toàn bộ khối lượng còn lại được phân công cân đối cho **4 thành viên còn lại (`TV2`, `TV3`, `TV4`, `TV5`)**, nâng tổng quy mô lên **5 thành viên**.
+> **Cập nhật tổ chức nhóm (v1.5 — 16/12/2026):** **Thành viên 1 (Nhóm trưởng)** đã hoàn thành 100% phần mã nguồn và nghiệm thu ([BaoCao_ThanhVien1_NhomTruong.md](docs/bao-cao/BaoCao_ThanhVien1_NhomTruong.md): `106/106` Backend Unit Test, `34/34` Hardhat, `20/20` RAG Benchmark & `30/30` Live Gemini, `20/20` SQL E2E, Playwright `27/27`). Toàn bộ khối lượng còn lại được phân công cân đối cho **4 thành viên còn lại (`TV2`, `TV3`, `TV4`, `TV5`)**, nâng tổng quy mô lên **5 thành viên**.
 
 ### 19.1 Phân công theo module, model, API và màn hình
 
 | Thành viên | Trạng thái | Vai trò & Phạm vi module | Model / Bảng sở hữu | Khối lượng API & Màn hình Frontend | Đầu ra bàn giao & kiểm thử |
 |---|---|---|---|---|---|
-| **Thành viên 1 (Nhóm trưởng)** | ✅ **Hoàn thành 100%** *(đã có báo cáo kết quả)* | **Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình** | `BlockchainRecords`, `BlockchainIssuers`, `KnowledgeDocuments`, `KnowledgeChunks`, `ChatSessions`, `ChatMessages`, `Internships`, `WeeklyLogs`, `Reports`, `ChangeRequests`, `Meetings`, `CompanyFeedbacks` (12 bảng) | **60/60 API** (`14` Blockchain + `16` Chat/KB + `30` Thực tập/Theo dõi) · **17 màn hình/widget** (`/xac-minh`, `/verify`, `/app/chung-nhan`, `/app/chung-nhan-cua-toi`, `/app/tri-thuc-chatbot`, `ChatbotWidget`, 12 màn hình Thực tập & Theo dõi qua 4 vai trò) | Đã hoàn thành toàn bộ mã nguồn & nghiệm thu ([BA Nhóm trưởng](docs/BA_ThanhVien1_NhomTruong.md), [Báo cáo Nhóm trưởng](docs/BaoCao_ThanhVien1_NhomTruong.md)) |
-| **Thành viên 2** | ⏳ Đang thực hiện | **Nền tảng Xác thực JWT, Quản lý Tài khoản/Import SV–GV & Đợt thực tập (`PeriodConfig`)** | `Users`, `StudentProfiles`, `LecturerProfiles`, `InternshipPeriods` (4 bảng) | **16–17 API** (`POST /api/auth/login`, `GET /api/public/periods`, `/api/me/*`, `/api/admin/users/*`, `/api/admin/lecturers`, `/api/periods/*`) · **6 nhóm màn hình** (Đăng nhập/Đổi MK, Đợt của tôi, Hồ sơ cá nhân, QL Đợt thực tập, QL Tài khoản & Import) | Unit Test Auth/Account/Eligibility + RBAC phân quyền & vòng đời Đợt `Draft → Open → Closed` ([BA TV2](docs/BA_ThanhVien2.md)) |
-| **Thành viên 3** | ⏳ Đang thực hiện | **Doanh nghiệp, Xác thực MST, Sàn Tuyển dụng, Ứng tuyển & Offer 72h** | `Companies`, `CompanyMembers`, `JobPosts`, `Applications` (4 bảng) | **28 API** (`POST /api/auth/register-company`, `/api/companies/*`, `/api/job-posts/*`, `/api/applications/*`, `/api/dashboard/company`) · **8 nhóm màn hình** (Đăng ký DN, Tin tuyển dụng công khai + Chi tiết, Ứng tuyển của tôi, Workspace DN 4 trang, Duyệt DN & Tin phía Giáo vụ) | Luồng Xác thực DN → Đăng/Duyệt tin → Ứng tuyển (`5` đơn) → Offer 72h → Sinh `Internship` `SystemOffer` & hoàn chỉ tiêu `BR-22` ([BA TV3](docs/BA_ThanhVien3.md)) |
-| **Thành viên 4** | ⏳ Đang thực hiện | **Cổng thông tin (Portal DThU), Kho Tệp dùng chung (`FileService`), Biểu mẫu, `AuditLogs` & Mobile Expo** | `Attachments`, `PortalNews`, `GalleryPhotos`, `FormTemplates`, `AuditLogs` (5 bảng + `PortalSeed` & `mobile/`) | **15 API + App Mobile** (`GET /api/public/portal`, `/api/admin/news/*`, `/api/admin/gallery/*`, `GET /api/admin/audit-logs`, `/api/files/*`, `/api/forms/*`) · **7 nhóm màn hình Web + Mobile Expo** (Trang chủ Boxed Layout, Tin tức, Thư viện ảnh, QL Nội dung/Biểu mẫu/AuditLogs + `mobile/src/`) | Unit Test `FileService` (`8` category) & `PortalSeederTests`; bảo mật tải tệp chống IDOR, CRUD Tin tức/Ảnh/Biểu mẫu & Mobile Expo ([BA TV4](docs/BA_ThanhVien4.md)) |
-| **Thành viên 5** | ⏳ Đang thực hiện | **Đánh giá & Chấm điểm Rubric, Trung tâm Thông báo (`Notifier`), Dashboard Thống kê & QA Hệ thống** | `Evaluations`, `Notifications` (2 bảng + tổng hợp thống kê đọc từ các phân hệ) | **14 API + QA toàn hệ thống** (`/api/evaluations/*`, `/api/periods/{id}/publish-scores`, `/api/notifications/*`, `/api/dashboard/student`, `/api/dashboard/lecturer`, `/api/admin/stats`) · **6 màn hình & Trung tâm QA** (Kết quả SV, Chấm điểm GV/DN, Công bố/Mở khóa điểm Admin, Thông báo, Thống kê) | Unit Test `ScoringCalculator` (`BR-14`/`BR-15`/`BR-27`/`BR-28`), kích hoạt thu hồi `BR-19` với TV1, kiểm thử tải `500 CCU` & E2E 5 thành viên ([BA TV5](docs/BA_ThanhVien5.md)) |
+| **Thành viên 1 (Nhóm trưởng)** | ✅ **Hoàn thành 100%** *(đã có báo cáo kết quả)* | **Blockchain, RAG Chatbot, Đăng ký Thực tập & Theo dõi quá trình** | `BlockchainRecords`, `BlockchainIssuers`, `KnowledgeDocuments`, `KnowledgeChunks`, `ChatSessions`, `ChatMessages`, `Internships`, `WeeklyLogs`, `Reports`, `ChangeRequests`, `Meetings`, `CompanyFeedbacks` (12 bảng) | **60/60 API** (`14` Blockchain + `16` Chat/KB + `30` Thực tập/Theo dõi) · **17 màn hình/widget** (`/xac-minh`, `/verify`, `/app/chung-nhan`, `/app/chung-nhan-cua-toi`, `/app/tri-thuc-chatbot`, `ChatbotWidget`, 12 màn hình Thực tập & Theo dõi qua 4 vai trò) | Đã hoàn thành toàn bộ mã nguồn & nghiệm thu ([BA Nhóm trưởng](docs/ba/BA_ThanhVien1_NhomTruong.md), [Báo cáo Nhóm trưởng](docs/bao-cao/BaoCao_ThanhVien1_NhomTruong.md)) |
+| **Thành viên 2** | ⏳ Đang thực hiện | **Nền tảng Xác thực JWT, Quản lý Tài khoản/Import SV–GV & Đợt thực tập (`PeriodConfig`)** | `Users`, `StudentProfiles`, `LecturerProfiles`, `InternshipPeriods` (4 bảng) | **16–17 API** (`POST /api/auth/login`, `GET /api/public/periods`, `/api/me/*`, `/api/admin/users/*`, `/api/admin/lecturers`, `/api/periods/*`) · **6 nhóm màn hình** (Đăng nhập/Đổi MK, Đợt của tôi, Hồ sơ cá nhân, QL Đợt thực tập, QL Tài khoản & Import) | Unit Test Auth/Account/Eligibility + RBAC phân quyền & vòng đời Đợt `Draft → Open → Closed` ([BA TV2](docs/ba/BA_ThanhVien2.md)) |
+| **Thành viên 3** | ⏳ Đang thực hiện | **Doanh nghiệp, Xác thực MST, Sàn Tuyển dụng, Ứng tuyển & Offer 72h** | `Companies`, `CompanyMembers`, `JobPosts`, `Applications` (4 bảng) | **28 API** (`POST /api/auth/register-company`, `/api/companies/*`, `/api/job-posts/*`, `/api/applications/*`, `/api/dashboard/company`) · **8 nhóm màn hình** (Đăng ký DN, Tin tuyển dụng công khai + Chi tiết, Ứng tuyển của tôi, Workspace DN 4 trang, Duyệt DN & Tin phía Giáo vụ) | Luồng Xác thực DN → Đăng/Duyệt tin → Ứng tuyển (`5` đơn) → Offer 72h → Sinh `Internship` `SystemOffer` & hoàn chỉ tiêu `BR-22` ([BA TV3](docs/ba/BA_ThanhVien3.md)) |
+| **Thành viên 4** | ⏳ Đang thực hiện | **Cổng thông tin (Portal DThU), Kho Tệp dùng chung (`FileService`), Biểu mẫu, `AuditLogs` & Mobile Expo** | `Attachments`, `PortalNews`, `GalleryPhotos`, `FormTemplates`, `AuditLogs` (5 bảng + `PortalSeed` & `mobile/`) | **15 API + App Mobile** (`GET /api/public/portal`, `/api/admin/news/*`, `/api/admin/gallery/*`, `GET /api/admin/audit-logs`, `/api/files/*`, `/api/forms/*`) · **7 nhóm màn hình Web + Mobile Expo** (Trang chủ Boxed Layout, Tin tức, Thư viện ảnh, QL Nội dung/Biểu mẫu/AuditLogs + `mobile/src/`) | Unit Test `FileService` (`8` category) & `PortalSeederTests`; bảo mật tải tệp chống IDOR, CRUD Tin tức/Ảnh/Biểu mẫu & Mobile Expo ([BA TV4](docs/ba/BA_ThanhVien4.md)) |
+| **Thành viên 5** | ⏳ Đang thực hiện | **Đánh giá & Chấm điểm Rubric, Trung tâm Thông báo (`Notifier`), Dashboard Thống kê & QA Hệ thống** | `Evaluations`, `Notifications` (2 bảng + tổng hợp thống kê đọc từ các phân hệ) | **14 API + QA toàn hệ thống** (`/api/evaluations/*`, `/api/periods/{id}/publish-scores`, `/api/notifications/*`, `/api/dashboard/student`, `/api/dashboard/lecturer`, `/api/admin/stats`) · **6 màn hình & Trung tâm QA** (Kết quả SV, Chấm điểm GV/DN, Công bố/Mở khóa điểm Admin, Thông báo, Thống kê) | Unit Test `ScoringCalculator` (`BR-14`/`BR-15`/`BR-27`/`BR-28`), kích hoạt thu hồi `BR-19` với TV1, kiểm thử tải `500 CCU` & E2E 5 thành viên ([BA TV5](docs/ba/BA_ThanhVien5.md)) |
 
 ### 19.2 Ma trận khớp nối dữ liệu & API giữa 5 thành viên
 
@@ -1128,8 +1128,22 @@ Tất cả các điểm nghiệp vụ trước đây cần xác nhận đã đư
 
 | Thành viên | Tài liệu đặc tả BA chi tiết | Báo cáo nghiệm thu | Trạng thái |
 |---|---|---|---|
-| **Thành viên 1 (Nhóm trưởng)** | [docs/BA_ThanhVien1_NhomTruong.md](docs/BA_ThanhVien1_NhomTruong.md) | [docs/BaoCao_ThanhVien1_NhomTruong.md](docs/BaoCao_ThanhVien1_NhomTruong.md) | ✅ Hoàn thành 100% |
-| **Thành viên 2** | [docs/BA_ThanhVien2.md](docs/BA_ThanhVien2.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
-| **Thành viên 3** | [docs/BA_ThanhVien3.md](docs/BA_ThanhVien3.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
-| **Thành viên 4** | [docs/BA_ThanhVien4.md](docs/BA_ThanhVien4.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
-| **Thành viên 5** | [docs/BA_ThanhVien5.md](docs/BA_ThanhVien5.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
+| **Thành viên 1 (Nhóm trưởng)** | [docs/ba/BA_ThanhVien1_NhomTruong.md](docs/ba/BA_ThanhVien1_NhomTruong.md) | [docs/bao-cao/BaoCao_ThanhVien1_NhomTruong.md](docs/bao-cao/BaoCao_ThanhVien1_NhomTruong.md) · [OCR P1](docs/chuyen-de/BaoCao_P1_OCR_Vision_TV1.md) | ✅ Hoàn thành 100% *(đã live VPS/Netlify 02/01/2027)* |
+| **Thành viên 2** | [docs/ba/BA_ThanhVien2.md](docs/ba/BA_ThanhVien2.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
+| **Thành viên 3** | [docs/ba/BA_ThanhVien3.md](docs/ba/BA_ThanhVien3.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
+| **Thành viên 4** | [docs/ba/BA_ThanhVien4.md](docs/ba/BA_ThanhVien4.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
+| **Thành viên 5** | [docs/ba/BA_ThanhVien5.md](docs/ba/BA_ThanhVien5.md) | *(Cập nhật khi hoàn thành)* | ⏳ Đang thực hiện |
+
+---
+
+## 20. Cập nhật vận hành thực tế (v1.6 — 02/01/2027)
+
+> Ghi nhận trạng thái live production sau khi hoàn tất CI/CD 11 tầng / 22 job (PR #11 `0780b28` → `main` `836c2b2`) và giữ nguyên toàn bộ đặc tả nghiệp vụ gốc §1–§19.
+
+| Hạng mục | Trạng thái live production (`02/01/2027`) |
+|---|---|
+| **Hạ tầng triển khai** | Frontend HTTPS trên **Netlify** (`https://dthu-internship.netlify.app`, giao diện sáng mặc định, proxy `/api` `26s`) · Backend trên **VPS `180.93.154.231`** (4 container `~1.22 GiB / 3.8 GiB`: `internship-api`, `internship-hardhat`, `internship-qdrant`, `internship-sqlserver`) · `298` tài khoản dữ liệu thực tế |
+| **OCR & Trích xuất giấy tờ (P1)** | **`OCR_PROVIDER=modal`** (chỉ chạy trên Modal GPU `L4 → T4`, model `qwen3.5-4b-bf16`, `min_containers=0`, `scaledown_window=60`, `zeroRetention=true`, `consentRequired=true`). Đã kiểm chứng **`5` job `BusinessLicense` thật** (`avgLatencyMs: 11703.2 ms`), hit **cache SHA-256**, thẻ thống kê Việt hóa tại `/app/thong-ke` |
+| **RAG Chatbot (`Trợ lý ảo`)** | **`Gemini gemini-3.5-flash-lite` chỉ dùng cho Chatbot RAG** + **`Qdrant v1.13.4` HNSW** (`36` tài liệu / `105` vector), `grounded=true`, `~1.4 s` qua Netlify HTTPS trên cả 4 vai trò |
+| **Blockchain EVM thật** | **`BLOCKCHAIN_SIM=false`**, node nội bộ **`internship-hardhat` (`chainId: 31337`)**, contract `0x5FbDB2315678afecb367f032d93F642f64180aa3`, **`15` bản ghi on-chain thật** (`12` Confirmed, `1` Revoked, `1` FinalReportHash, `1` EvaluationHash), `12/12` test SHA-256 `Valid`/`Mismatch`. Polygon Amoy (`chainId: 80002`, `0xE045...0ef1`) được giữ làm tham chiếu public testnet tùy chọn |
+| **CI/CD & Kiểm thử** | `.github/workflows/ci.yml` **DAG 11 tầng / 22 job**; **`234/234`** unit test Release; **`6/6`** Python worker; **`78/78`** E2E SQL Server (`14/14` bảo mật/biên + `11/11` OCR P1); chịu tải `5.000` request (`P95 356.92 ms`) |
